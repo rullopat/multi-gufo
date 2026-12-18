@@ -110,9 +110,8 @@ Each entry under `models` is a name clients send:
 
 ## Next
 
-- `multi-gufo measure`: load each model alone and record what it really uses.
-- A systemd user unit for llama-swap.
-- Pull requests to llama-swap for the routing gaps above.
+[docs/backlog](docs/backlog/README.md) lists the next actions in order, starting with the first
+run on a Strix Halo and the `measure` command.
 
 ## License
 

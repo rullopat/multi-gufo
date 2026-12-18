@@ -1,0 +1,120 @@
+# AGENTS.md
+
+Guidance for coding agents in this repository; Claude Code reads it through `CLAUDE.md`.
+multi-gufo serves several [Gufo](https://github.com/gufo-org/gufo) models on one AMD Strix Halo
+machine behind one [llama-swap](https://github.com/mostlygeek/llama-swap) address: `pull` installs
+them with `gufo model install`, and `gen` writes llama-swap's configuration for its capacity
+router. [ADR-0001](docs/decisions/ADR-0001-build-on-llama-swap.md) says why it builds on
+llama-swap instead of forking Gufo or writing a router.
+
+**Start here:** [docs/backlog/README.md](docs/backlog/README.md) lists the next actions in order.
+The code was written on a Mac with no Gufo, GPU or llama-swap run, so the first action,
+[MG-001](docs/backlog/todo/MG-001-first-run-on-strix-halo.md), brings the stack up on the Strix
+Halo and checks the assumptions only that machine can confirm.
+
+## Commands
+
+Go 1.26 or later (`golang.org/x/term` requires it).
+
+```sh
+go build -o bin/multi-gufo ./cmd/multi-gufo
+go test ./...                  # every package; needs no GPU, Gufo or llama-swap
+go vet ./... && gofmt -l .     # gofmt -l must print nothing
+./bin/multi-gufo validate -f examples/strix-halo.yaml
+./bin/multi-gufo pull -n -f examples/strix-halo.yaml    # print the install commands only
+./bin/multi-gufo gen -f multi-gufo.yaml -o -             # the llama-swap config on stdout
+```
+
+## Layout
+
+- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `version`. Exit status 0 done, 1 failed,
+  2 a usage error.
+- `internal/stack`: the stack file: types, defaults, and `Validate`, which reports every problem
+  at once plus warnings. Unknown fields are errors.
+- `internal/gufo`: Gufo's model store (`installed.json`) and the command lines that install and
+  serve a model, natively or in the gufo-runtime container.
+- `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
+- `internal/pull`: plans and runs `gufo model install`.
+- `internal/gufo/testdata/store/installed.json`: a store in Gufo's real format (schema 1).
+- `examples/strix-halo.yaml`: a test loads it, so keep it valid and free of warnings.
+- `docs/decisions/`: decisions. `docs/backlog/`: one story per file.
+
+## Rules
+
+- Standard library, `gopkg.in/yaml.v3` (llama-swap's YAML library) and `golang.org/x/term`. Ask
+  before adding a dependency.
+- A new stack field goes in the struct, the defaults, `Validate`, the README tables, and the
+  example when it helps.
+- Build commands as `[][]string` lines rendered by `gufo.Render`; never assemble shell strings.
+  llama-swap splits `cmd` like a POSIX shell and drops lines that start with `#`.
+- Every key written for llama-swap must exist in its `docs/config-schema.json`; check new ones
+  there.
+- Tests sit next to the code; a CLI change gets a case in `cmd/multi-gufo/main_test.go`.
+- Keep personal paths, hostnames and tokens out of the repository: it is public.
+
+## What we know about Gufo
+
+Read in Gufo's source at main `481dc4a`, just after v0.43.0, on 2026-12-18. Check again when the
+stack's image changes.
+
+- `gufo serve [server options] <modality> [model options]` serves one model per process.
+  multi-gufo puts `--host` and `--port` before the modality and everything else after, as
+  Gufo's docs do.
+- `--model <id>` works in every command once the model is installed: Gufo resolves it through
+  `$GUFO_MODELS_DIR/installed.json`. Companion files are not found by ID: their option
+  (`--dflash-model`, `--mmproj`, …) needs the path. `installed.json` (schema 1) records each
+  component's `role`, `option` and `entry`; the path is `<store>/<id>/<entry>`, `.` being the
+  model's directory.
+- `gufo model install <id>` installs the required and default components. With any
+  `--component ROLE`, it installs the required ones and those named (plus any already
+  installed), not the defaults. Models resolved from a repository (`owner/name`) refuse
+  `--component`.
+- `--served-model-name` repeats for aliases on every modality but `video`, whose fixed names
+  (`minimax-h3`) select a speed preset.
+- While loading, every route answers 503; `/ready` returns 200 once requests can run. Text
+  models put `progress` and `message` in the 503 body, which llama-swap shows.
+- A GPU reset makes Gufo exit with status 75 (`device_lost`), for a supervisor to restart it.
+- Text models reserve memory for `--context` × `--sessions` at startup. The RAM prompt cache
+  takes half the memory free at load, up to 32 GiB, unless `--cache-ram-bytes` sets it; it gives
+  memory back when other processes need it. `--cache-disk DIR` survives restarts, one server
+  per directory: restoring 24,866 tokens took 1.8 s against about 50 s from scratch.
+- At most 4 HIP processes fit on the GPU: past 8 hardware compute queues it stays busy at idle,
+  about 26 W more. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
+  `image`, `video` and `embedding` up to 5), logs `queue_budget`, and warns with
+  `queue_budget_exceeded` when it can't fit.
+- Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until
+  the job ends; `X-Gufo-Job-ID` (24 lowercase hex digits) lets the client follow or cancel it
+  meanwhile.
+- Memory in Gufo's docs: Qwen3.8 Flash-Next peaks at 85–89 GiB GTT with a 262,144-token context;
+  Qwen3.8 27B about 39 GiB; Qwen-Image 2.1 weights 28.5–29.8 GiB; MiniMax H3 about 40 GiB peak;
+  speech, embedding and reranking models a few GiB.
+- Gufo has no authentication: keep it, and llama-swap, on localhost.
+- Host setup (gufo-org/toolboxes `docs/host-configuration.md`): kernel 6.18.4 or later,
+  linux-firmware 20260110 or later (not 20251125), GPU memory in the BIOS at its 512 MiB minimum,
+  `amdgpu.gttsize=126976 ttm.pages_limit=32505856` for 128 GiB, the user in `video` and `render`,
+  memlock unlimited.
+
+## What we know about llama-swap
+
+Read in v284, released 2026-12-17.
+
+- The capacity router: `routing.router.use: capacity`, pools under
+  `routing.router.settings.capacity.pools`, and `capacities` and `evict_cost` per model. It keeps
+  busy models first, then unloads the cheapest by summed `evict_cost`. It measures nothing.
+- `${PORT}` counts up from `startPort`. `cmdStop` stops a container; `unloadTimeout` (10 s by
+  default) is how long it waits before killing the process.
+- `checkEndpoint` is `/ready` here. `healthCheckTimeout` starts again whenever the reported load
+  progress changes.
+- It routes by the request's `model` for chat, responses, completions, messages, embeddings,
+  rerank, speech, transcriptions, voices, image generation and edits, and `/v1/systemone`, and
+  `/v1/realtime` by query. It doesn't route `/v1/videos`
+  ([#990](https://github.com/mostlygeek/llama-swap/issues/990)), Gufo's experimental media
+  routes ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)) or Gufo's TTS stream
+  WebSocket: reach those through `/upstream/<model>/<path>`.
+- It already knows Gufo: a capability prober and a usage reader for draft rounds.
+- `-validate` checks a config without starting; `-watch-config` reloads it on change, which is
+  why `gen` writes the file in one rename.
+- Contributing: open or join an issue before new functionality and offer the PR there; a bug fix
+  with a test can go straight to a PR. Squash, follow `docs/development/commit-rules.md` (it ends
+  with an `ai: <model>` line), add a KB guide under `docs/kb/guides/` for a config option, name
+  tests `TestProxy_…`, and review it yourself first: their AI reviewers are a scarce resource.
