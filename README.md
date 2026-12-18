@@ -1,0 +1,119 @@
+# multi-gufo
+
+Several [Gufo](https://github.com/gufo-org/gufo) models behind one address on an
+AMD Strix Halo machine, loaded when a request asks for them and unloaded to make
+room, as LM Studio or llama.cpp's router do.
+
+multi-gufo is an independent project, not part of Gufo or llama-swap.
+
+Gufo serves one model per process, and its maintainers keep routing out of Gufo
+([why multi-gufo doesn't fork it](docs/decisions/ADR-0001-build-on-llama-swap.md)).
+[llama-swap](https://github.com/mostlygeek/llama-swap) already starts and stops
+servers on demand, and its capacity router unloads models until the one asked for
+fits in memory. multi-gufo does the part that is specific to Gufo and this
+machine:
+
+- one **stack file** lists the models, how Gufo runs, and what each model uses;
+- `multi-gufo pull` downloads them with `gufo model install`, which pins and
+  checks every file;
+- `multi-gufo gen` writes the llama-swap configuration: the container or
+  native command for each model, its draft model and image projector, its
+  cache sizes, and the memory and GPU-process budgets.
+
+## Build
+
+Go 1.26 or later:
+
+```sh
+go build -o bin/multi-gufo ./cmd/multi-gufo
+GOOS=linux GOARCH=amd64 go build -o bin/multi-gufo-linux-amd64 ./cmd/multi-gufo   # for the Strix Halo box
+go test ./...
+```
+
+## Use
+
+On the Strix Halo machine, with rootless Podman and the GPU set up as in
+[Gufo's install guide](https://github.com/gufo-org/gufo/blob/main/docs/install.md):
+
+```sh
+cp examples/strix-halo.yaml multi-gufo.yaml   # then edit it
+multi-gufo validate                # checks the stack, shows what each model uses
+multi-gufo pull                    # downloads every model; pull chat speech for some
+multi-gufo gen                     # writes llama-swap.yaml
+llama-swap -config llama-swap.yaml -watch-config -listen 127.0.0.1:9931
+```
+
+`127.0.0.1:9931` is where the client's llama.cpp provider looks
+(`LLAMACPP_URL` changes it). Gufo has no authentication; keep llama-swap on
+localhost, or set its `apiKeys` before listening anywhere else.
+
+Every command reads the stack from `-f`, else `$MULTI_GUFO_STACK`, else
+`multi-gufo.yaml`. `pull -n` prints the commands without running them.
+`gen -o -` writes to standard output. Exit status: 0 done, 1 failed, 2 a usage
+error.
+
+Gated models, such as MiniMax H3, need `HF_TOKEN` set when you pull.
+`gen` refuses a stack whose models or components aren't installed yet, and
+creates each model's data directory.
+
+## The stack file
+
+[`examples/strix-halo.yaml`](examples/strix-halo.yaml) serves chat,
+embeddings, reranking, speech in and out, images and video. Unknown fields are
+errors, so a misspelt one doesn't go unnoticed.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `gufo.runtime` | `podman` | `podman`, `docker` or `native`. |
+| `gufo.image` | `…/gufo-runtime:latest` | The gufo-runtime image. Pin a version. |
+| `gufo.binary` | `gufo` | The executable, with `native`. |
+| `gufo.models_dir` | `~/.local/share/gufo/models` | Gufo's model store (`GUFO_MODELS_DIR`). |
+| `gufo.data_dir` | `~/.local/share/multi-gufo` | One writable directory per model: disk cache, video jobs. |
+| `gufo.npu` | `true` | Pass the XDNA NPU into containers. |
+| `gufo.selinux` | `false` | Relabel mounts (`:z`), for Fedora. |
+| `gufo.gpu_groups` | | With `docker`: the GIDs owning `/dev/kfd` and the render node. |
+| `machine.memory_gib` | required | What loaded models may use together. |
+| `machine.gpu_processes` | `4` | Gufo processes loaded at once. Past 4, the GPU's hardware queues are oversubscribed and it stays busy at idle. |
+| `llama_swap.health_check_timeout` | `600` | Seconds a load may go without progress. |
+| `llama_swap.start_port` | `10001` | First port given to a model. |
+| `llama_swap.preload` | | Models loaded when llama-swap starts. |
+
+Each entry under `models` is a name clients send:
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `model` | required | The Gufo model ID, as `gufo model list` shows it. |
+| `serve` | `llm` | The `gufo serve` modality: `llm`, `embedding`, `asr`, `tts`, `image`, `video`, `rerank`, … |
+| `components` | the model's defaults | Roles to install and pass, such as `dflash` or `mmproj`. Listing any installs only those (and the weights). |
+| `aliases` | | More names for the model. |
+| `memory_gib` | required | What it uses when loaded: weights, reserved context, RAM cache. |
+| `evict_cost` | `0` | Higher keeps it loaded over others. |
+| `ttl` | never | Idle seconds before it is unloaded. |
+| `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. |
+| `env` | | Environment for the server. |
+| `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them. |
+
+## Known gaps
+
+- **The memory figures are yours to measure.** llama-swap plans with what
+  `memory_gib` says and measures nothing. The example's figures come from
+  Gufo's docs.
+- **Video and Gufo's experimental media routes aren't routed by model** in
+  llama-swap yet ([#990](https://github.com/mostlygeek/llama-swap/issues/990),
+  [#1458](https://github.com/mostlygeek/llama-swap/issues/1458)). Use
+  `/upstream/<name>/v1/videos`.
+- **An async job looks idle to llama-swap**, which may unload a model mid-render.
+  Send `Prefer: wait` (and `X-Gufo-Job-ID` to follow the job) so the request
+  stays open while it runs.
+- **Extensions** are installed by hand with `gufo extension install`; multi-gufo
+  mounts their volume so their models serve.
+
+## Next
+
+- `multi-gufo measure`: load each model alone and record what it really uses.
+- A systemd user unit for llama-swap.
+- Pull requests to llama-swap for the routing gaps above.
+
+## License
+
+[MIT](LICENSE).

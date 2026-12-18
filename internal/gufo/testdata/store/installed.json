@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "models": [
+    {
+      "id": "flash-next-q4",
+      "extension": "qwen38-flash-next",
+      "extension_version": "0.43.0",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+          "revision": "d96201194f103c906994f283f504209dc8d2a10c",
+          "entry": "UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf",
+          "files": []
+        },
+        {
+          "role": "dflash",
+          "option": "--dflash-model",
+          "repo": "incoai/Qwen3.8-Flash-Next-DFlash2-GGUF",
+          "revision": "4f5a39be8f0a9e9a573ac9824251830a8f4096d9",
+          "entry": "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf",
+          "files": []
+        },
+        {
+          "role": "mmproj",
+          "option": "--mmproj",
+          "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+          "revision": "d96201194f103c906994f283f504209dc8d2a10c",
+          "entry": "mmproj-BF16.gguf",
+          "files": []
+        }
+      ]
+    },
+    {"id": "embeddinggemma-2", "extension": "embedding-gemma2", "extension_version": "0.43.0",
+     "components": [{"role": "weights", "option": "--model", "repo": "google/embeddinggemma-2", "revision": "0000000000000000000000000000000000000000", "entry": ".", "files": []}]},
+    {"id": "qwen3-reranker-0.6b", "extension": "qwen3-reranker", "extension_version": "0.43.0",
+     "components": [{"role": "weights", "option": "--model", "repo": "Qwen/Qwen3-Reranker-0.6B", "revision": "0000000000000000000000000000000000000000", "entry": ".", "files": []}]},
+    {"id": "qwen3-asr", "extension": "qwen3-asr", "extension_version": "0.43.0",
+     "components": [{"role": "weights", "option": "--model", "repo": "Qwen/Qwen3-ASR-1.7B", "revision": "0000000000000000000000000000000000000000", "entry": ".", "files": []}]},
+    {"id": "qwen3-tts", "extension": "qwen3-tts", "extension_version": "0.43.0",
+     "components": [{"role": "weights", "option": "--model", "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "revision": "0000000000000000000000000000000000000000", "entry": ".", "files": []}]},
+    {"id": "qwen-image-2.1-turbo", "extension": "qwen-image-21", "extension_version": "0.43.0",
+     "components": [{"role": "weights", "option": "--model", "repo": "Qwen/Qwen-Image-2.1-Turbo", "revision": "0000000000000000000000000000000000000000", "entry": ".", "files": []}]},
+    {"id": "minimax-h3", "extension": "minimax-h3", "extension_version": "0.43.0",
+     "components": [{"role": "weights", "option": "--model", "repo": "MiniMaxAI/MiniMax-H3", "revision": "42ed227ee7df40d41602854ae760620d6eb651fe", "entry": ".", "files": []}]}
+  ]
+}

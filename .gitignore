@@ -1,0 +1,4 @@
+bin/
+/multi-gufo.yaml
+/llama-swap.yaml
+.llama-swap.yaml.*

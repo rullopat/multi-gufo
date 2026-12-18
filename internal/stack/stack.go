@@ -1,0 +1,438 @@
+// Package stack reads and checks a multi-gufo stack file: the Gufo models one
+// machine serves, how Gufo runs, and how much memory loaded models may share.
+package stack
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Runtimes multi-gufo can start Gufo with.
+const (
+	RuntimePodman = "podman"
+	RuntimeDocker = "docker"
+	RuntimeNative = "native"
+)
+
+// Defaults applied to fields a stack leaves out.
+const (
+	DefaultRuntime            = RuntimePodman
+	DefaultImage              = "ghcr.io/gufo-org/toolboxes/gufo-runtime:latest"
+	DefaultBinary             = "gufo"
+	DefaultModelsDir          = "~/.local/share/gufo/models"
+	DefaultDataDir            = "~/.local/share/multi-gufo"
+	DefaultExtensionsVolume   = "gufo-extensions"
+	DefaultGPUProcesses       = 4
+	DefaultHealthCheckTimeout = 600
+	DefaultStartPort          = 10001
+	DefaultServe              = "llm"
+)
+
+// Modalities lists what `gufo serve` accepts as its modality.
+var Modalities = []string{
+	"llm", "embedding", "asr", "tts", "image", "video", "decision", "rerank",
+	"audio-generation", "frame-postprocess", "object-generation",
+}
+
+// ReservedArgs are Gufo options multi-gufo sets from stack fields, so a
+// model's args must not repeat them.
+var ReservedArgs = map[string]string{
+	"--host":              "set by multi-gufo",
+	"-i":                  "set by multi-gufo",
+	"--port":              "set by multi-gufo",
+	"-p":                  "set by multi-gufo",
+	"--model":             "use the model field",
+	"-m":                  "use the model field",
+	"--served-model-name": "use the model's name and aliases",
+	"--cache-ram-bytes":   "use cache.ram_gib",
+	"--cache-disk":        "use cache.disk_gib",
+	"--cache-disk-bytes":  "use cache.disk_gib",
+}
+
+// Stack is the whole stack file.
+type Stack struct {
+	Version   int              `yaml:"version"`
+	Gufo      Gufo             `yaml:"gufo"`
+	Machine   Machine          `yaml:"machine"`
+	LlamaSwap LlamaSwap        `yaml:"llama_swap"`
+	Models    map[string]Model `yaml:"models"`
+
+	// Path is the file the stack was read from; relative directories in it
+	// are resolved against the file's directory.
+	Path string `yaml:"-"`
+}
+
+// Gufo says how Gufo runs and where it keeps its files.
+type Gufo struct {
+	// Runtime is podman, docker or native.
+	Runtime string `yaml:"runtime"`
+	// Image is the gufo-runtime container image, for podman and docker.
+	Image string `yaml:"image"`
+	// Binary is the gufo executable, for native.
+	Binary string `yaml:"binary"`
+	// ModelsDir is Gufo's model store (GUFO_MODELS_DIR) on this machine.
+	ModelsDir string `yaml:"models_dir"`
+	// DataDir holds one writable directory per model, for its disk cache
+	// and any files its args name through {data}.
+	DataDir string `yaml:"data_dir"`
+	// NPU passes the XDNA NPU (/dev/accel/accel0) into containers.
+	NPU *bool `yaml:"npu"`
+	// SELinux relabels bind mounts (":z"), as Fedora hosts need.
+	SELinux bool `yaml:"selinux"`
+	// ExtensionsVolume is the container volume holding installed Gufo
+	// extension modules.
+	ExtensionsVolume string `yaml:"extensions_volume"`
+	// GPUGroups are the group IDs owning /dev/kfd and the render node,
+	// which docker needs instead of podman's keep-groups.
+	GPUGroups []string `yaml:"gpu_groups"`
+}
+
+// Machine is what loaded models may share.
+type Machine struct {
+	// MemoryGiB is the memory every loaded model may use together.
+	MemoryGiB float64 `yaml:"memory_gib"`
+	// GPUProcesses is how many Gufo processes may hold the GPU at once.
+	// Past 4, the GPU's hardware queues are oversubscribed and it stays busy
+	// at idle.
+	GPUProcesses int `yaml:"gpu_processes"`
+}
+
+// LlamaSwap holds the llama-swap settings multi-gufo writes.
+type LlamaSwap struct {
+	HealthCheckTimeout int      `yaml:"health_check_timeout"`
+	StartPort          int      `yaml:"start_port"`
+	LogLevel           string   `yaml:"log_level"`
+	Preload            []string `yaml:"preload"`
+}
+
+// Model is one model clients can ask for by its name.
+type Model struct {
+	// Model is the Gufo model ID, as `gufo model list` shows it.
+	Model string `yaml:"model"`
+	// Serve is the `gufo serve` modality.
+	Serve       string `yaml:"serve"`
+	Description string `yaml:"description"`
+	// Components are the optional files to install and pass to Gufo, by
+	// role, such as dflash or mmproj. Empty installs the model's defaults
+	// and passes none.
+	Components []string `yaml:"components"`
+	Aliases    []string `yaml:"aliases"`
+	// MemoryGiB is what the loaded model uses: weights, the context its
+	// sessions reserve, and its RAM cache.
+	MemoryGiB float64 `yaml:"memory_gib"`
+	// EvictCost: a higher value keeps the model loaded over others.
+	EvictCost int `yaml:"evict_cost"`
+	// TTL unloads the model after this many idle seconds; 0 never does.
+	TTL   *int              `yaml:"ttl"`
+	Cache *Cache            `yaml:"cache"`
+	Env   map[string]string `yaml:"env"`
+	// Args are more `gufo serve` options. {data} and {models} stand for
+	// the model's data directory and the model store, as Gufo sees them.
+	Args []string `yaml:"args"`
+}
+
+// Cache sizes a text model's prompt cache.
+type Cache struct {
+	RAMGiB  float64 `yaml:"ram_gib"`
+	DiskGiB float64 `yaml:"disk_gib"`
+}
+
+var (
+	namePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+	envPattern  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+)
+
+// Load reads, completes and checks a stack file. Warnings are returned with
+// a valid stack; problems that make it unusable are returned as one error.
+func Load(path string) (*Stack, []string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	st, err := Parse(data)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", path, err)
+	}
+	st.Path = path
+	if err := st.ApplyDefaults(); err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", path, err)
+	}
+	warnings, err := st.Validate()
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s:\n%w", path, err)
+	}
+	return st, warnings, nil
+}
+
+// Parse decodes a stack, refusing fields it does not know.
+func Parse(data []byte) (*Stack, error) {
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	decoder.KnownFields(true)
+	var st Stack
+	if err := decoder.Decode(&st); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil, errors.New("the stack file is empty")
+		}
+		return nil, err
+	}
+	return &st, nil
+}
+
+// ApplyDefaults fills the fields left out and resolves directories to
+// absolute paths.
+func (st *Stack) ApplyDefaults() error {
+	if st.Version == 0 {
+		st.Version = 1
+	}
+	g := &st.Gufo
+	g.Runtime = orDefault(g.Runtime, DefaultRuntime)
+	g.Image = orDefault(g.Image, DefaultImage)
+	g.Binary = orDefault(g.Binary, DefaultBinary)
+	g.ModelsDir = orDefault(g.ModelsDir, DefaultModelsDir)
+	g.DataDir = orDefault(g.DataDir, DefaultDataDir)
+	g.ExtensionsVolume = orDefault(g.ExtensionsVolume, DefaultExtensionsVolume)
+	if g.NPU == nil {
+		npu := true
+		g.NPU = &npu
+	}
+	var err error
+	if g.ModelsDir, err = st.resolveDir(g.ModelsDir); err != nil {
+		return err
+	}
+	if g.DataDir, err = st.resolveDir(g.DataDir); err != nil {
+		return err
+	}
+	if st.Machine.GPUProcesses == 0 {
+		st.Machine.GPUProcesses = DefaultGPUProcesses
+	}
+	if st.LlamaSwap.HealthCheckTimeout == 0 {
+		st.LlamaSwap.HealthCheckTimeout = DefaultHealthCheckTimeout
+	}
+	if st.LlamaSwap.StartPort == 0 {
+		st.LlamaSwap.StartPort = DefaultStartPort
+	}
+	for name, m := range st.Models {
+		m.Serve = orDefault(m.Serve, DefaultServe)
+		st.Models[name] = m
+	}
+	return nil
+}
+
+// resolveDir expands a leading ~ and makes a relative path relative to the
+// stack file's directory.
+func (st *Stack) resolveDir(dir string) (string, error) {
+	if dir == "~" || strings.HasPrefix(dir, "~/") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("expanding %s: %w", dir, err)
+		}
+		dir = filepath.Join(home, strings.TrimPrefix(dir, "~"))
+	}
+	if !filepath.IsAbs(dir) {
+		base := "."
+		if st.Path != "" {
+			base = filepath.Dir(st.Path)
+		}
+		abs, err := filepath.Abs(filepath.Join(base, dir))
+		if err != nil {
+			return "", err
+		}
+		dir = abs
+	}
+	return filepath.Clean(dir), nil
+}
+
+// Validate reports every problem at once, and warnings about settings that
+// work but are likely wrong.
+func (st *Stack) Validate() ([]string, error) {
+	var problems, warnings []string
+	fail := func(field, format string, args ...any) {
+		problems = append(problems, field+": "+fmt.Sprintf(format, args...))
+	}
+	warn := func(field, format string, args ...any) {
+		warnings = append(warnings, field+": "+fmt.Sprintf(format, args...))
+	}
+
+	if st.Version != 1 {
+		fail("version", "%d is not supported; this multi-gufo reads version 1", st.Version)
+	}
+
+	g := st.Gufo
+	switch g.Runtime {
+	case RuntimePodman, RuntimeDocker:
+		if g.Image == "" {
+			fail("gufo.image", "required with runtime %s", g.Runtime)
+		} else if tag := imageTag(g.Image); tag == "" || tag == "latest" || tag == "edge" {
+			warn("gufo.image", "%s moves with every release; pin a version such as gufo-runtime:0.43.0 so a restart doesn't change Gufo under you", g.Image)
+		}
+		if g.Runtime == RuntimeDocker && len(g.GPUGroups) == 0 {
+			fail("gufo.gpu_groups", "docker needs the group IDs owning /dev/kfd and /dev/dri/renderD* (stat -c %%g /dev/kfd)")
+		}
+	case RuntimeNative:
+		if g.Binary == "" {
+			fail("gufo.binary", "required with runtime native")
+		}
+	default:
+		fail("gufo.runtime", "%q is not one of podman, docker or native", g.Runtime)
+	}
+
+	if st.Machine.MemoryGiB <= 0 {
+		fail("machine.memory_gib", "set how much memory loaded models may use together, such as 112 on a 128 GiB machine")
+	}
+	if st.Machine.GPUProcesses < 1 {
+		fail("machine.gpu_processes", "must be at least 1")
+	} else if st.Machine.GPUProcesses > DefaultGPUProcesses {
+		warn("machine.gpu_processes", "more than %d GPU processes oversubscribe the GPU's hardware queues: it stays busy and draws about 26 W more at idle", DefaultGPUProcesses)
+	}
+
+	ls := st.LlamaSwap
+	if ls.HealthCheckTimeout < 15 {
+		fail("llama_swap.health_check_timeout", "must be at least 15 seconds")
+	}
+	if ls.StartPort < 1 || ls.StartPort > 65535 {
+		fail("llama_swap.start_port", "%d is not a port", ls.StartPort)
+	}
+	switch ls.LogLevel {
+	case "", "debug", "info", "warn", "error":
+	default:
+		fail("llama_swap.log_level", "%q is not one of debug, info, warn or error", ls.LogLevel)
+	}
+
+	if len(st.Models) == 0 {
+		fail("models", "the stack serves no model")
+	}
+	owner := map[string]string{}
+	for _, name := range st.ModelNames() {
+		owner[name] = name
+	}
+	for _, name := range st.ModelNames() {
+		m := st.Models[name]
+		field := "models." + name
+		if !namePattern.MatchString(name) {
+			fail(field, "a name uses letters, digits, '.', '_' and '-', and starts with a letter or digit")
+		}
+		if m.Model == "" {
+			fail(field+".model", "required: the Gufo model ID, as gufo model list shows it")
+		} else if strings.ContainsAny(m.Model, " \t\n") {
+			fail(field+".model", "%q has spaces", m.Model)
+		}
+		if !contains(Modalities, m.Serve) {
+			fail(field+".serve", "%q is not one of %s", m.Serve, strings.Join(Modalities, ", "))
+		}
+		if m.MemoryGiB <= 0 {
+			fail(field+".memory_gib", "required: what the loaded model uses, its weights, reserved context and RAM cache included")
+		} else if st.Machine.MemoryGiB > 0 && m.MemoryGiB > st.Machine.MemoryGiB {
+			fail(field+".memory_gib", "%g is more than machine.memory_gib (%g), so it could never load", m.MemoryGiB, st.Machine.MemoryGiB)
+		}
+		if m.EvictCost < 0 {
+			fail(field+".evict_cost", "must not be negative")
+		}
+		if m.TTL != nil && *m.TTL < 0 {
+			fail(field+".ttl", "must not be negative; 0 never unloads")
+		}
+		seen := map[string]bool{}
+		for _, role := range m.Components {
+			if role == "" || strings.ContainsAny(role, " \t\n") {
+				fail(field+".components", "%q is not a component role", role)
+			} else if seen[role] {
+				fail(field+".components", "%s is listed twice", role)
+			}
+			seen[role] = true
+		}
+		for _, alias := range m.Aliases {
+			if alias == "" || strings.ContainsAny(alias, " \t\n") {
+				fail(field+".aliases", "%q is not a model name", alias)
+			} else if other, taken := owner[alias]; taken {
+				fail(field+".aliases", "%s is already the name or an alias of %s", alias, other)
+			} else {
+				owner[alias] = name
+			}
+		}
+		if m.Cache != nil {
+			if m.Serve != "llm" {
+				fail(field+".cache", "only text models (serve: llm) have a prompt cache")
+			}
+			if m.Cache.RAMGiB < 0 || m.Cache.DiskGiB < 0 {
+				fail(field+".cache", "sizes must not be negative")
+			}
+		}
+		if m.Serve == "llm" && (m.Cache == nil || m.Cache.RAMGiB == 0) {
+			warn(field+".cache.ram_gib", "unset, Gufo gives its RAM cache half the memory free at load, up to 32 GiB, so memory_gib no longer says what the model uses")
+		}
+		if m.Serve == "video" && m.EvictCost == 0 {
+			warn(field+".evict_cost", "a video renders after its POST returns, so llama-swap sees the model idle and may unload it mid-render; raise evict_cost or send Prefer: wait")
+		}
+		for _, key := range sortedKeys(m.Env) {
+			if !envPattern.MatchString(key) {
+				fail(field+".env", "%q is not a variable name", key)
+			}
+		}
+		for _, arg := range m.Args {
+			flag, _, _ := strings.Cut(arg, "=")
+			if why, reserved := ReservedArgs[flag]; reserved {
+				fail(field+".args", "%s is set by multi-gufo (%s)", flag, why)
+			}
+		}
+	}
+	for _, name := range ls.Preload {
+		if _, ok := st.Models[name]; !ok {
+			fail("llama_swap.preload", "%s is not a model of this stack", name)
+		}
+	}
+
+	if len(problems) > 0 {
+		return warnings, errors.New("  " + strings.Join(problems, "\n  "))
+	}
+	return warnings, nil
+}
+
+// ModelNames returns the model names in order.
+func (st *Stack) ModelNames() []string {
+	return sortedKeys(st.Models)
+}
+
+// imageTag returns the tag of an image reference, or "" without one.
+func imageTag(image string) string {
+	if i := strings.Index(image, "@"); i >= 0 {
+		return "digest"
+	}
+	last := image[strings.LastIndex(image, "/")+1:]
+	if _, tag, ok := strings.Cut(last, ":"); ok {
+		return tag
+	}
+	return ""
+}
+
+func orDefault(value, fallback string) string {
+	if value == "" {
+		return fallback
+	}
+	return value
+}
+
+func contains(list []string, value string) bool {
+	for _, item := range list {
+		if item == value {
+			return true
+		}
+	}
+	return false
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}

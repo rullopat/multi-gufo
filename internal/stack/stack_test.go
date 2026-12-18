@@ -1,0 +1,188 @@
+package stack
+
+import (
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+const minimal = `
+machine:
+  memory_gib: 100
+models:
+  chat:
+    model: flash-next-q4
+    memory_gib: 80
+    cache: {ram_gib: 8}
+`
+
+func parse(t *testing.T, text string) *Stack {
+	t.Helper()
+	st, err := Parse([]byte(text))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	st.Path = filepath.Join(t.TempDir(), "multi-gufo.yaml")
+	if err := st.ApplyDefaults(); err != nil {
+		t.Fatalf("ApplyDefaults: %v", err)
+	}
+	return st
+}
+
+func TestStack_ExampleIsValid(t *testing.T) {
+	st, warnings, err := Load(filepath.Join("..", "..", "examples", "strix-halo.yaml"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("warnings for the example: %v", warnings)
+	}
+	chat := st.Models["chat"]
+	want := []string{"--speculative", "dflash2", "--context", "131072", "--sessions", "2"}
+	if strings.Join(chat.Args, " ") != strings.Join(want, " ") {
+		t.Errorf("args = %q, want %q: numbers must read as strings", chat.Args, want)
+	}
+}
+
+func TestStack_Defaults(t *testing.T) {
+	st := parse(t, minimal)
+	if _, err := st.Validate(); err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	home, _ := os.UserHomeDir()
+	checks := map[string][2]string{
+		"version":    {"1", strconv.Itoa(st.Version)},
+		"runtime":    {RuntimePodman, st.Gufo.Runtime},
+		"image":      {DefaultImage, st.Gufo.Image},
+		"models_dir": {filepath.Join(home, ".local/share/gufo/models"), st.Gufo.ModelsDir},
+		"data_dir":   {filepath.Join(home, ".local/share/multi-gufo"), st.Gufo.DataDir},
+		"serve":      {"llm", st.Models["chat"].Serve},
+		"gpu":        {"4", strconv.Itoa(st.Machine.GPUProcesses)},
+		"start_port": {"10001", strconv.Itoa(st.LlamaSwap.StartPort)},
+	}
+	for field, c := range checks {
+		if c[0] != c[1] {
+			t.Errorf("%s = %q, want %q", field, c[1], c[0])
+		}
+	}
+	if st.Gufo.NPU == nil || !*st.Gufo.NPU {
+		t.Error("npu should default to true")
+	}
+}
+
+func TestStack_RelativeDirsFollowTheStackFile(t *testing.T) {
+	st := parse(t, minimal+"gufo:\n  models_dir: models\n")
+	want := filepath.Join(filepath.Dir(st.Path), "models")
+	if st.Gufo.ModelsDir != want {
+		t.Errorf("models_dir = %s, want %s", st.Gufo.ModelsDir, want)
+	}
+}
+
+func TestStack_UnknownFieldsAreRefused(t *testing.T) {
+	_, err := Parse([]byte(minimal + "    memroy_gib: 3\n"))
+	if err == nil || !strings.Contains(err.Error(), "memroy_gib") {
+		t.Fatalf("err = %v, want the misspelt field named", err)
+	}
+}
+
+func TestStack_EmptyFile(t *testing.T) {
+	if _, err := Parse(nil); err == nil {
+		t.Fatal("an empty file should be refused")
+	}
+}
+
+func TestStack_ValidateReportsEveryProblem(t *testing.T) {
+	st := parse(t, `
+gufo:
+  runtime: docker
+machine:
+  memory_gib: 64
+llama_swap:
+  preload: [missing]
+models:
+  chat:
+    model: flash-next-q4
+    memory_gib: 80
+    aliases: [voice]
+    args: [--port, "9000", --context=4096]
+  voice:
+    model: qwen3-tts
+    serve: speak
+    cache: {ram_gib: 1}
+    env: {"1BAD": x}
+  "bad name":
+    memory_gib: 1
+`)
+	_, err := st.Validate()
+	if err == nil {
+		t.Fatal("Validate passed an invalid stack")
+	}
+	for _, want := range []string{
+		"gufo.gpu_groups",
+		"models.chat.memory_gib: 80 is more than machine.memory_gib",
+		"models.chat.aliases: voice is already the name",
+		"models.chat.args: --port is set by multi-gufo",
+		`models.voice.serve: "speak" is not one of`,
+		"models.voice.cache: only text models",
+		`models.voice.env: "1BAD"`,
+		"models.voice.memory_gib: required",
+		"models.bad name: a name uses",
+		"models.bad name.model: required",
+		"llama_swap.preload: missing is not a model",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("problems lack %q:\n%v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), "--context") {
+		t.Errorf("--context is the model's own option and should pass:\n%v", err)
+	}
+}
+
+func TestStack_Warnings(t *testing.T) {
+	st := parse(t, `
+machine:
+  memory_gib: 100
+  gpu_processes: 6
+models:
+  chat:
+    model: flash-next-q4
+    memory_gib: 80
+  video:
+    model: minimax-h3
+    serve: video
+    memory_gib: 40
+`)
+	warnings, err := st.Validate()
+	if err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	joined := strings.Join(warnings, "\n")
+	for _, want := range []string{
+		"gufo.image",
+		"machine.gpu_processes",
+		"models.chat.cache.ram_gib",
+		"models.video.evict_cost",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("warnings lack %s:\n%s", want, joined)
+		}
+	}
+}
+
+func TestStack_ImageTag(t *testing.T) {
+	cases := map[string]string{
+		"ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0":    "0.43.0",
+		"ghcr.io/gufo-org/toolboxes/gufo-runtime":           "",
+		"localhost:5000/gufo":                               "",
+		"localhost:5000/gufo:edge":                          "edge",
+		"ghcr.io/gufo-org/toolboxes/gufo-runtime@sha256:ab": "digest",
+	}
+	for image, want := range cases {
+		if got := imageTag(image); got != want {
+			t.Errorf("imageTag(%s) = %q, want %q", image, got, want)
+		}
+	}
+}

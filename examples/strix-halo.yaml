@@ -1,0 +1,97 @@
+# A multi-gufo stack for one Strix Halo machine with 128 GiB: chat, embeddings,
+# reranking, speech in and out, images and video, behind one llama-swap URL.
+#
+#   multi-gufo validate -f examples/strix-halo.yaml
+#   multi-gufo pull     -f examples/strix-halo.yaml
+#   multi-gufo gen      -f examples/strix-halo.yaml -o llama-swap.yaml
+#
+# The memory_gib figures are rough, read off Gufo's own measurements in its
+# docs (docs/internal/models/*). Replace them with what your machine reports
+# before you rely on them: they are what llama-swap's capacity router plans
+# with.
+version: 1
+
+gufo:
+  runtime: podman # podman, docker or native
+  # Pin the release: a restart of llama-swap should not change Gufo.
+  image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0
+  models_dir: ~/.local/share/gufo/models # GUFO_MODELS_DIR, shared with gufo model
+  data_dir: ~/.local/share/multi-gufo # one directory per model: disk cache, video jobs
+  npu: true # pass the XDNA NPU (/dev/accel/accel0); false on hosts without it
+  selinux: false # true on Fedora and other SELinux hosts
+
+machine:
+  # What loaded models may use together. Leave room for the system, the client
+  # and the page cache; 112 suits a 128 GiB machine with GTT raised.
+  memory_gib: 112
+  # More than 4 GPU processes oversubscribe the GPU's hardware queues, which
+  # then keep it busy at idle. Every model is one process.
+  gpu_processes: 4
+
+llama_swap:
+  health_check_timeout: 600 # seconds without load progress before giving up
+  start_port: 10001
+  preload: [chat]
+
+models:
+  # The main text model. Requests name it "chat" or one of its aliases.
+  chat:
+    model: flash-next-q4
+    description: Qwen3.8 Flash-Next, Q4, with the DFlash2 drafter
+    components: [dflash, mmproj] # the drafter, and the projector for images
+    aliases: [flash-next]
+    # Gufo saw 85-89 GiB peak with a 262,144-token context; a 131,072-token
+    # context reserves less. The RAM cache below comes on top.
+    memory_gib: 80
+    evict_cost: 10 # slow to load: keep it over the others
+    cache:
+      ram_gib: 8
+      disk_gib: 64 # survives unloads: a conversation comes back in seconds
+    args: [--speculative, dflash2, --context, 131072, --sessions, 2]
+
+  embed:
+    model: embeddinggemma-2
+    serve: embedding
+    memory_gib: 2
+    evict_cost: 5
+    ttl: 1800
+
+  rerank:
+    model: qwen3-reranker-0.6b
+    serve: rerank
+    memory_gib: 2
+    ttl: 900
+
+  transcribe:
+    model: qwen3-asr
+    serve: asr
+    aliases: [whisper-1]
+    memory_gib: 6
+    ttl: 300 # loads in seconds, so free its GPU process soon
+
+  speech:
+    model: qwen3-tts
+    serve: tts
+    aliases: [tts-1]
+    memory_gib: 6
+    ttl: 300
+
+  # Non-commercial weights (Qwen Research License).
+  image:
+    model: qwen-image-2.1-turbo
+    serve: image
+    memory_gib: 32
+    ttl: 600
+
+  # Gated: accept the license on Hugging Face and set HF_TOKEN before pull.
+  # Gufo's video server keeps its own model names, so this one is named as
+  # requests name it. llama-swap does not route /v1/videos by model yet:
+  # use /upstream/minimax-h3/v1/videos, and send Prefer: wait so llama-swap
+  # sees the job running and doesn't unload the model mid-render.
+  minimax-h3:
+    model: minimax-h3
+    serve: video
+    memory_gib: 42
+    evict_cost: 20
+    ttl: 900
+    args: [--root, "{data}/jobs", --ttl, 3600]

@@ -1,0 +1,239 @@
+package gufo
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/rullopat/multi-gufo/internal/stack"
+)
+
+func fixtureStore(t *testing.T) *Store {
+	t.Helper()
+	store, err := ReadStore(filepath.Join("testdata", "store"))
+	if err != nil {
+		t.Fatalf("ReadStore: %v", err)
+	}
+	return store
+}
+
+func config(runtime string) stack.Gufo {
+	npu := true
+	return stack.Gufo{
+		Runtime:          runtime,
+		Image:            "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0",
+		Binary:           "/usr/bin/gufo",
+		ModelsDir:        "/srv/models",
+		DataDir:          "/srv/data",
+		NPU:              &npu,
+		ExtensionsVolume: "gufo-extensions",
+		GPUGroups:        []string{"44", "992"},
+	}
+}
+
+func TestStore_Read(t *testing.T) {
+	store := fixtureStore(t)
+	m, ok := store.Model("flash-next-q4")
+	if !ok {
+		t.Fatal("flash-next-q4 not found")
+	}
+	if got := strings.Join(m.Roles(), ","); got != "weights,dflash,mmproj" {
+		t.Errorf("roles = %s", got)
+	}
+	c, _ := m.Component("dflash")
+	if got := EntryPath("/models", m.ID, *c); got != "/models/flash-next-q4/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf" {
+		t.Errorf("EntryPath = %s", got)
+	}
+	tts, _ := store.Model("qwen3-tts")
+	weights, _ := tts.Component("weights")
+	if got := EntryPath("/models", tts.ID, *weights); got != "/models/qwen3-tts" {
+		t.Errorf("EntryPath of a directory = %s", got)
+	}
+}
+
+func TestStore_MissingIsEmpty(t *testing.T) {
+	store, err := ReadStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("ReadStore: %v", err)
+	}
+	if len(store.Models) != 0 {
+		t.Errorf("models = %v", store.Models)
+	}
+}
+
+func TestStore_RefusesUnsafeAndUnknown(t *testing.T) {
+	cases := map[string]string{
+		"schema":   `{"schema": 2, "models": []}`,
+		"escape":   `{"schema": 1, "models": [{"id": "m", "components": [{"role": "w", "entry": "../../etc/passwd"}]}]}`,
+		"absolute": `{"schema": 1, "models": [{"id": "/m", "components": []}]}`,
+		"json":     `{"schema": 1,`,
+	}
+	for name, content := range cases {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "installed.json"), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ReadStore(dir); err == nil {
+			t.Errorf("%s: ReadStore accepted %s", name, content)
+		}
+	}
+}
+
+func TestRuntime_ComponentArgs(t *testing.T) {
+	store := fixtureStore(t)
+	rt := NewRuntime(config(stack.RuntimePodman))
+	args, err := rt.ComponentArgs(store, "flash-next-q4", []string{"weights", "dflash", "mmproj"})
+	if err != nil {
+		t.Fatalf("ComponentArgs: %v", err)
+	}
+	want := "--dflash-model /models/flash-next-q4/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf --mmproj /models/flash-next-q4/mmproj-BF16.gguf"
+	if got := strings.Join(args, " "); got != want {
+		t.Errorf("args = %s\nwant   %s", got, want)
+	}
+
+	native := NewRuntime(config(stack.RuntimeNative))
+	args, _ = native.ComponentArgs(store, "flash-next-q4", []string{"mmproj"})
+	if got := strings.Join(args, " "); got != "--mmproj /srv/models/flash-next-q4/mmproj-BF16.gguf" {
+		t.Errorf("native args = %s", got)
+	}
+
+	if _, err := rt.ComponentArgs(store, "flash-next-q4", []string{"mtp"}); err == nil ||
+		!strings.Contains(err.Error(), "no mtp component installed (it has weights, dflash, mmproj)") {
+		t.Errorf("missing role: err = %v", err)
+	}
+	if _, err := rt.ComponentArgs(store, "qwen27-q4", nil); err == nil ||
+		!strings.Contains(err.Error(), "not installed") {
+		t.Errorf("missing model: err = %v", err)
+	}
+}
+
+func TestRuntime_ServePodman(t *testing.T) {
+	rt := NewRuntime(config(stack.RuntimePodman))
+	cmd := rt.Serve(ServeSpec{
+		Name:           "chat",
+		Modality:       "llm",
+		Model:          "flash-next-q4",
+		ComponentArgs:  []string{"--mmproj", "/models/flash-next-q4/mmproj-BF16.gguf"},
+		ServedNames:    []string{"chat", "flash-next"},
+		CacheRAMBytes:  8 << 30,
+		CacheDiskBytes: 64 << 30,
+		Env:            map[string]string{"GPU_MAX_HW_QUEUES": "2"},
+		Args:           []string{"--context", "131072", "--trace", "{data}/trace.jsonl"},
+	})
+	want := `podman run --rm --replace --name multi-gufo-chat --network host
+--userns=keep-id:uid=1000,gid=1000 --group-add keep-groups
+--device /dev/kfd --device /dev/dri --device /dev/accel/accel0
+--ulimit memlock=-1
+-e GPU_MAX_HW_QUEUES=2 -e GUFO_MODELS_DIR=/models
+-v /srv/models:/models:ro
+-v /srv/data/chat:/data
+-v gufo-extensions:/home/gufo/.local/share/gufo/extensions
+ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0
+gufo serve --host 127.0.0.1 --port ${PORT} llm
+--model flash-next-q4
+--mmproj /models/flash-next-q4/mmproj-BF16.gguf
+--served-model-name chat --served-model-name flash-next
+--cache-ram-bytes 8589934592
+--cache-disk /data/cache --cache-disk-bytes 68719476736
+--context 131072
+--trace /data/trace.jsonl`
+	if got := Render(cmd.Lines); got != want {
+		t.Errorf("cmd =\n%s\n\nwant\n%s", got, want)
+	}
+	if got := strings.Join(cmd.Stop, " "); got != "podman stop -t 10 multi-gufo-chat" {
+		t.Errorf("stop = %s", got)
+	}
+	if cmd.Env != nil {
+		t.Errorf("a container takes its environment in -e, not llama-swap's env: %v", cmd.Env)
+	}
+}
+
+func TestRuntime_ServeDockerAndSELinux(t *testing.T) {
+	cfg := config(stack.RuntimeDocker)
+	cfg.SELinux = true
+	*cfg.NPU = false
+	got := Render(NewRuntime(cfg).Serve(ServeSpec{Name: "tts", Modality: "tts", Model: "qwen3-tts"}).Lines)
+	for _, want := range []string{
+		"docker run --rm --name multi-gufo-tts --network host\n",
+		"--group-add 44 --group-add 992\n",
+		"--device /dev/kfd --device /dev/dri\n",
+		"-v /srv/models:/models:ro,z\n",
+		"-v /srv/data/tts:/data:z\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("cmd lacks %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "--replace") || strings.Contains(got, "keep-id") {
+		t.Errorf("docker has no --replace or keep-id:\n%s", got)
+	}
+}
+
+func TestRuntime_ServeNative(t *testing.T) {
+	cmd := NewRuntime(config(stack.RuntimeNative)).Serve(ServeSpec{
+		Name: "video", Modality: "video", Model: "minimax-h3",
+		Args: []string{"--root", "{data}/jobs", "--lora", "{models}/loras/x.safetensors"},
+	})
+	want := `/usr/bin/gufo serve --host 127.0.0.1 --port ${PORT} video
+--model minimax-h3
+--root /srv/data/video/jobs
+--lora /srv/models/loras/x.safetensors`
+	if got := Render(cmd.Lines); got != want {
+		t.Errorf("cmd =\n%s\n\nwant\n%s", got, want)
+	}
+	if cmd.Stop != nil {
+		t.Errorf("native stop = %v, want llama-swap's SIGTERM", cmd.Stop)
+	}
+	if got := strings.Join(cmd.Env, " "); got != "GUFO_MODELS_DIR=/srv/models" {
+		t.Errorf("env = %s", got)
+	}
+}
+
+func TestRuntime_Install(t *testing.T) {
+	podman := NewRuntime(config(stack.RuntimePodman))
+	got := strings.Join(podman.Install("flash-next-q4", []string{"dflash"}, false), " ")
+	want := "podman run --rm --userns=keep-id:uid=1000,gid=1000 --group-add keep-groups " +
+		"-e GUFO_MODELS_DIR=/models -e HF_TOKEN -e HF_ENDPOINT " +
+		"-v /srv/models:/models -v gufo-extensions:/home/gufo/.local/share/gufo/extensions " +
+		"ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0 gufo model install flash-next-q4 --component dflash"
+	if got != want {
+		t.Errorf("install =\n%s\nwant\n%s", got, want)
+	}
+	if got := podman.Install("qwen3-asr", nil, true); got[3] != "-it" {
+		t.Errorf("an interactive install should attach a terminal: %v", got)
+	}
+
+	native := NewRuntime(config(stack.RuntimeNative))
+	if got := strings.Join(native.Install("qwen3-asr", nil, true), " "); got != "/usr/bin/gufo model install qwen3-asr" {
+		t.Errorf("native install = %s", got)
+	}
+	if got := strings.Join(native.InstallEnv(), " "); got != "GUFO_MODELS_DIR=/srv/models" {
+		t.Errorf("native install env = %s", got)
+	}
+}
+
+func TestQuote(t *testing.T) {
+	cases := map[string]string{
+		"--port":               "--port",
+		"${PORT}":              "${PORT}",
+		"/a/b.gguf":            "/a/b.gguf",
+		"keep-id:uid=1000,gid": "keep-id:uid=1000,gid",
+		"two words":            "'two words'",
+		"it's":                 `'it'\''s'`,
+		"":                     "''",
+	}
+	for in, want := range cases {
+		if got := Quote(in); got != want {
+			t.Errorf("Quote(%q) = %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestSplitOptions(t *testing.T) {
+	got := splitOptions([]string{"--speculative", "dflash2", "--temperature", "-1", "-c", "4096", "--flag"})
+	want := [][]string{{"--speculative", "dflash2"}, {"--temperature", "-1"}, {"-c", "4096"}, {"--flag"}}
+	if Render(got) != Render(want) {
+		t.Errorf("splitOptions = %q, want %q", got, want)
+	}
+}
