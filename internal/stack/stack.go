@@ -32,6 +32,7 @@ const (
 	DefaultDataDir            = "~/.local/share/multi-gufo"
 	DefaultExtensionsVolume   = "gufo-extensions"
 	DefaultGPUProcesses       = 4
+	DefaultGPUQueues          = 8
 	DefaultHealthCheckTimeout = 600
 	DefaultStartPort          = 10001
 	DefaultServe              = "llm"
@@ -41,6 +42,17 @@ const (
 var Modalities = []string{
 	"llm", "embedding", "asr", "tts", "image", "video", "decision", "rerank",
 	"audio-generation", "frame-postprocess", "object-generation",
+}
+
+// ModalityQueues is how many of the GPU's hardware compute queues a Gufo
+// server of each modality takes, the default for a model's gpu_queues. Gufo
+// logs what it takes as queue_budget: llm, embedding, rerank and asr were
+// measured on a Strix Halo with Gufo 0.43.0 (MG-001); tts and video are the
+// expected_max Gufo declares; the rest are Gufo's upper bound of 5 until
+// measured.
+var ModalityQueues = map[string]int{
+	"llm": 3, "embedding": 3, "rerank": 2, "asr": 2, "tts": 2, "video": 3, "image": 5,
+	"decision": 5, "audio-generation": 5, "frame-postprocess": 5, "object-generation": 5,
 }
 
 // ReservedArgs are Gufo options multi-gufo sets from stack fields, so a
@@ -104,6 +116,9 @@ type Machine struct {
 	// Past 4, the GPU's hardware queues are oversubscribed and it stays busy
 	// at idle.
 	GPUProcesses int `yaml:"gpu_processes"`
+	// GPUQueues is how many hardware compute queues loaded models may take
+	// together. Past the GPU's 8, it stays busy at idle.
+	GPUQueues int `yaml:"gpu_queues"`
 }
 
 // LlamaSwap holds the llama-swap settings multi-gufo writes.
@@ -131,6 +146,9 @@ type Model struct {
 	// MemoryGiB is what the loaded model uses: weights, the context its
 	// sessions reserve, and its RAM cache.
 	MemoryGiB float64 `yaml:"memory_gib"`
+	// GPUQueues is how many of the GPU's hardware compute queues the loaded
+	// model takes; ModalityQueues gives the default.
+	GPUQueues int `yaml:"gpu_queues"`
 	// EvictCost: a higher value keeps the model loaded over others.
 	EvictCost int `yaml:"evict_cost"`
 	// TTL unloads the model after this many idle seconds; 0 never does.
@@ -216,6 +234,9 @@ func (st *Stack) ApplyDefaults() error {
 	if st.Machine.GPUProcesses == 0 {
 		st.Machine.GPUProcesses = DefaultGPUProcesses
 	}
+	if st.Machine.GPUQueues == 0 {
+		st.Machine.GPUQueues = DefaultGPUQueues
+	}
 	if st.LlamaSwap.HealthCheckTimeout == 0 {
 		st.LlamaSwap.HealthCheckTimeout = DefaultHealthCheckTimeout
 	}
@@ -224,6 +245,9 @@ func (st *Stack) ApplyDefaults() error {
 	}
 	for name, m := range st.Models {
 		m.Serve = orDefault(m.Serve, DefaultServe)
+		if m.GPUQueues == 0 {
+			m.GPUQueues = ModalityQueues[m.Serve]
+		}
 		if IsPath(m.Model) {
 			if m.Model, err = st.resolveDir(m.Model); err != nil {
 				return err
@@ -308,6 +332,11 @@ func (st *Stack) Validate() ([]string, error) {
 	} else if st.Machine.GPUProcesses > DefaultGPUProcesses {
 		warn("machine.gpu_processes", "more than %d GPU processes oversubscribe the GPU's hardware queues: it stays busy and draws about 26 W more at idle", DefaultGPUProcesses)
 	}
+	if st.Machine.GPUQueues < 1 {
+		fail("machine.gpu_queues", "must be at least 1")
+	} else if st.Machine.GPUQueues > DefaultGPUQueues {
+		warn("machine.gpu_queues", "the GPU has %d hardware compute queues; past them it stays busy and draws about 26 W more at idle", DefaultGPUQueues)
+	}
 
 	ls := st.LlamaSwap
 	if ls.HealthCheckTimeout < 15 {
@@ -357,6 +386,11 @@ func (st *Stack) Validate() ([]string, error) {
 			fail(field+".memory_gib", "required: what the loaded model uses, its weights, reserved context and RAM cache included")
 		} else if st.Machine.MemoryGiB > 0 && m.MemoryGiB > st.Machine.MemoryGiB {
 			fail(field+".memory_gib", "%g is more than machine.memory_gib (%g), so it could never load", m.MemoryGiB, st.Machine.MemoryGiB)
+		}
+		if m.GPUQueues < 0 {
+			fail(field+".gpu_queues", "must not be negative")
+		} else if st.Machine.GPUQueues > 0 && m.GPUQueues > st.Machine.GPUQueues {
+			fail(field+".gpu_queues", "%d is more than machine.gpu_queues (%d), so it could never load", m.GPUQueues, st.Machine.GPUQueues)
 		}
 		if m.EvictCost < 0 {
 			fail(field+".evict_cost", "must not be negative")

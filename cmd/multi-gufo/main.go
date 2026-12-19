@@ -140,7 +140,7 @@ func runValidate(args []string, stdout, stderr io.Writer) error {
 	}
 
 	table := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(table, "NAME\tSERVE\tGUFO MODEL\tMEMORY\tEVICT COST\tTTL\tALIASES")
+	fmt.Fprintln(table, "NAME\tSERVE\tGUFO MODEL\tMEMORY\tQUEUES\tEVICT COST\tTTL\tALIASES")
 	var total float64
 	for _, name := range st.ModelNames() {
 		m := st.Models[name]
@@ -149,14 +149,14 @@ func runValidate(args []string, stdout, stderr io.Writer) error {
 		if m.TTL != nil {
 			ttl = fmt.Sprintf("%ds", *m.TTL)
 		}
-		fmt.Fprintf(table, "%s\t%s\t%s\t%g GiB\t%d\t%s\t%s\n",
-			name, m.Serve, m.Model, m.MemoryGiB, m.EvictCost, ttl, strings.Join(m.Aliases, ", "))
+		fmt.Fprintf(table, "%s\t%s\t%s\t%g GiB\t%d\t%d\t%s\t%s\n",
+			name, m.Serve, m.Model, m.MemoryGiB, m.GPUQueues, m.EvictCost, ttl, strings.Join(m.Aliases, ", "))
 	}
 	if err := table.Flush(); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "\n%d models, %g GiB if all were loaded; %g GiB and %d GPU processes may be loaded at once.\n",
-		len(st.Models), total, st.Machine.MemoryGiB, st.Machine.GPUProcesses)
+	fmt.Fprintf(stdout, "\n%d models, %g GiB if all were loaded; %g GiB, %d GPU processes and %d GPU queues may be loaded at once.\n",
+		len(st.Models), total, st.Machine.MemoryGiB, st.Machine.GPUProcesses, st.Machine.GPUQueues)
 	fmt.Fprintf(stdout, "Gufo runs with %s; models are stored in %s.\n", st.Gufo.Runtime, st.Gufo.ModelsDir)
 	return nil
 }

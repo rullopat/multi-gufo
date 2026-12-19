@@ -35,7 +35,7 @@ func TestGenerate_Example(t *testing.T) {
 		t.Errorf("router = %s", cfg.Routing.Router.Use)
 	}
 	pools := cfg.Routing.Router.Settings.Capacity.Pools
-	if pools[PoolMemory] != 112*1024 || pools[PoolGPU] != 4 {
+	if pools[PoolMemory] != 112*1024 || pools[PoolGPU] != 4 || pools[PoolQueues] != 8 {
 		t.Errorf("pools = %v", pools)
 	}
 	if len(cfg.Models) != len(st.Models) {
@@ -43,7 +43,7 @@ func TestGenerate_Example(t *testing.T) {
 	}
 
 	chat := cfg.Models["chat"]
-	if chat.Capacities[PoolMemory] != 80*1024 || chat.Capacities[PoolGPU] != 1 {
+	if chat.Capacities[PoolMemory] != 80*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
 		t.Errorf("chat capacities = %v", chat.Capacities)
 	}
 	if chat.EvictCost != 10 || chat.CheckEndpoint != "/ready" || chat.TTL != nil {
@@ -58,6 +58,16 @@ func TestGenerate_Example(t *testing.T) {
 		if !strings.Contains(chat.Cmd, want) {
 			t.Errorf("chat cmd lacks %q:\n%s", want, chat.Cmd)
 		}
+	}
+
+	// MG-001's failing set: chat, embed, rerank and transcribe overran the
+	// GPU's 8 queues, so together they must not fit the pool.
+	queues := 0
+	for _, name := range []string{"chat", "embed", "rerank", "transcribe"} {
+		queues += cfg.Models[name].Capacities[PoolQueues]
+	}
+	if queues <= pools[PoolQueues] {
+		t.Errorf("chat, embed, rerank and transcribe take %d queues, within the pool of %d", queues, pools[PoolQueues])
 	}
 
 	video := cfg.Models["minimax-h3"]

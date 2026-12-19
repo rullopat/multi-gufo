@@ -24,9 +24,13 @@ machine:
   # What loaded models may use together. Leave room for the system, the client
   # and the page cache; 112 suits a 128 GiB machine with GTT raised.
   memory_gib: 112
-  # More than 4 GPU processes oversubscribe the GPU's hardware queues, which
-  # then keep it busy at idle. Every model is one process.
+  # The GPU has 8 hardware compute queues; past them it stays busy at idle,
+  # about 26 W more. Each model takes a few by its kind (llm 3, embedding 3,
+  # rerank 2, asr 2, tts 2, video 3, image 5; gpu_queues overrides), and
+  # llama-swap unloads models to keep the total within gpu_queues. Every
+  # model is also one GPU process.
   gpu_processes: 4
+  gpu_queues: 8
 
 llama_swap:
   health_check_timeout: 600 # seconds without load progress before giving up

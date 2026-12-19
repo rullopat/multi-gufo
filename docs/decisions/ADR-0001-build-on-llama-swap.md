@@ -43,7 +43,8 @@ eviction) go to llama-swap as pull requests; until they land, clients use
 
 - New Gufo releases are an image tag in the stack; nothing to rebase.
 - Memory budgets are declared, not measured, until multi-gufo can measure them.
-- More than 4 models loaded at once oversubscribes the GPU; the stack's
-  `gpu_processes` pool keeps llama-swap under it.
+- Loaded models can oversubscribe the GPU's 8 hardware compute queues; the
+  stack's `gpu_queues` pool keeps llama-swap under them. A `gpu_processes` pool
+  of 4 alone didn't: four servers took 10 queues in MG-001.
 - Revisit if llama-swap turns down a change we can't work around, or if
   Gufo starts hosting several models in one process.

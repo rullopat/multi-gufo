@@ -20,6 +20,7 @@ import (
 const (
 	PoolMemory = "memory_mib"
 	PoolGPU    = "gpu_processes"
+	PoolQueues = "gpu_queues"
 )
 
 // Config is the part of llama-swap's configuration multi-gufo writes.
@@ -89,6 +90,7 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 			Settings: RouterSettings{Capacity: Capacity{Pools: map[string]int{
 				PoolMemory: int(math.Floor(st.Machine.MemoryGiB * 1024)),
 				PoolGPU:    st.Machine.GPUProcesses,
+				PoolQueues: st.Machine.GPUQueues,
 			}}},
 		}},
 	}
@@ -135,6 +137,7 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 			Capacities: map[string]int{
 				PoolMemory: int(math.Ceil(m.MemoryGiB * 1024)),
 				PoolGPU:    1,
+				PoolQueues: m.GPUQueues,
 			},
 			EvictCost: m.EvictCost,
 		}

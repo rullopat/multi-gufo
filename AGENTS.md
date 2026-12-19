@@ -8,9 +8,8 @@ router. [ADR-0001](docs/decisions/ADR-0001-build-on-llama-swap.md) says why it b
 llama-swap instead of forking Gufo or writing a router.
 
 **Start here:** [docs/backlog/README.md](docs/backlog/README.md) lists the next actions in order.
-The code was written on a Mac with no Gufo, GPU or llama-swap run, so the first action,
-[MG-001](docs/backlog/todo/MG-001-first-run-on-strix-halo.md), brings the stack up on the Strix
-Halo and checks the assumptions only that machine can confirm.
+[MG-001](docs/backlog/done/MG-001-first-run-on-strix-halo.md) brought the stack up on the Strix
+Halo on 2026-12-19; its Results section holds what that machine measured and confirmed.
 
 ## Commands
 
@@ -85,7 +84,9 @@ stack's image changes.
   per directory: restoring 24,866 tokens took 1.8 s against about 50 s from scratch.
 - At most 4 HIP processes fit on the GPU: past 8 hardware compute queues it stays busy at idle,
   about 26 W more. Four can already be too many: on 2026-12-19 chat, embed, rerank and asr
-  took 3, 3, 2 and at least 2 queues, and the GPU sat at 100% busy at idle. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
+  took 3, 3, 2 and at least 2 queues, and the GPU sat at 100% busy at idle. The stack's
+  `gpu_queues` pool (8) and each model's share (`stack.ModalityQueues`) keep llama-swap under
+  the budget. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
   `image`, `video` and `embedding` up to 5), logs `queue_budget`, and warns with
   `queue_budget_exceeded` when it can't fit.
 - Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until

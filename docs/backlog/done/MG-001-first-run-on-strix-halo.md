@@ -1,7 +1,7 @@
 # First run on the Strix Halo
 
 **Code:** MG-001
-**Status:** Todo
+**Status:** Done
 
 ## Story
 
@@ -65,11 +65,12 @@ is confirmed, or fixed in the code with a test:
 - [x] Unloading: `podman stop -t 10` can outlast llama-swap's 10 s `unloadTimeout`. If
       llama-swap kills the process instead, have `gen` set `unloadTimeout: 20` on container
       models. Four containers stopped in 0.5 s through `/unload`: no change needed.
-- [ ] The GPU queue budget works across containers: each server logs `queue_budget`, and with
+- [x] The GPU queue budget works across containers: each server logs `queue_budget`, and with
       4 models loaded `/sys/class/drm/card*/device/gpu_busy_percent` falls to about 0 at idle.
-      **Fails:** chat, embed, rerank and transcribe took 3, 3, 2 and 2+ of the 8 queues; the
-      fourth logged `queue_budget_exceeded` and the GPU stayed 100% busy at idle (3-9% with the
-      first three). A process count can't express this: see Results.
+      **Failed first:** chat, embed, rerank and transcribe took 3, 3, 2 and 2+ of the 8 queues;
+      the fourth logged `queue_budget_exceeded` and the GPU stayed 100% busy at idle (3-9% with
+      the first three). **Fixed** with a `gpu_queues` pool: asking for transcribe now evicts
+      rerank, no server exceeds the budget, and the GPU idles at 4%.
 - [x] Eviction follows the pools: with chat loaded, ask for the image model, then the video
       model, and `podman ps` shows what llama-swap says is running. Image evicted chat (once
       chat's `memory_gib` was raised to its measured 92); image and video then fit together.
@@ -77,7 +78,7 @@ is confirmed, or fixed in the code with a test:
       environment of `gufo model install minimax-h3` on 2026-12-19.
 - [x] The command llama-swap logs for each model is the one `gen` wrote (quoting, `${PORT}`):
       `/running` shows it with `${PORT}` filled in.
-- [ ] Docker is untested anywhere: leave it unless needed.
+- [ ] Docker is untested anywhere: leave it unless needed. (Left open on purpose.)
 
 ## Results (2026-12-19)
 
@@ -99,9 +100,10 @@ Every model answered once through `127.0.0.1:9931`, loading on demand:
 - A `-watch-config` reload unloads every model, even for a capacity-only change.
 - `Prefer: wait` doesn't hold `POST /v1/videos`: it answers 202 at once. Polling the job
   through `/upstream/` keeps the model's `ttl` from expiring mid-render (MG-008).
-- GPU queues: `gpu_processes: 4` doesn't keep the GPU idle. Model the 8 hardware queues as the
-  pool instead, each model drawing what its server takes (llm 3, embedding 3, rerank 2, asr 2,
-  per this run), so llama-swap evicts before the budget is exceeded.
+- GPU queues: `gpu_processes: 4` didn't keep the GPU idle. The stack now has a `gpu_queues`
+  pool of 8, each model drawing what its server takes (llm 3, embedding 3, rerank 2, asr 2
+  measured here; others from Gufo's declared maximum), so llama-swap evicts before the budget
+  is exceeded. Measure tts, image and video's real shares in MG-002.
 - Qwen3-TTS: `gufo model install` offers only Base; CustomVoice and VoiceDesign come from
   Hugging Face and are served by path (`model: ~/models/…`, added for this run, MG-010).
   Base also clones per request.

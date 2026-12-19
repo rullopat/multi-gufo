@@ -27,6 +27,8 @@ docs.
   - the server process's RSS;
   - text models: `gufo_prompt_state_{budget,reserved,available}_bytes` from Gufo's `/metrics`;
   - load time until `/ready`, as a basis for `evict_cost`.
+  - GPU queues taken: the `queue_budget` line the server logs, measured from an idle GPU, as
+    its `gpu_queues` (defaults in `stack.ModalityQueues`; tts, image and video are unmeasured).
 - Text models reserve their context at startup, so the reading at `/ready` includes it. The RAM
   cache grows later, up to `cache.ram_gib`: add it.
 - Proposed `memory_gib`: the peak plus 10%, rounded up. Print a table; with `--write`, update the

@@ -96,7 +96,8 @@ errors, so a misspelt one doesn't go unnoticed.
 | `gufo.selinux` | `false` | Relabel mounts (`:z`), for Fedora. |
 | `gufo.gpu_groups` | | With `docker`: the GIDs owning `/dev/kfd` and the render node. |
 | `machine.memory_gib` | required | What loaded models may use together. |
-| `machine.gpu_processes` | `4` | Gufo processes loaded at once. Past 4, the GPU's hardware queues are oversubscribed and it stays busy at idle. |
+| `machine.gpu_processes` | `4` | Gufo processes loaded at once. |
+| `machine.gpu_queues` | `8` | Hardware compute queues loaded models may take together. Past the GPU's 8, it stays busy at idle, about 26 W more. |
 | `llama_swap.health_check_timeout` | `600` | Seconds a load may go without progress. |
 | `llama_swap.start_port` | `10001` | First port given to a model. |
 | `llama_swap.preload` | | Models loaded when llama-swap starts. |
@@ -110,6 +111,7 @@ Each entry under `models` is a name clients send:
 | `components` | the model's defaults | Roles to install and pass, such as `dflash` or `mmproj`. Listing any installs only those (and the weights). |
 | `aliases` | | More names for the model. |
 | `memory_gib` | required | What it uses when loaded: weights, reserved context, RAM cache. |
+| `gpu_queues` | by `serve` | Hardware compute queues the loaded server takes: `llm` 3, `embedding` 3, `rerank` 2, `asr` 2, `tts` 2, `video` 3, `image` and the rest 5. Gufo logs its share as `queue_budget`. |
 | `evict_cost` | `0` | Higher keeps it loaded over others. |
 | `ttl` | never | Idle seconds before it is unloaded. |
 | `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. |

@@ -60,6 +60,8 @@ func TestStack_Defaults(t *testing.T) {
 		"data_dir":   {filepath.Join(home, ".local/share/multi-gufo"), st.Gufo.DataDir},
 		"serve":      {"llm", st.Models["chat"].Serve},
 		"gpu":        {"4", strconv.Itoa(st.Machine.GPUProcesses)},
+		"gpu_queues": {"8", strconv.Itoa(st.Machine.GPUQueues)},
+		"queues":     {"3", strconv.Itoa(st.Models["chat"].GPUQueues)},
 		"start_port": {"10001", strconv.Itoa(st.LlamaSwap.StartPort)},
 	}
 	for field, c := range checks {
@@ -69,6 +71,18 @@ func TestStack_Defaults(t *testing.T) {
 	}
 	if st.Gufo.NPU == nil || !*st.Gufo.NPU {
 		t.Error("npu should default to true")
+	}
+}
+
+func TestStack_EveryModalityHasAQueueCount(t *testing.T) {
+	for _, modality := range Modalities {
+		if ModalityQueues[modality] < 1 {
+			t.Errorf("%s has no gpu_queues default", modality)
+		}
+	}
+	st := parse(t, minimal+"    gpu_queues: 2\n")
+	if got := st.Models["chat"].GPUQueues; got != 2 {
+		t.Errorf("gpu_queues = %d, want the model's own 2", got)
 	}
 }
 
@@ -180,6 +194,7 @@ models:
     memory_gib: 80
     aliases: [voice]
     args: [--port, "9000", --context=4096]
+    gpu_queues: 9
   voice:
     model: qwen3-tts
     serve: speak
@@ -197,6 +212,7 @@ models:
 		"models.chat.memory_gib: 80 is more than machine.memory_gib",
 		"models.chat.aliases: voice is already the name",
 		"models.chat.args: --port is set by multi-gufo",
+		"models.chat.gpu_queues: 9 is more than machine.gpu_queues (8)",
 		`models.voice.serve: "speak" is not one of`,
 		"models.voice.cache: only text models",
 		`models.voice.env: "1BAD"`,
@@ -219,6 +235,7 @@ func TestStack_Warnings(t *testing.T) {
 machine:
   memory_gib: 100
   gpu_processes: 6
+  gpu_queues: 12
 models:
   chat:
     model: flash-next-q4
@@ -236,6 +253,7 @@ models:
 	for _, want := range []string{
 		"gufo.image",
 		"machine.gpu_processes",
+		"machine.gpu_queues",
 		"models.chat.cache.ram_gib",
 		"models.video.evict_cost",
 	} {
