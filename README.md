@@ -74,7 +74,8 @@ Every command reads the stack from `-f`, else `$MULTI_GUFO_STACK`, else
 `gen -o -` writes to standard output. Exit status: 0 done, 1 failed, 2 a usage
 error.
 
-Gated models, such as MiniMax H3, need `HF_TOKEN` set when you pull.
+`pull` passes `HF_TOKEN` and `HF_ENDPOINT` to Gufo when they are set: a token is needed for
+gated models (none in the example) and raises Hugging Face's rate limits.
 `gen` refuses a stack whose models or components aren't installed yet, and
 creates each model's data directory.
 

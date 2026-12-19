@@ -20,8 +20,8 @@ multi-gufo's assumptions hold.
    checksums file.
 4. **Stack**: `cp examples/strix-halo.yaml multi-gufo.yaml`. Set `npu` (is
    `/dev/accel/accel0` there?) and `selinux` (Fedora) for this host. Drop the models you don't
-   want: Qwen-Image's license is non-commercial; MiniMax H3 is gated, so accept its license on
-   Hugging Face and export `HF_TOKEN` first.
+   want: Qwen-Image's license is non-commercial. MiniMax H3 isn't gated (`MiniMaxAI/MiniMax-H3`,
+   checked 2026-12-19); `HF_TOKEN` only raises Hugging Face's rate limits.
 5. `multi-gufo validate`, then `multi-gufo pull`. That's hundreds of GB: `pull chat speech
    transcribe` first.
 6. `multi-gufo gen`, then `llama-swap -config llama-swap.yaml -validate`.
@@ -67,7 +67,8 @@ is confirmed, or fixed in the code with a test:
       4 models loaded `/sys/class/drm/card*/device/gpu_busy_percent` falls to about 0 at idle.
 - [ ] Eviction follows the pools: with chat loaded, ask for the image model, then the video
       model, and `podman ps` shows what llama-swap says is running.
-- [ ] `pull` gets `HF_TOKEN` into the container (`-e HF_TOKEN` copies it by name).
+- [x] `pull` gets `HF_TOKEN` into the container (`-e HF_TOKEN` copies it by name): seen in the
+      environment of `gufo model install minimax-h3` on 2026-12-19.
 - [ ] The command llama-swap logs for each model is the one `gen` wrote (quoting, `${PORT}`).
 - [ ] Docker is untested anywhere: leave it unless needed.
 
@@ -84,6 +85,10 @@ is confirmed, or fixed in the code with a test:
   value and `/sys/module/ttm/parameters/pages_limit`.
 - llama-swap v284's `-validate` passes on `gen`'s output for the example, generated against the
   test store (`internal/gufo/testdata/store`) before any model was pulled.
+- `gen` refuses the whole stack while any model isn't installed, so pulling a few models first
+  doesn't let llama-swap start with them. Only models with `components` need the store to
+  write their command: consider generating the others anyway, or a flag that leaves out
+  uninstalled models.
 - Write down the memory each model showed (`mem_info_gtt_used`, `free -g`): MG-002 starts from
   those numbers.
 - The model IDs in the example exist in Gufo v0.43.0 (checked in each model's `extension.json`).

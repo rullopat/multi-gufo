@@ -83,7 +83,7 @@ models:
     memory_gib: 32
     ttl: 600
 
-  # Gated: accept the license on Hugging Face and set HF_TOKEN before pull.
+  # 144 GB to pull. HF_TOKEN, if set, raises Hugging Face's rate limits.
   # Gufo's video server keeps its own model names, so this one is named as
   # requests name it. llama-swap does not route /v1/videos by model yet:
   # use /upstream/minimax-h3/v1/videos, and send Prefer: wait so llama-swap
