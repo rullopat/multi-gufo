@@ -19,7 +19,13 @@ multi-gufo's address, so that chat, and then images, speech and video, run on th
   sound settings list hosted providers only (`docs/image-generation.md`, `docs/speech.md`,
   `docs/video-and-sound.md`). Using Gufo for them is the client work: a local provider per kind,
   pointed at the same address. Video goes through `/upstream/minimax-h3/v1/videos`, polled as
-  The client already polls hosted video, or held open with `Prefer: wait` (MG-008).
+  The client already polls hosted video (`Prefer: wait` doesn't hold this route; MG-008).
+- **Speech** has three models on the stack (MG-001): `speech` (CustomVoice) lists nine named
+  voices on `GET /v1/audio/voices?model=speech`, `speech-design` takes a voice described in
+  `instructions`, and `speech-clone` (Base) clones a voice sent with each request as
+  `reference_audio` (a `data:` URL) and `reference_text`. The client's local provider can list
+  the first like a hosted one; the other two need the client features: a voice description, and a
+  voice from a recording the user keeps (their own, say) sent on every request.
 - **The client's memory search** runs its own local models. Check whether they use the GPU: a
   process that does counts against the 4-process limit.
 - If the client runs on another machine, llama-swap must listen beyond localhost: set its

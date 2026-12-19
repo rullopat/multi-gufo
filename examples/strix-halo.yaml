@@ -86,8 +86,10 @@ models:
   # 144 GB to pull. HF_TOKEN, if set, raises Hugging Face's rate limits.
   # Gufo's video server keeps its own model names, so this one is named as
   # requests name it. llama-swap does not route /v1/videos by model yet:
-  # use /upstream/minimax-h3/v1/videos, and send Prefer: wait so llama-swap
-  # sees the job running and doesn't unload the model mid-render.
+  # use /upstream/minimax-h3/v1/videos. It answers 202 with a job at once
+  # (Gufo ignores Prefer: wait here): poll /upstream/minimax-h3/v1/videos/{id}
+  # until it completes, which also keeps ttl from unloading the model, then
+  # fetch {id}/content. A 5 s 512x512 clip took 17 minutes on the first host.
   minimax-h3:
     model: minimax-h3
     serve: video

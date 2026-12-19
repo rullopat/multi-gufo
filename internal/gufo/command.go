@@ -16,6 +16,9 @@ const (
 	ContainerModelsDir     = "/models"
 	ContainerDataDir       = "/data"
 	ContainerExtensionsDir = "/home/gufo/.local/share/gufo/extensions"
+	// ContainerWeightsDir holds a model given as a path, mounted read-only
+	// under its own name.
+	ContainerWeightsDir = "/weights"
 )
 
 // ContainerPrefix starts the name of every container multi-gufo runs.
@@ -102,7 +105,8 @@ type ServeSpec struct {
 	// Name is the model's name in the stack.
 	Name     string
 	Modality string
-	// Model is the Gufo model ID.
+	// Model is the Gufo model ID, or a path on this machine (stack.IsPath),
+	// absolute once the stack's defaults are applied.
 	Model string
 	// ComponentArgs pass the model's component files, from ComponentArgs.
 	ComponentArgs []string
@@ -136,7 +140,7 @@ func (r Runtime) Serve(spec ServeSpec) Command {
 	if r.Container() {
 		gufo = "gufo"
 		env["GUFO_MODELS_DIR"] = ContainerModelsDir
-		cmd.Lines = r.containerRun(spec.Name, env)
+		cmd.Lines = r.containerRun(spec.Name, env, spec.Model)
 		cmd.Stop = []string{r.cfg.Runtime, "stop", "-t", "10", ContainerName(spec.Name)}
 	} else {
 		env["GUFO_MODELS_DIR"] = filepath.ToSlash(r.cfg.ModelsDir)
@@ -147,7 +151,7 @@ func (r Runtime) Serve(spec ServeSpec) Command {
 
 	cmd.Lines = append(cmd.Lines,
 		[]string{gufo, "serve", "--host", "127.0.0.1", "--port", "${PORT}", spec.Modality},
-		[]string{"--model", spec.Model})
+		[]string{"--model", r.ModelPath(spec.Model)})
 	cmd.Lines = append(cmd.Lines, splitOptions(spec.ComponentArgs)...)
 	if len(spec.ServedNames) > 0 {
 		var names []string
@@ -174,10 +178,22 @@ func (r Runtime) Serve(spec ServeSpec) Command {
 	return cmd
 }
 
+// ModelPath is what Gufo's --model gets: the ID as it is, or a path as Gufo
+// sees it.
+func (r Runtime) ModelPath(model string) string {
+	if !stack.IsPath(model) {
+		return model
+	}
+	if r.Container() {
+		return ContainerWeightsDir + "/" + filepath.Base(model)
+	}
+	return filepath.ToSlash(model)
+}
+
 // containerRun is `podman run` or `docker run` up to and including the
-// image, with the GPU, the model store, the model's data directory and the
-// extension modules.
-func (r Runtime) containerRun(name string, env map[string]string) [][]string {
+// image, with the GPU, the model store, the model's data directory, a model
+// given as a path, and the extension modules.
+func (r Runtime) containerRun(name string, env map[string]string, model string) [][]string {
 	engine := r.cfg.Runtime
 	first := []string{engine, "run", "--rm"}
 	if engine == stack.RuntimePodman {
@@ -192,7 +208,11 @@ func (r Runtime) containerRun(name string, env map[string]string) [][]string {
 	}
 	lines = append(lines, envLine,
 		[]string{"-v", r.mount(r.cfg.ModelsDir, ContainerModelsDir, true)},
-		[]string{"-v", r.mount(r.HostDataDir(name), ContainerDataDir, false)},
+		[]string{"-v", r.mount(r.HostDataDir(name), ContainerDataDir, false)})
+	if stack.IsPath(model) {
+		lines = append(lines, []string{"-v", r.mount(model, r.ModelPath(model), true)})
+	}
+	lines = append(lines,
 		[]string{"-v", r.cfg.ExtensionsVolume + ":" + ContainerExtensionsDir},
 		[]string{r.cfg.Image})
 	return lines

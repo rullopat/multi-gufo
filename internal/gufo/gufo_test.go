@@ -190,6 +190,31 @@ func TestRuntime_ServeNative(t *testing.T) {
 	}
 }
 
+func TestRuntime_ServeModelPath(t *testing.T) {
+	spec := ServeSpec{Name: "voices", Modality: "tts", Model: "/home/me/models/Qwen3-TTS CustomVoice"}
+	got := Render(NewRuntime(config(stack.RuntimePodman)).Serve(spec).Lines)
+	for _, want := range []string{
+		"-v /srv/data/voices:/data\n" +
+			"-v '/home/me/models/Qwen3-TTS CustomVoice:/weights/Qwen3-TTS CustomVoice:ro'\n" +
+			"-v gufo-extensions:",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("podman cmd lacks %q:\n%s", want, got)
+		}
+	}
+	if !strings.HasSuffix(got, "\n--model '/weights/Qwen3-TTS CustomVoice'") {
+		t.Errorf("podman --model:\n%s", got)
+	}
+	got = Render(NewRuntime(config(stack.RuntimeNative)).Serve(spec).Lines)
+	if !strings.HasSuffix(got, "\n--model '/home/me/models/Qwen3-TTS CustomVoice'") {
+		t.Errorf("native cmd:\n%s", got)
+	}
+	got = Render(NewRuntime(config(stack.RuntimePodman)).Serve(ServeSpec{Name: "tts", Modality: "tts", Model: "qwen3-tts"}).Lines)
+	if strings.Contains(got, "/weights") {
+		t.Errorf("a model ID mounts no weights:\n%s", got)
+	}
+}
+
 func TestRuntime_Install(t *testing.T) {
 	podman := NewRuntime(config(stack.RuntimePodman))
 	got := strings.Join(podman.Install("flash-next-q4", []string{"dflash"}, false), " ")

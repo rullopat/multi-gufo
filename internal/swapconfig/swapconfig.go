@@ -75,7 +75,8 @@ type Capacity struct {
 }
 
 // Generate builds the llama-swap configuration for a stack, checking that
-// every model and the components it names are installed in store.
+// every model and the components it names are installed in store. A model
+// given as a path is served from it, without the store.
 func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 	rt := gufo.NewRuntime(st.Gufo)
 	cfg := &Config{
@@ -98,10 +99,13 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 	var problems []string
 	for _, name := range st.ModelNames() {
 		m := st.Models[name]
-		componentArgs, err := rt.ComponentArgs(store, m.Model, m.Components)
-		if err != nil {
-			problems = append(problems, fmt.Sprintf("models.%s: %v", name, err))
-			continue
+		var componentArgs []string
+		if !stack.IsPath(m.Model) {
+			var err error
+			if componentArgs, err = rt.ComponentArgs(store, m.Model, m.Components); err != nil {
+				problems = append(problems, fmt.Sprintf("models.%s: %v", name, err))
+				continue
+			}
 		}
 		spec := gufo.ServeSpec{
 			Name:          name,

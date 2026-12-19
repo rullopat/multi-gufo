@@ -89,6 +89,19 @@ func TestGenerate_ReportsEveryMissingModel(t *testing.T) {
 	}
 }
 
+func TestGenerate_ModelPathNeedsNoStore(t *testing.T) {
+	st, _ := example(t)
+	st.Models = map[string]stack.Model{"voices": {Model: "/srv/weights/CustomVoice", Serve: "tts", MemoryGiB: 6}}
+	st.LlamaSwap.Preload = nil
+	cfg, err := Generate(st, &gufo.Store{Dir: "/nowhere"})
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	if cmd := cfg.Models["voices"].Cmd; !strings.Contains(cmd, "--model /weights/CustomVoice") {
+		t.Errorf("cmd:\n%s", cmd)
+	}
+}
+
 func TestMarshal_ReadsBackAsLlamaSwapConfig(t *testing.T) {
 	st, store := example(t)
 	cfg, err := Generate(st, store)

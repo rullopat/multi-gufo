@@ -10,11 +10,12 @@ references or LoRA adapters, so that I'm not limited to models `gufo model insta
 
 ## Notes
 
-- Today `model` must be an installed Gufo model ID. `{models}` and `{data}` in `args` reach files
+- Done on 2026-12-19, for MG-001's speech models: `model` may be a path (`/`, `~`, `./`,
+  `../`), mounted read-only at `/weights/<name>` in the container, skipped by `pull`, and without
+  `components`. Still open: `mounts:` for other directories, and pinning or downloading such
+  weights (today: by hand, a `REVISION` file beside them).
+- Before that, `model` had to be an installed Gufo model ID. `{models}` and `{data}` in `args` reach files
   inside the store or the model's data directory, which covers voice references and LoRAs placed
   there.
-- Proposed: `model: /path/to/weights` (a path rather than an ID) mounted read-only into the
-  container at a fixed place, and skipped by `pull`. Also `mounts:` for other read-only
-  directories.
 - Gufo's quickstart serves files downloaded with `hf download` this way, as do MiniMax H3's and
   Qwen3-TTS's pages.

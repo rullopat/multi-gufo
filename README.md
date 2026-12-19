@@ -105,7 +105,7 @@ Each entry under `models` is a name clients send:
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `model` | required | The Gufo model ID, as `gufo model list` shows it. |
+| `model` | required | The Gufo model ID, as `gufo model list` shows it; or a path (starting with `/`, `~`, `./` or `../`) to weights downloaded outside Gufo's store, such as a Qwen3-TTS variant Gufo serves but doesn't install. A path is mounted read-only in the container, `pull` skips it, and it takes no `components`. |
 | `serve` | `llm` | The `gufo serve` modality: `llm`, `embedding`, `asr`, `tts`, `image`, `video`, `rerank`, … |
 | `components` | the model's defaults | Roles to install and pass, such as `dflash` or `mmproj`. Listing any installs only those (and the weights). |
 | `aliases` | | More names for the model. |
@@ -126,8 +126,9 @@ Each entry under `models` is a name clients send:
   [#1458](https://github.com/mostlygeek/llama-swap/issues/1458)). Use
   `/upstream/<name>/v1/videos`.
 - **An async job looks idle to llama-swap**, which may unload a model mid-render.
-  Send `Prefer: wait` (and `X-Gufo-Job-ID` to follow the job) so the request
-  stays open while it runs.
+  Poll the job through `/upstream/` while it runs: each poll restarts the model's
+  `ttl`. `Prefer: wait` holds the request open only on Gufo's experimental media
+  routes, not on `/v1/videos`.
 - **Extensions** are installed by hand with `gufo extension install`; multi-gufo
   mounts their volume so their models serve.
 

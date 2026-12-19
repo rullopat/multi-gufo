@@ -31,6 +31,10 @@ models:
     model: qwen3-tts
     serve: tts
     memory_gib: 6
+  voices:
+    model: /srv/weights/CustomVoice
+    serve: tts
+    memory_gib: 6
 `))
 	if err != nil {
 		t.Fatal(err)
@@ -46,7 +50,7 @@ func TestPlan_SharesAGufoModel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Plan: %v", err)
 	}
-	if len(steps) != 2 {
+	if len(steps) != 3 {
 		t.Fatalf("%d steps, want one per Gufo model: %+v", len(steps), steps)
 	}
 	flash := steps[0]
@@ -62,6 +66,9 @@ func TestPlan_SharesAGufoModel(t *testing.T) {
 	}
 	if strings.Join(flash.Env, " ") != "GUFO_MODELS_DIR=/srv/models" {
 		t.Errorf("env = %v", flash.Env)
+	}
+	if path := steps[2]; path.Model != "/srv/weights/CustomVoice" || path.Argv != nil {
+		t.Errorf("a path has nothing to install: %+v", path)
 	}
 }
 
@@ -92,7 +99,10 @@ func TestRun_CarriesOnPastFailures(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 	if strings.Join(ran, ",") != "flash-next-q4,qwen3-tts" {
-		t.Errorf("ran = %v", ran)
+		t.Errorf("ran = %v; a path must not run", ran)
+	}
+	if !strings.Contains(out.String(), "/srv/weights/CustomVoice (for voices)\n  a path: served as it is, nothing to install") {
+		t.Errorf("output:\n%s", out.String())
 	}
 	if !strings.Contains(out.String(), "$ GUFO_MODELS_DIR=/srv/models gufo model install qwen3-tts") {
 		t.Errorf("output:\n%s", out.String())

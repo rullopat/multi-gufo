@@ -84,12 +84,20 @@ stack's image changes.
   memory back when other processes need it. `--cache-disk DIR` survives restarts, one server
   per directory: restoring 24,866 tokens took 1.8 s against about 50 s from scratch.
 - At most 4 HIP processes fit on the GPU: past 8 hardware compute queues it stays busy at idle,
-  about 26 W more. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
+  about 26 W more. Four can already be too many: on 2026-12-19 chat, embed, rerank and asr
+  took 3, 3, 2 and at least 2 queues, and the GPU sat at 100% busy at idle. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
   `image`, `video` and `embedding` up to 5), logs `queue_budget`, and warns with
   `queue_budget_exceeded` when it can't fit.
 - Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until
-  the job ends; `X-Gufo-Job-ID` (24 lowercase hex digits) lets the client follow or cancel it
-  meanwhile.
+  the job ends only on the experimental media routes (music, sound effects, upscaling,
+  interpolation, 3D); `POST /v1/videos` answers 202 at once whatever it is sent (seen
+  2026-12-19). Clients poll `GET /v1/videos/{id}`, then fetch `/content`; through llama-swap
+  each poll counts as a request and restarts the model's `ttl`. `X-Gufo-Job-ID` (24 lowercase
+  hex digits) lets the client follow or cancel a job.
+- Qwen3-TTS: Gufo serves the CustomVoice (nine built-in voices), VoiceDesign (`instructions`)
+  and Base (cloning) checkpoints, but `gufo model install` offers only Base (`qwen3-tts`); the
+  others are downloaded and given to the stack as a path. Base clones per request too:
+  `reference_audio` as a `data:` URL plus `reference_text`.
 - Memory in Gufo's docs: Qwen3.8 Flash-Next peaks at 85–89 GiB GTT with a 262,144-token context;
   Qwen3.8 27B about 39 GiB; Qwen-Image 2.1 weights 28.5–29.8 GiB; MiniMax H3 about 40 GiB peak;
   speech, embedding and reranking models a few GiB.

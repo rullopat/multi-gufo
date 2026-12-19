@@ -80,6 +80,79 @@ func TestStack_RelativeDirsFollowTheStackFile(t *testing.T) {
 	}
 }
 
+func TestStack_ModelPaths(t *testing.T) {
+	st := parse(t, `
+machine:
+  memory_gib: 100
+models:
+  home:
+    model: ~/multi-gufo-test-missing/CustomVoice
+    serve: tts
+    memory_gib: 6
+  relative:
+    model: ./weights/design
+    serve: tts
+    memory_gib: 6
+    components: [mmproj]
+  id:
+    model: Qwen/Qwen3-TTS-12Hz-1.7B-Base
+    serve: tts
+    memory_gib: 6
+  colon:
+    model: /srv/a:b
+    serve: tts
+    memory_gib: 6
+`)
+	home, _ := os.UserHomeDir()
+	checks := map[string]string{
+		"home":     filepath.Join(home, "multi-gufo-test-missing/CustomVoice"),
+		"relative": filepath.Join(filepath.Dir(st.Path), "weights/design"),
+		"id":       "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+	}
+	for name, want := range checks {
+		if got := st.Models[name].Model; got != want {
+			t.Errorf("%s: model = %s, want %s", name, got, want)
+		}
+	}
+	warnings, err := st.Validate()
+	if err == nil || !strings.Contains(err.Error(), "models.relative.components: components come from Gufo's store") {
+		t.Errorf("components on a path should be refused: %v", err)
+	}
+	if err == nil || !strings.Contains(err.Error(), "models.colon.model: /srv/a:b has a ':'") {
+		t.Errorf("a ':' in a path should be refused: %v", err)
+	}
+	if joined := strings.Join(warnings, "\n"); !strings.Contains(joined, "models.home.model: "+checks["home"]+" doesn't exist") {
+		t.Errorf("warnings lack the missing path:\n%s", joined)
+	}
+
+	weights := filepath.Join(filepath.Dir(st.Path), "weights", "design")
+	if err := os.MkdirAll(weights, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m := st.Models["relative"]
+	m.Components = nil
+	st.Models["relative"] = m
+	delete(st.Models, "colon")
+	warnings, err = st.Validate()
+	if err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	if strings.Contains(strings.Join(warnings, "\n"), "models.relative") {
+		t.Errorf("an existing path warns: %v", warnings)
+	}
+}
+
+func TestIsPath(t *testing.T) {
+	for model, want := range map[string]bool{
+		"/srv/w": true, "~": true, "~/w": true, "./w": true, "../w": true,
+		"qwen3-tts": false, "Qwen/Qwen3-TTS-12Hz-1.7B-Base": false, "~w": false, ".w": false,
+	} {
+		if got := IsPath(model); got != want {
+			t.Errorf("IsPath(%q) = %v, want %v", model, got, want)
+		}
+	}
+}
+
 func TestStack_UnknownFieldsAreRefused(t *testing.T) {
 	_, err := Parse([]byte(minimal + "    memroy_gib: 3\n"))
 	if err == nil || !strings.Contains(err.Error(), "memroy_gib") {

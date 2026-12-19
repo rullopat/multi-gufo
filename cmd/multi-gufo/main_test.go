@@ -17,6 +17,9 @@ func writeStack(t *testing.T) (path, dataDir string) {
 		t.Fatal(err)
 	}
 	dataDir = filepath.Join(dir, "data")
+	if err := os.MkdirAll(filepath.Join(dir, "weights", "voices"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	stack := `
 gufo:
   image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0
@@ -32,6 +35,10 @@ models:
     cache: {ram_gib: 8, disk_gib: 16}
   speech:
     model: qwen3-tts
+    serve: tts
+    memory_gib: 6
+  voices:
+    model: ./weights/voices
     serve: tts
     memory_gib: 6
 `
@@ -53,7 +60,8 @@ func TestRun_Gen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"use: capacity", "multi-gufo-chat", "--dflash-model /models/flash-next-q4/"} {
+	for _, want := range []string{"use: capacity", "multi-gufo-chat", "--dflash-model /models/flash-next-q4/",
+		"/weights/voices:/weights/voices:ro", "--model /weights/voices"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("config lacks %q", want)
 		}
@@ -94,6 +102,7 @@ func TestRun_ExitStatuses(t *testing.T) {
 		{[]string{"validate", "-f", filepath.Join(t.TempDir(), "missing.yaml")}, exitError, "no such file"},
 		{[]string{"validate", "-f", stack}, exitOK, ""},
 		{[]string{"pull", "-f", stack, "-n", "speech"}, exitOK, ""},
+		{[]string{"pull", "-f", stack, "-n", "voices"}, exitOK, "a path: served as it is, nothing to install"},
 		{[]string{"version"}, exitOK, ""},
 	}
 	for _, c := range cases {

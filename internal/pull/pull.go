@@ -16,7 +16,8 @@ type Step struct {
 	Names []string
 	Model string
 	Roles []string
-	Argv  []string
+	// Argv is nil for a model given as a path: there is nothing to install.
+	Argv []string
 	// Env is added to the command's environment, as KEY=VALUE.
 	Env []string
 }
@@ -56,6 +57,9 @@ func Plan(st *stack.Stack, names []string, interactive bool) ([]Step, error) {
 	}
 	rt := gufo.NewRuntime(st.Gufo)
 	for i := range steps {
+		if stack.IsPath(steps[i].Model) {
+			continue
+		}
 		steps[i].Argv = rt.Install(steps[i].Model, steps[i].Roles, interactive)
 		steps[i].Env = rt.InstallEnv()
 	}
@@ -71,13 +75,19 @@ type Exec func(argv []string, env []string) error
 // failed. With dryRun it only prints the commands.
 func Run(steps []Step, exec Exec, out io.Writer, dryRun bool) error {
 	var failed []string
+	installs := 0
 	for i, step := range steps {
 		fmt.Fprintf(out, "[%d/%d] %s (for %s)\n", i+1, len(steps), step.Model, strings.Join(step.Names, ", "))
+		if step.Argv == nil {
+			fmt.Fprintf(out, "  a path: served as it is, nothing to install\n")
+			continue
+		}
 		command := strings.Join(quoteAll(step.Argv), " ")
 		if len(step.Env) > 0 {
 			command = strings.Join(quoteAll(step.Env), " ") + " " + command
 		}
 		fmt.Fprintf(out, "  $ %s\n", command)
+		installs++
 		if dryRun {
 			continue
 		}
@@ -87,7 +97,7 @@ func Run(steps []Step, exec Exec, out io.Writer, dryRun bool) error {
 		}
 	}
 	if len(failed) > 0 {
-		return fmt.Errorf("%d of %d installs failed: %s", len(failed), len(steps), strings.Join(failed, ", "))
+		return fmt.Errorf("%d of %d installs failed: %s", len(failed), installs, strings.Join(failed, ", "))
 	}
 	return nil
 }

@@ -116,7 +116,9 @@ type LlamaSwap struct {
 
 // Model is one model clients can ask for by its name.
 type Model struct {
-	// Model is the Gufo model ID, as `gufo model list` shows it.
+	// Model is the Gufo model ID, as `gufo model list` shows it, or the
+	// path of weights downloaded outside Gufo's store (see IsPath), which
+	// `gufo serve --model` reads as they are.
 	Model string `yaml:"model"`
 	// Serve is the `gufo serve` modality.
 	Serve       string `yaml:"serve"`
@@ -222,9 +224,22 @@ func (st *Stack) ApplyDefaults() error {
 	}
 	for name, m := range st.Models {
 		m.Serve = orDefault(m.Serve, DefaultServe)
+		if IsPath(m.Model) {
+			if m.Model, err = st.resolveDir(m.Model); err != nil {
+				return err
+			}
+		}
 		st.Models[name] = m
 	}
 	return nil
+}
+
+// IsPath reports whether a model is given as a path rather than a Gufo model
+// ID: it starts with /, ~, ./ or ../. Gufo's own IDs and repositories
+// (owner/name) never do.
+func IsPath(model string) bool {
+	return strings.HasPrefix(model, "/") || model == "~" || strings.HasPrefix(model, "~/") ||
+		strings.HasPrefix(model, "./") || strings.HasPrefix(model, "../")
 }
 
 // resolveDir expands a leading ~ and makes a relative path relative to the
@@ -321,7 +336,17 @@ func (st *Stack) Validate() ([]string, error) {
 			fail(field, "a name uses letters, digits, '.', '_' and '-', and starts with a letter or digit")
 		}
 		if m.Model == "" {
-			fail(field+".model", "required: the Gufo model ID, as gufo model list shows it")
+			fail(field+".model", "required: the Gufo model ID, as gufo model list shows it, or a path to weights")
+		} else if IsPath(m.Model) {
+			if len(m.Components) > 0 {
+				fail(field+".components", "components come from Gufo's store; a model given as a path has none")
+			}
+			if g.Runtime != RuntimeNative && strings.Contains(m.Model, ":") {
+				fail(field+".model", "%s has a ':', which a container mount can't take", m.Model)
+			}
+			if _, err := os.Stat(m.Model); err != nil {
+				warn(field+".model", "%s doesn't exist on this machine", m.Model)
+			}
 		} else if strings.ContainsAny(m.Model, " \t\n") {
 			fail(field+".model", "%q has spaces", m.Model)
 		}
@@ -369,7 +394,7 @@ func (st *Stack) Validate() ([]string, error) {
 			warn(field+".cache.ram_gib", "unset, Gufo gives its RAM cache half the memory free at load, up to 32 GiB, so memory_gib no longer says what the model uses")
 		}
 		if m.Serve == "video" && m.EvictCost == 0 {
-			warn(field+".evict_cost", "a video renders after its POST returns, so llama-swap sees the model idle and may unload it mid-render; raise evict_cost or send Prefer: wait")
+			warn(field+".evict_cost", "a video renders after its POST returns, so llama-swap sees the model idle and may unload it mid-render; raise evict_cost and keep polling the job")
 		}
 		for _, key := range sortedKeys(m.Env) {
 			if !envPattern.MatchString(key) {

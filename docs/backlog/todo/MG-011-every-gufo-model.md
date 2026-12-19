@@ -22,15 +22,13 @@ address without a manual install.
    | `qwen27-q4`, `qwen27-q8` | `llm` | 19.7, 33.5 GB | |
    | `qwen4-35b-a3b-q4`, `qwen4-35b-a3b-q8` | `llm` | 37.4, 63.4 GB | |
    | `qwen-image-2.1` | `image` | 33.1 GB | beside MG-001's turbo; non-commercial |
-   | `yue2-3b` | `audio-generation` | 7.8 GB | needs step 2 |
+   | `yue2-3b` | `audio-generation` | 7.8 GB | |
 
    About 520 GB on top of MG-001's 340 GB.
-2. Accept `serve: audio-generation` (YuE2, experimental `/v1/audio/music`) in the stack: the
-   modality list in `internal/stack`, `Validate`, `gen`, the README tables and a test. Check in
-   Gufo's source which server options it takes (`--served-model-name`, `/ready`, a job root
-   like video's). llama-swap doesn't route it
-   ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)): reach it through
-   `/upstream/<model>/v1/audio/music`.
+2. YuE2: the stack already accepts `serve: audio-generation`. Check in Gufo's source which
+   server options it takes (`--served-model-name`, `/ready`, a job root like video's), and
+   reach it through `/upstream/<model>/v1/audio/music`: llama-swap doesn't route it
+   ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)). It honours `Prefer: wait`.
 3. `pull` the new models; one request each through llama-swap.
 
 ## Acceptance
