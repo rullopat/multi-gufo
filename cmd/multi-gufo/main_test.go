@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // writeStack writes a stack whose models are in the fixture store.
@@ -88,6 +89,45 @@ func TestRun_GenToStdout(t *testing.T) {
 	}
 }
 
+func TestRun_GenLeavesAnIdenticalFileAlone(t *testing.T) {
+	stack, _ := writeStack(t)
+	out := filepath.Join(t.TempDir(), "llama-swap.yaml")
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"gen", "-f", stack, "-o", out}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	before, _ := os.Stat(out)
+	time.Sleep(10 * time.Millisecond)
+	stderr.Reset()
+	if code := run([]string{"gen", "-f", stack, "-o", out}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	after, _ := os.Stat(out)
+	if !strings.Contains(stderr.String(), "up to date") || !after.ModTime().Equal(before.ModTime()) || !os.SameFile(before, after) {
+		t.Errorf("the file was rewritten: %s", stderr.String())
+	}
+}
+
+func TestRun_ServicePrintsTheUnit(t *testing.T) {
+	stack, _ := writeStack(t)
+	dir := filepath.Dir(stack)
+	var stdout, stderr bytes.Buffer
+	// The stack file stands in for the binary: service only checks it exists.
+	args := []string{"service", "-f", stack, "-llama-swap", stack, "-config", filepath.Join(dir, "swap.yaml"), "-listen", "0.0.0.0:9931"}
+	if code := run(args, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	want := "ExecStart=" + stack + " -config " + filepath.Join(dir, "swap.yaml") + " -watch-config -listen 0.0.0.0:9931\n"
+	if !strings.Contains(stdout.String(), want) {
+		t.Errorf("unit lacks %q:\n%s", want, stdout.String())
+	}
+	for _, warning := range []string{"no authentication", "run multi-gufo gen"} {
+		if !strings.Contains(stderr.String(), warning) {
+			t.Errorf("stderr lacks %q: %s", warning, stderr.String())
+		}
+	}
+}
+
 func TestRun_ExitStatuses(t *testing.T) {
 	stack, _ := writeStack(t)
 	cases := []struct {
@@ -105,6 +145,10 @@ func TestRun_ExitStatuses(t *testing.T) {
 		{[]string{"validate", "-f", stack}, exitOK, ""},
 		{[]string{"pull", "-f", stack, "-n", "speech"}, exitOK, ""},
 		{[]string{"pull", "-f", stack, "-n", "voices"}, exitOK, "a path: served as it is, nothing to install"},
+		{[]string{"pull", "-f", stack, "-n", "-update", "speech"}, exitOK, "gufo model update"},
+		{[]string{"service", "-f", stack, "-llama-swap", filepath.Join(t.TempDir(), "none")}, exitUsage, "no such file"},
+		{[]string{"service", "-f", stack, "-llama-swap", stack, "-listen", "9931"}, exitUsage, "isn't host:port"},
+		{[]string{"service", "-f", stack, "extra"}, exitUsage, "service takes no arguments"},
 		{[]string{"version"}, exitOK, ""},
 	}
 	for _, c := range cases {

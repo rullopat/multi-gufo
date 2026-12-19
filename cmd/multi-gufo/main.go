@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"flag"
@@ -22,6 +23,7 @@ import (
 	"github.com/rullopat/multi-gufo/internal/gufo"
 	"github.com/rullopat/multi-gufo/internal/measure"
 	"github.com/rullopat/multi-gufo/internal/pull"
+	"github.com/rullopat/multi-gufo/internal/service"
 	"github.com/rullopat/multi-gufo/internal/stack"
 	"github.com/rullopat/multi-gufo/internal/swapconfig"
 )
@@ -39,6 +41,7 @@ Commands:
   gen              write the llama-swap configuration
   measure [model...]
                    load each model alone and measure its memory and GPU queues
+  service          print or install the systemd user unit that runs llama-swap
   version          print the version
 
 Every command reads the stack from -f, else $MULTI_GUFO_STACK, else
@@ -72,6 +75,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = runGen(rest, stdout, stderr)
 	case "measure":
 		err = runMeasure(rest, stdout, stderr)
+	case "service":
+		err = runService(rest, stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "multi-gufo", version)
 	case "help", "-h", "--help":
@@ -171,8 +176,9 @@ func runValidate(args []string, stdout, stderr io.Writer) error {
 }
 
 func runPull(args []string, stdout, stderr io.Writer) error {
-	flags, stackPath := newFlags("pull", "pull [-f stack.yaml] [-n] [model...]", stderr)
+	flags, stackPath := newFlags("pull", "pull [-f stack.yaml] [-n] [-update] [model...]", stderr)
 	dryRun := flags.Bool("n", false, "print the commands without running them")
+	update := flags.Bool("update", false, "run gufo model update: move installed models to the files the image's Gufo pins")
 	if err := parse(flags, args); err != nil {
 		return err
 	}
@@ -180,7 +186,7 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	steps, err := pull.Plan(st, flags.Args(), isTerminal(os.Stdin))
+	steps, err := pull.Plan(st, flags.Args(), isTerminal(os.Stdin), *update)
 	if err != nil {
 		return usageError{err}
 	}
@@ -225,6 +231,12 @@ func runGen(args []string, stdout, stderr io.Writer) error {
 	if *output == "-" {
 		_, err := stdout.Write(data)
 		return err
+	}
+	// llama-swap -watch-config reloads on any write, unloading every model:
+	// leave an identical file alone.
+	if old, err := os.ReadFile(*output); err == nil && bytes.Equal(old, data) {
+		fmt.Fprintf(stderr, "%s is up to date: %d models.\n", *output, len(cfg.Models))
+		return nil
 	}
 	if err := writeAtomically(*output, data); err != nil {
 		return err
@@ -312,6 +324,109 @@ func printMeasurements(out io.Writer, st *stack.Stack, results []measure.Result)
 
 // writeAtomically replaces path in one rename, so llama-swap watching it
 // never reads half a file.
+func runService(args []string, stdout, stderr io.Writer) error {
+	flags, stackPath := newFlags("service", "service [-f stack.yaml] [-config llama-swap.yaml] [-llama-swap PATH] [-listen ADDR] [-install]", stderr)
+	config := flags.String("config", "llama-swap.yaml", "the configuration gen writes")
+	binary := flags.String("llama-swap", "", "the llama-swap binary (default: llama-swap on PATH, else next to multi-gufo)")
+	listen := flags.String("listen", service.DefaultListen, "address llama-swap listens on")
+	install := flags.Bool("install", false, "write the unit to ~/.config/systemd/user and enable it")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	if flags.NArg() > 0 {
+		return usageError{fmt.Errorf("service takes no arguments")}
+	}
+	if _, err := load(*stackPath, stderr); err != nil {
+		return err
+	}
+	if *binary == "" {
+		*binary = findLlamaSwap()
+		if *binary == "" {
+			return usageError{fmt.Errorf("llama-swap is neither on PATH nor next to multi-gufo: give -llama-swap")}
+		}
+	}
+	o := service.Options{Listen: *listen}
+	var err error
+	for _, p := range []struct {
+		dst *string
+		src string
+	}{{&o.LlamaSwap, *binary}, {&o.Config, *config}, {&o.Stack, *stackPath}} {
+		if *p.dst, err = filepath.Abs(p.src); err != nil {
+			return err
+		}
+	}
+	if _, err := os.Stat(o.LlamaSwap); err != nil {
+		return usageError{fmt.Errorf("llama-swap: %w", err)}
+	}
+	warnings, err := o.Check()
+	if err != nil {
+		return usageError{err}
+	}
+	for _, w := range warnings {
+		fmt.Fprintln(stderr, "warning:", w)
+	}
+	if _, err := os.Stat(o.Config); err != nil {
+		fmt.Fprintf(stderr, "warning: %s doesn't exist yet: run multi-gufo gen before starting the service\n", o.Config)
+	}
+	unit := service.Unit(o)
+	if !*install {
+		_, err := io.WriteString(stdout, unit)
+		return err
+	}
+	dir := os.Getenv("XDG_CONFIG_HOME")
+	if dir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		dir = filepath.Join(home, ".config")
+	}
+	dir = filepath.Join(dir, "systemd", "user")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	path := filepath.Join(dir, service.Name)
+	if err := writeAtomically(path, []byte(unit)); err != nil {
+		return err
+	}
+	fmt.Fprintf(stderr, "Wrote %s.\n", path)
+	for _, argv := range [][]string{{"systemctl", "--user", "daemon-reload"}, {"systemctl", "--user", "enable", service.Name}} {
+		if err := execAttached(argv, nil); err != nil {
+			return fmt.Errorf("%s: %w", strings.Join(argv, " "), err)
+		}
+	}
+	fmt.Fprintf(stderr, "Enabled. Start it now with: systemctl --user start %s\n", service.Name)
+	if !lingering() {
+		fmt.Fprintln(stderr, "It starts at login only. To start it at boot, with nobody logged in: loginctl enable-linger")
+	}
+	return nil
+}
+
+// findLlamaSwap looks for llama-swap on PATH, then next to this executable.
+func findLlamaSwap() string {
+	if path, err := exec.LookPath("llama-swap"); err == nil {
+		return path
+	}
+	if self, err := os.Executable(); err == nil {
+		path := filepath.Join(filepath.Dir(self), "llama-swap")
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return ""
+}
+
+// lingering reports whether systemd keeps this user's manager running
+// without a session, so user units start at boot.
+func lingering() bool {
+	name := os.Getenv("USER")
+	if name == "" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join("/var/lib/systemd/linger", name))
+	return err == nil
+}
+
 func writeAtomically(path string, data []byte) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {

@@ -26,7 +26,7 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
 
 ## Layout
 
-- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `version`. Exit status 0 done, 1 failed,
+- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `service`, `version`. Exit status 0 done, 1 failed,
   2 a usage error.
 - `internal/stack`: the stack file: types, defaults, and `Validate`, which reports every problem
   at once plus warnings. Unknown fields are errors.
@@ -34,6 +34,7 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
   serve a model, natively or in the gufo-runtime container.
 - `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
 - `internal/pull`: plans and runs `gufo model install`.
+- `internal/service`: the systemd user unit (`multi-gufo.service`) that runs llama-swap.
 - `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's
   per-process queues; `--write` edits the stack through yaml.v3 nodes.
 - `internal/gufo/testdata/store/installed.json`: a store in Gufo's real format (schema 1).
@@ -136,7 +137,8 @@ Read in v284, released 2026-12-17.
   WebSocket: reach those through `/upstream/<model>/<path>`.
 - It already knows Gufo: a capability prober and a usage reader for draft rounds.
 - `-validate` checks a config without starting; `-watch-config` reloads it on change, which is
-  why `gen` writes the file in one rename.
+  why `gen` writes the file in one rename and leaves an identical one alone: a reload unloads
+  every model, then loads `preload` again. On SIGTERM it stops every model it started.
 - Contributing: open or join an issue before new functionality and offer the PR there; a bug fix
   with a test can go straight to a PR. Squash, follow `docs/development/commit-rules.md` (it ends
   with an `ai: <model>` line), add a KB guide under `docs/kb/guides/` for a config option, name

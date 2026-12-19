@@ -46,7 +46,7 @@ models:
 }
 
 func TestPlan_SharesAGufoModel(t *testing.T) {
-	steps, err := Plan(testStack(t), nil, false)
+	steps, err := Plan(testStack(t), nil, false, false)
 	if err != nil {
 		t.Fatalf("Plan: %v", err)
 	}
@@ -72,19 +72,32 @@ func TestPlan_SharesAGufoModel(t *testing.T) {
 	}
 }
 
+func TestPlan_Update(t *testing.T) {
+	steps, err := Plan(testStack(t), nil, false, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(steps[0].Argv, " "); got != "gufo model update flash-next-q4" {
+		t.Errorf("argv = %s", got)
+	}
+	if steps[2].Argv != nil {
+		t.Errorf("a path has nothing to update: %v", steps[2].Argv)
+	}
+}
+
 func TestPlan_Names(t *testing.T) {
-	steps, err := Plan(testStack(t), []string{"speech"}, false)
+	steps, err := Plan(testStack(t), []string{"speech"}, false, false)
 	if err != nil || len(steps) != 1 || steps[0].Model != "qwen3-tts" {
 		t.Fatalf("steps = %+v, err = %v", steps, err)
 	}
-	_, err = Plan(testStack(t), []string{"speech", "nope"}, false)
+	_, err = Plan(testStack(t), []string{"speech", "nope"}, false, false)
 	if err == nil || !strings.Contains(err.Error(), "not in the stack: nope") {
 		t.Errorf("err = %v", err)
 	}
 }
 
 func TestRun_CarriesOnPastFailures(t *testing.T) {
-	steps, _ := Plan(testStack(t), nil, false)
+	steps, _ := Plan(testStack(t), nil, false, false)
 	var ran []string
 	exec := func(argv, env []string) error {
 		ran = append(ran, argv[3])
@@ -95,7 +108,7 @@ func TestRun_CarriesOnPastFailures(t *testing.T) {
 	}
 	var out bytes.Buffer
 	err := Run(steps, exec, &out, false)
-	if err == nil || !strings.Contains(err.Error(), "1 of 2 installs failed: flash-next-q4") {
+	if err == nil || !strings.Contains(err.Error(), "1 of 2 models failed: flash-next-q4") {
 		t.Errorf("err = %v", err)
 	}
 	if strings.Join(ran, ",") != "flash-next-q4,qwen3-tts" {
@@ -110,7 +123,7 @@ func TestRun_CarriesOnPastFailures(t *testing.T) {
 }
 
 func TestRun_DryRunRunsNothing(t *testing.T) {
-	steps, _ := Plan(testStack(t), nil, false)
+	steps, _ := Plan(testStack(t), nil, false, false)
 	exec := func(argv, env []string) error {
 		t.Fatalf("dry run executed %v", argv)
 		return nil

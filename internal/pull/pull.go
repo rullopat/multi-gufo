@@ -24,8 +24,9 @@ type Step struct {
 
 // Plan returns one step per Gufo model the named stack models use, or every
 // model's without names. Stack models sharing a Gufo model share its step,
-// with the union of their components.
-func Plan(st *stack.Stack, names []string, interactive bool) ([]Step, error) {
+// with the union of their components. With update, each step runs `gufo
+// model update` instead of install, for installed models whose pins changed.
+func Plan(st *stack.Stack, names []string, interactive, update bool) ([]Step, error) {
 	if len(names) == 0 {
 		names = st.ModelNames()
 	}
@@ -60,7 +61,11 @@ func Plan(st *stack.Stack, names []string, interactive bool) ([]Step, error) {
 		if stack.IsPath(steps[i].Model) {
 			continue
 		}
-		steps[i].Argv = rt.Install(steps[i].Model, steps[i].Roles, interactive)
+		if update {
+			steps[i].Argv = rt.Update(steps[i].Model, interactive)
+		} else {
+			steps[i].Argv = rt.Install(steps[i].Model, steps[i].Roles, interactive)
+		}
 		steps[i].Env = rt.InstallEnv()
 	}
 	return steps, nil
@@ -97,7 +102,7 @@ func Run(steps []Step, exec Exec, out io.Writer, dryRun bool) error {
 		}
 	}
 	if len(failed) > 0 {
-		return fmt.Errorf("%d of %d installs failed: %s", len(failed), installs, strings.Join(failed, ", "))
+		return fmt.Errorf("%d of %d models failed: %s", len(failed), installs, strings.Join(failed, ", "))
 	}
 	return nil
 }

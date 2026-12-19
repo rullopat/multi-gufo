@@ -262,3 +262,15 @@ func TestSplitOptions(t *testing.T) {
 		t.Errorf("splitOptions = %q, want %q", got, want)
 	}
 }
+
+func TestRuntime_Update(t *testing.T) {
+	podman := NewRuntime(config(stack.RuntimePodman))
+	got := strings.Join(podman.Update("qwen3-asr", false), " ")
+	if !strings.HasSuffix(got, " gufo model update qwen3-asr") || !strings.Contains(got, "-e HF_TOKEN") {
+		t.Errorf("podman: %s", got)
+	}
+	native := NewRuntime(config(stack.RuntimeNative))
+	if got := strings.Join(native.Update("qwen3-asr", false), " "); got != "/usr/bin/gufo model update qwen3-asr" {
+		t.Errorf("native: %s", got)
+	}
+}

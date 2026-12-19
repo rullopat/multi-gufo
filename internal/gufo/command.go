@@ -226,6 +226,19 @@ func (r Runtime) Install(id string, roles []string, interactive bool) []string {
 	for _, role := range roles {
 		gufoArgs = append(gufoArgs, "--component", role)
 	}
+	return r.modelCommand(gufoArgs, interactive)
+}
+
+// Update returns the command that moves an installed model to the files its
+// extension pins now, with `gufo model update`: after the stack's image
+// changes to a Gufo release that pins new files.
+func (r Runtime) Update(id string, interactive bool) []string {
+	return r.modelCommand([]string{"model", "update", id}, interactive)
+}
+
+// modelCommand runs `gufo <gufoArgs>` on the model store, natively or in a
+// container with the store, the extensions and the download variables.
+func (r Runtime) modelCommand(gufoArgs []string, interactive bool) []string {
 	if !r.Container() {
 		return append([]string{r.cfg.Binary}, gufoArgs...)
 	}

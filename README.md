@@ -65,7 +65,9 @@ multi-gufo validate                # checks the stack, shows what each model use
 multi-gufo pull                    # downloads every model; pull chat speech for some
 multi-gufo measure -write         # measures each model, writes its budgets
 multi-gufo gen                     # writes llama-swap.yaml
-llama-swap -config llama-swap.yaml -watch-config -listen 127.0.0.1:9931
+multi-gufo service -install        # a systemd user unit that runs llama-swap
+systemctl --user start multi-gufo
+loginctl enable-linger             # start it at boot, with nobody logged in
 ```
 
 `127.0.0.1:9931` is where the client's llama.cpp provider looks
@@ -82,8 +84,25 @@ gated models (none in the example) and raises Hugging Face's rate limits.
 `gen` refuses a stack whose models or components aren't installed yet, and
 creates each model's data directory.
 
+`service` prints a systemd user unit that runs `llama-swap -config
+llama-swap.yaml -watch-config -listen 127.0.0.1:9931` (`-config`, `-listen` and
+`-llama-swap` change them; llama-swap is looked for on `PATH`, then next to
+multi-gufo). `-install` writes it to `~/.config/systemd/user/multi-gufo.service`
+and enables it without starting it. Stopping the unit stops the Gufo servers
+llama-swap started; their output goes to the journal
+(`journalctl --user -u multi-gufo`).
+
+With the service running, `gen` is enough to change the stack: llama-swap
+reloads the file by itself, which unloads every model, so `gen` leaves an
+identical file alone. To move to a new Gufo release, change `gufo.image`, then:
+
+```sh
+multi-gufo pull -update   # gufo model update: the files the new release pins
+multi-gufo gen
+```
+
 `measure [model...]` needs the GPU to itself: unload llama-swap's models first
-(`curl 127.0.0.1:9931/unload`). It starts each model with the command `gen`
+(`curl 127.0.0.1:9931/unload`, or `systemctl --user stop multi-gufo`). It starts each model with the command `gen`
 writes, waits for `/ready`, sends one request of its kind, and reads, every
 250 ms, GTT and VRAM in use, `MemAvailable`, and the compute queues KFD lists
 for the process. It proposes `memory_gib` as the larger of the two memory
