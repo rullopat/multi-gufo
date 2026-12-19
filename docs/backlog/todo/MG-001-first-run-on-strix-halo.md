@@ -11,9 +11,10 @@ multi-gufo's assumptions hold.
 
 ## Scope
 
-1. **Host**, as gufo-org/toolboxes `docs/host-configuration.md` says (summary in AGENTS.md).
-   Check memlock with `systemd-run --user --wait --pipe sh -c 'ulimit -l'` (unlimited), then
-   `gufo diagnose` in the container passes, using the `podman run` line in Gufo's README.
+1. **Host**, as gufo-org/toolboxes `docs/host-configuration.md` says (summary in AGENTS.md):
+   `sudo scripts/strix-halo-host.sh apply`, the kernel options and the BIOS, a reboot, then
+   `scripts/strix-halo-host.sh check` passes.
+   Then `gufo diagnose` in the container passes, using the `podman run` line in Gufo's README.
 2. **Build**: Go 1.26 or later, `go test ./...`, `go build -o bin/multi-gufo ./cmd/multi-gufo`.
 3. **llama-swap v284** from its GitHub release; check the archive against the release's
    checksums file.
@@ -72,6 +73,10 @@ is confirmed, or fixed in the code with a test:
 
 ## Notes
 
+- Some BIOSes can't set the GPU's memory to 512 MiB: on the first host its minimum is 1 GiB, which
+  is fine since the GTT carries the models.
+- llama-swap v284's `-validate` passes on `gen`'s output for the example, generated against the
+  test store (`internal/gufo/testdata/store`) before any model was pulled.
 - Write down the memory each model showed (`mem_info_gtt_used`, `free -g`): MG-002 starts from
   those numbers.
 - The model IDs in the example exist in Gufo v0.43.0 (checked in each model's `extension.json`).

@@ -37,6 +37,8 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
 - `internal/pull`: plans and runs `gufo model install`.
 - `internal/gufo/testdata/store/installed.json`: a store in Gufo's real format (schema 1).
 - `examples/strix-halo.yaml`: a test loads it, so keep it valid and free of warnings.
+- `scripts/strix-halo-host.sh`: host setup (`apply`: memlock, groups) and `check`, for Strix
+  Halo with 128 GiB only; keep it in step with the host setup below.
 - `docs/decisions/`: decisions. `docs/backlog/`: one story per file.
 
 ## Rules

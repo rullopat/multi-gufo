@@ -30,6 +30,28 @@ GOOS=linux GOARCH=amd64 go build -o bin/multi-gufo-linux-amd64 ./cmd/multi-gufo 
 go test ./...
 ```
 
+## Host setup
+
+Gufo needs the Strix Halo host set up as gufo-org/toolboxes
+[`docs/host-configuration.md`](https://github.com/gufo-org/toolboxes/blob/main/docs/host-configuration.md)
+says; that page is the reference. In short, for a 128 GiB machine:
+
+- kernel 6.18.4 or later; linux-firmware 20260110 or later, not 20251125;
+- GPU memory in the BIOS at its minimum: 512 MiB, or 1 GiB on some BIOSes;
+- kernel options `amdgpu.gttsize=126976 ttm.pages_limit=32505856`;
+- your user in the `video` and `render` groups;
+- unlimited locked memory (memlock).
+
+[`scripts/strix-halo-host.sh`](scripts/strix-halo-host.sh) does the last two and
+checks all of them. It is for Strix Halo with 128 GiB only: the numbers are
+wrong for other hardware.
+
+```sh
+sudo scripts/strix-halo-host.sh apply   # memlock (limits.d and systemd), video and render
+# set the kernel options in your bootloader and the GPU memory in the BIOS, then reboot
+scripts/strix-halo-host.sh check        # every item; exits 1 if one fails
+```
+
 ## Use
 
 On the Strix Halo machine, with rootless Podman and the GPU set up as in
