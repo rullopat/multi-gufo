@@ -75,6 +75,13 @@ is confirmed, or fixed in the code with a test:
 
 - Some BIOSes can't set the GPU's memory to 512 MiB: on the first host its minimum is 1 GiB, which
   is fine since the GTT carries the models.
+- Omarchy on systemd-boot builds the kernel command line from `/etc/kernel/cmdline`, its
+  defaults, then `/etc/cmdline.d/*.conf` in name order, and its own `amd-gpu-memory.conf` sets
+  `ttm.pages_limit` lower than ours. Leave that file to Omarchy and add ours after it:
+  `sudo omarchy-boot-cmdline set strix-halo-gufo amdgpu.gttsize=126976
+  ttm.pages_limit=32505856`, `sudo omarchy-boot-rebuild`, then reboot; the last value wins.
+  Kernel updates keep it: the pacman hook rebuilds from the same files. `check` reads the last
+  value and `/sys/module/ttm/parameters/pages_limit`.
 - llama-swap v284's `-validate` passes on `gen`'s output for the example, generated against the
   test store (`internal/gufo/testdata/store`) before any model was pulled.
 - Write down the memory each model showed (`mem_info_gtt_used`, `free -g`): MG-002 starts from

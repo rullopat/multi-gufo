@@ -54,6 +54,14 @@ bad() {
 	failed=1
 }
 
+bootloader_hint() {
+	if command -v omarchy-boot-cmdline >/dev/null 2>&1; then
+		echo "sudo omarchy-boot-cmdline set strix-halo-gufo amdgpu.gttsize=$GTTSIZE ttm.pages_limit=$PAGES_LIMIT && sudo omarchy-boot-rebuild, then reboot"
+	else
+		echo "add amdgpu.gttsize=$GTTSIZE ttm.pages_limit=$PAGES_LIMIT in your bootloader's configuration, after any other ttm.pages_limit"
+	fi
+}
+
 check() {
 	kernel=$(uname -r | cut -d- -f1)
 	if [ "$(printf '%s\n%s\n' "$MIN_KERNEL" "$kernel" | sort -V | head -n1)" = "$MIN_KERNEL" ]; then
@@ -62,13 +70,27 @@ check() {
 		bad "kernel $kernel: needs $MIN_KERNEL or later"
 	fi
 
-	cmdline=$(cat /proc/cmdline)
+	# The last value of an option on the command line is the one the kernel uses: Omarchy, for
+	# one, sets its own ttm.pages_limit in /etc/cmdline.d/amd-gpu-memory.conf.
 	for opt in amdgpu.gttsize=$GTTSIZE ttm.pages_limit=$PAGES_LIMIT; do
-		case " $cmdline " in
-		*" $opt "*) ok "kernel option $opt" ;;
-		*) bad "kernel option $opt is missing: add it in your bootloader's configuration" ;;
-		esac
+		key=${opt%%=*}
+		value=$(tr ' ' '\n' </proc/cmdline | sed -n "s/^$key=//p" | tail -n1)
+		if [ "$value" = "${opt#*=}" ]; then
+			ok "kernel option $opt"
+		elif [ -n "$value" ]; then
+			bad "kernel option $key is $value, not ${opt#*=} (the last $key on the command line wins): $(bootloader_hint)"
+		else
+			bad "kernel option $opt is missing: $(bootloader_hint)"
+		fi
 	done
+	if [ -r /sys/module/ttm/parameters/pages_limit ]; then
+		value=$(cat /sys/module/ttm/parameters/pages_limit)
+		if [ "$value" = "$PAGES_LIMIT" ]; then
+			ok "ttm uses pages_limit $value"
+		else
+			bad "ttm uses pages_limit $value, not $PAGES_LIMIT"
+		fi
+	fi
 
 	for f in /sys/class/drm/card*/device/mem_info_gtt_total; do
 		[ -r "$f" ] || continue
