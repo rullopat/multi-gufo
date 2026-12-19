@@ -47,6 +47,15 @@ var Exercises = map[string]Exercise{
 	"tts":   exerciseSpeech,
 	"asr":   exerciseTranscription,
 	"video": exerciseVideo,
+	"audio-generation": func(ctx context.Context, c *http.Client, base string) (string, error) {
+		err := runJob(ctx, c, base, "/v1/audio/music", func(model string) any {
+			return map[string]any{"model": model, "prompt": "calm instrumental piano, 80 BPM", "duration": 10}
+		})
+		if err != nil {
+			return "", err
+		}
+		return "made a 10 s instrumental", nil
+	},
 }
 
 // exerciseSpeech speaks a sentence in the server's first voice. A Base
@@ -104,32 +113,45 @@ var videoPoll = 5 * time.Second
 // the job until it ends: its weights load lazily, so only a render shows what
 // it uses.
 func exerciseVideo(ctx context.Context, c *http.Client, base string) (string, error) {
+	err := runJob(ctx, c, base, "/v1/videos", func(model string) any {
+		return map[string]any{"model": model, "prompt": "a red fox in snow", "size": "512x512", "seconds": 5}
+	})
+	if err != nil {
+		return "", err
+	}
+	return "rendered a 5 s 512x512 clip", nil
+}
+
+// runJob posts a job to a Gufo media route and polls route/{id} every
+// videoPoll until it completes: video and the experimental media routes
+// share the job object's id and status.
+func runJob(ctx context.Context, c *http.Client, base, route string, body func(model string) any) error {
 	var job struct {
 		ID     string `json:"id"`
 		Status string `json:"status"`
 		Error  any    `json:"error"`
 	}
-	err := postJSON(ctx, c, base, "/v1/videos", func(model string) any {
-		return map[string]any{"model": model, "prompt": "a red fox in snow", "size": "512x512", "seconds": 5}
-	}, &job)
-	if err != nil {
-		return "", err
+	if err := postJSON(ctx, c, base, route, body, &job); err != nil {
+		return err
+	}
+	if job.ID == "" {
+		return fmt.Errorf("%s answered without a job id", route)
 	}
 	for job.Status != "completed" {
 		switch job.Status {
 		case "failed", "cancelled":
-			return "", fmt.Errorf("video job %s %s: %v", job.ID, job.Status, job.Error)
+			return fmt.Errorf("job %s %s: %v", job.ID, job.Status, job.Error)
 		}
 		select {
 		case <-ctx.Done():
-			return "", ctx.Err()
+			return ctx.Err()
 		case <-time.After(videoPoll):
 		}
-		if err := getJSON(ctx, c, base+"/v1/videos/"+job.ID, &job); err != nil {
-			return "", err
+		if err := getJSON(ctx, c, base+route+"/"+job.ID, &job); err != nil {
+			return err
 		}
 	}
-	return "rendered a 5 s 512x512 clip", nil
+	return nil
 }
 
 // servedModel is the first model the server lists: the name it answers to.

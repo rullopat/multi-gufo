@@ -91,6 +91,13 @@ stack's image changes.
   the budget. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
   `image`, `video` and `embedding` up to 5), logs `queue_budget`, and warns with
   `queue_budget_exceeded` when it can't fit.
+- Without `--context` a text model gets its native context: 1,048,576 tokens for Qwen4
+  35B-A3B, Inkling and DeepSeek, 262,144 for the Qwen3.8 models. Each session reserves its
+  full context (about 23 GiB per 1M-token session for Qwen4, 32 for Inkling), so set
+  `--sessions` with it. DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
+  with a 1M context, 84 GiB keeps it inside the 112 GiB budget (MG-011).
+- Drafter roles differ by model: `dflash2` (Qwen4, Inkling), `dflash` (Qwen3.8), `dspark`
+  (DeepSeek); `installed.json` has them.
 - Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until
   the job ends only on the experimental media routes (music, sound effects, upscaling,
   interpolation, 3D); `POST /v1/videos` answers 202 at once whatever it is sent (seen

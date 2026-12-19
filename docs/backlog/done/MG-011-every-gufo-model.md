@@ -1,7 +1,7 @@
 # Every kind of Gufo model in the stack
 
 **Code:** MG-011
-**Status:** Todo
+**Status:** Done, 2026-12-19
 
 ## Story
 
@@ -39,9 +39,10 @@ address without a manual install.
 
 ## Acceptance
 
-- Every model in the table is in the stack, installed, and answers once.
-- `yue2-3b` makes a clip through `/upstream/`.
-- DeepSeek loads alone: its `memory_gib` makes llama-swap unload the others first.
+- [x] Every model in the table is in the stack, installed, and answers once.
+- [x] `yue2-3b` makes a clip through `/upstream/`.
+- [x] DeepSeek loads alone: its `memory_gib` makes llama-swap unload the others first (all
+  but `embed`, whose 2 GiB still fit beside it).
 
 ## Notes
 
@@ -57,3 +58,42 @@ address without a manual install.
 - A copy of the Qwen4 35B-A3B Q4 made outside Gufo had the same sizes but a different first
   shard: Gufo's pins decide, so let `pull` download.
 - Loom models install by repository (`loom-fun/<NAME>`), an open set: a separate story if wanted.
+
+## Results
+
+On the Strix Halo, 2026-12-19. The eight models downloaded in about 1.5 hours at ~100 MB/s
+(about 480 GB); DeepSeek's sequential rewrite took 5.5 minutes and `gufo model verify` passed.
+
+The stack's names, with `multi-gufo measure`'s figures. "Load" is until `/ready`; speed is one
+short answer through llama-swap.
+
+| Name | Gufo model | Context × sessions | Load | memory_gib | Speed |
+|---|---|---|---:|---:|---:|
+| `chat` (alias `qwen4`) | `qwen4-35b-a3b-q4` | 1,048,576 × 1 | 22 s | 66 | 139–146 tok/s |
+| `qwen4-q8` | `qwen4-35b-a3b-q8` | 1,048,576 × 1 | 10 s | 78 | 154 tok/s |
+| `qwen27` | `qwen27-q4` | 262,144 × 1 | 7 s | 51 | 44 tok/s |
+| `qwen27-q8` | `qwen27-q8` | 262,144 × 1 | 10 s | 68 | 32 tok/s |
+| `inkling` | `inkling-2-mini` | 1,048,576 × 1 | 5 s | 69 | 115 tok/s |
+| `deepseek` | `deepseek41` | 1,048,576 × 1, 84 GiB expert cache | 30–73 s | 110 | 15, then 27 tok/s |
+| `flash-next` | `flash-next-q4` (was `chat`) | 262,144 × 1 | 64 s | 108 | |
+| `image-full` | `qwen-image-2.1` | 40 steps | 1 s | 37 | 1024×1024 in 97 s |
+| `music` | `yue2-3b` | | 3 s | 12 | 40 s song in 34 s |
+
+What the work settled:
+
+- **Without `--context`, Gufo gives a text model its native context**: 1,048,576 tokens for
+  Qwen4 35B-A3B and Inkling, 262,144 for Qwen3.8 27B. Each 1M-token session reserves about
+  23 GiB (Qwen4) or 32 GiB (Inkling), so `--sessions` decides more than the weights do. `chat`
+  runs 1M × 1 (66 GiB); 1M × 2 would need 91.
+- **DeepSeek's expert cache sets its memory.** The 92 GiB cache in Gufo's docs plus the 1M
+  context used 108.6 GiB, proposing 117, over the 112 budget; 84 GiB
+  (`--expert-cache-bytes 90194313216`) uses 102 GiB and proposes 110.
+- **Every text model installs a drafter and an image projector**, with different role names:
+  `dflash2` (Qwen4, Inkling), `dflash` (Qwen3.8 27B, Flash-Next), `dspark` (DeepSeek), and
+  `mmproj`. YuE2's decoder (`vae`) is found in the model's directory without an option.
+- **YuE2 serves like video**: a job root (`--root`), `/ready`, `--served-model-name`, 5 GPU
+  queues. Through `/upstream/music/v1/audio/music`, `Prefer: wait` returns the WAV
+  (`Preference-Applied: wait`). `measure` makes a 10 s instrumental.
+- The music and image servers take 5 queues each, so llama-swap doesn't keep both loaded.
+- Renaming a model moves its data directory: Flash-Next's disk cache moved from `chat/` to
+  `flash-next/` by hand.

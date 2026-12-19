@@ -275,6 +275,32 @@ func TestExercise_VideoPollsUntilDone(t *testing.T) {
 	}
 }
 
+func TestExercise_MusicPollsItsRoute(t *testing.T) {
+	defer func(d time.Duration) { videoPoll = d }(videoPoll)
+	videoPoll = time.Millisecond
+	var paths []string
+	srv, _ := gufoServer(t, "music", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		paths = append(paths, r.Method+" "+r.URL.Path)
+		switch {
+		case r.Method == http.MethodPost:
+			w.WriteHeader(http.StatusAccepted)
+			w.Write([]byte(`{"id":"audio_1","status":"in_progress"}`))
+		case len(paths) < 3:
+			w.Write([]byte(`{"id":"audio_1","status":"in_progress"}`))
+		default:
+			w.Write([]byte(`{"id":"audio_1","status":"failed","error":{"code":"x"}}`))
+		}
+	})
+	_, err := Exercises["audio-generation"](context.Background(), srv.Client(), srv.URL)
+	if err == nil || !strings.Contains(err.Error(), "audio_1 failed") {
+		t.Errorf("err = %v", err)
+	}
+	want := "POST /v1/audio/music,GET /v1/audio/music/audio_1,GET /v1/audio/music/audio_1"
+	if strings.Join(paths, ",") != want {
+		t.Errorf("paths = %v", paths)
+	}
+}
+
 func TestExercise_ReportsAFailedRequest(t *testing.T) {
 	srv, _ := gufoServer(t, "embed", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
 		http.Error(w, `{"error":"boom"}`, http.StatusInternalServerError)

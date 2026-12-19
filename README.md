@@ -92,7 +92,7 @@ Gufo's `load_completed` log line) and any `cache.ram_gib`, plus 10% (at most
 4 GiB), rounded up, and `gpu_queues` as the
 queues seen; `-write` puts both into the stack file, keeping its comments. A
 video model only shows its memory while rendering, so measuring it takes
-about as long as one 5 s clip; `-load-only` sends no request at all. Each
+about as long as one 5 s clip (a music model makes a 10 s instrumental); `-load-only` sends no request at all. Each
 server's output goes to `measure.log` in its data directory.
 
 ## The stack file
