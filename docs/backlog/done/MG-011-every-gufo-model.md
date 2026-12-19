@@ -69,8 +69,8 @@ short answer through llama-swap.
 
 | Name | Gufo model | Context × sessions | Load | memory_gib | Speed |
 |---|---|---|---:|---:|---:|
-| `chat` (alias `qwen4`) | `qwen4-35b-a3b-q4` | 1,048,576 × 1 | 22 s | 66 | 139–146 tok/s |
-| `qwen4-q8` | `qwen4-35b-a3b-q8` | 1,048,576 × 1 | 10 s | 78 | 154 tok/s |
+| `qwen4-35b` (aliases `chat`, `qwen4`) | `qwen4-35b-a3b-q4` | 1,048,576 × 1 | 22 s | 66 | 139–146 tok/s |
+| `qwen4-35b-q8` | `qwen4-35b-a3b-q8` | 1,048,576 × 1 | 10 s | 78 | 154 tok/s |
 | `qwen27` | `qwen27-q4` | 262,144 × 1 | 7 s | 51 | 44 tok/s |
 | `qwen27-q8` | `qwen27-q8` | 262,144 × 1 | 10 s | 68 | 32 tok/s |
 | `inkling` | `inkling-2-mini` | 1,048,576 × 1 | 5 s | 69 | 115 tok/s |
@@ -84,7 +84,8 @@ What the work settled:
 - **Without `--context`, Gufo gives a text model its native context**: 1,048,576 tokens for
   Qwen4 35B-A3B and Inkling, 262,144 for Qwen3.8 27B. Each 1M-token session reserves about
   23 GiB (Qwen4) or 32 GiB (Inkling), so `--sessions` decides more than the weights do. `chat`
-  runs 1M × 1 (66 GiB); 1M × 2 would need 91.
+  runs 1M × 1 (66 GiB); 1M × 2 would need 91. (It was first named `chat`; renamed the same day
+  to `qwen4-35b`, keeping `chat` as an alias so clients asking for `chat` still get it.)
 - **DeepSeek's expert cache sets its memory.** The 92 GiB cache in Gufo's docs plus the 1M
   context used 108.6 GiB, proposing 117, over the 112 budget; 84 GiB
   (`--expert-cache-bytes 90194313216`) uses 102 GiB and proposes 110.

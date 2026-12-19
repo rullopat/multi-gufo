@@ -12,7 +12,7 @@ changed: a `gpu_queues` pool, models given as paths, and `Prefer: wait` not hold
 [MG-002](done/MG-002-measure.md) is done too: `multi-gufo measure` measured every model's memory
 and GPU queues, wrote them into the stack, and chat now runs its full 262,144-token context.
 [MG-011](done/MG-011-every-gufo-model.md) put every kind of Gufo model in the stack, 17 in all:
-`chat` is now Qwen4 35B-A3B with a 1M context, beside Flash-Next, Qwen3.8 27B, Inkling,
+`qwen4-35b` (also answering to `chat`) is the default, Qwen4 35B-A3B with a 1M context, beside Flash-Next, Qwen3.8 27B, Inkling,
 DeepSeek V4.1 Flash (1M, streamed), Qwen-Image 2.1 and YuE2 music.
 [MG-003](done/MG-003-llama-swap-service.md) runs llama-swap as a systemd user service
 (`multi-gufo service -install`); its reboot check waits for `loginctl enable-linger`.
