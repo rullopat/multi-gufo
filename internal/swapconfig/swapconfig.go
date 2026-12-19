@@ -79,7 +79,6 @@ type Capacity struct {
 // every model and the components it names are installed in store. A model
 // given as a path is served from it, without the store.
 func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
-	rt := gufo.NewRuntime(st.Gufo)
 	cfg := &Config{
 		HealthCheckTimeout: st.LlamaSwap.HealthCheckTimeout,
 		LogLevel:           st.LlamaSwap.LogLevel,
@@ -101,32 +100,11 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 	var problems []string
 	for _, name := range st.ModelNames() {
 		m := st.Models[name]
-		var componentArgs []string
-		if !stack.IsPath(m.Model) {
-			var err error
-			if componentArgs, err = rt.ComponentArgs(store, m.Model, m.Components); err != nil {
-				problems = append(problems, fmt.Sprintf("models.%s: %v", name, err))
-				continue
-			}
+		cmd, err := ServeCommand(st, store, name)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("models.%s: %v", name, err))
+			continue
 		}
-		spec := gufo.ServeSpec{
-			Name:          name,
-			Modality:      m.Serve,
-			Model:         m.Model,
-			ComponentArgs: componentArgs,
-			Env:           m.Env,
-			Args:          m.Args,
-		}
-		// Gufo's video server keeps its own model names: the name a request
-		// sends selects a speed preset.
-		if m.Serve != "video" {
-			spec.ServedNames = append([]string{name}, m.Aliases...)
-		}
-		if m.Cache != nil {
-			spec.CacheRAMBytes = gibToBytes(m.Cache.RAMGiB)
-			spec.CacheDiskBytes = gibToBytes(m.Cache.DiskGiB)
-		}
-		cmd := rt.Serve(spec)
 		model := Model{
 			Description:   m.Description,
 			Cmd:           gufo.Render(cmd.Lines),
@@ -150,6 +128,41 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 		return nil, fmt.Errorf("  %s", strings.Join(problems, "\n  "))
 	}
 	return cfg, nil
+}
+
+// ServeCommand is the command that serves a stack model on ${PORT}, checking
+// that it and the components it names are installed in store.
+func ServeCommand(st *stack.Stack, store *gufo.Store, name string) (gufo.Command, error) {
+	m, ok := st.Models[name]
+	if !ok {
+		return gufo.Command{}, fmt.Errorf("%s is not a model of this stack", name)
+	}
+	rt := gufo.NewRuntime(st.Gufo)
+	var componentArgs []string
+	if !stack.IsPath(m.Model) {
+		var err error
+		if componentArgs, err = rt.ComponentArgs(store, m.Model, m.Components); err != nil {
+			return gufo.Command{}, err
+		}
+	}
+	spec := gufo.ServeSpec{
+		Name:          name,
+		Modality:      m.Serve,
+		Model:         m.Model,
+		ComponentArgs: componentArgs,
+		Env:           m.Env,
+		Args:          m.Args,
+	}
+	// Gufo's video server keeps its own model names: the name a request sends
+	// selects a speed preset.
+	if m.Serve != "video" {
+		spec.ServedNames = append([]string{name}, m.Aliases...)
+	}
+	if m.Cache != nil {
+		spec.CacheRAMBytes = gibToBytes(m.Cache.RAMGiB)
+		spec.CacheDiskBytes = gibToBytes(m.Cache.DiskGiB)
+	}
+	return rt.Serve(spec), nil
 }
 
 // DataDirs lists the directories on this machine a stack's models write to,

@@ -3,19 +3,24 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"text/tabwriter"
+	"time"
 
 	"golang.org/x/term"
 
 	"github.com/rullopat/multi-gufo/internal/gufo"
+	"github.com/rullopat/multi-gufo/internal/measure"
 	"github.com/rullopat/multi-gufo/internal/pull"
 	"github.com/rullopat/multi-gufo/internal/stack"
 	"github.com/rullopat/multi-gufo/internal/swapconfig"
@@ -32,6 +37,8 @@ Commands:
   validate         check the stack file and show what each model uses
   pull [model...]  install the stack's models with gufo model install
   gen              write the llama-swap configuration
+  measure [model...]
+                   load each model alone and measure its memory and GPU queues
   version          print the version
 
 Every command reads the stack from -f, else $MULTI_GUFO_STACK, else
@@ -63,6 +70,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = runPull(rest, stdout, stderr)
 	case "gen":
 		err = runGen(rest, stdout, stderr)
+	case "measure":
+		err = runMeasure(rest, stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "multi-gufo", version)
 	case "help", "-h", "--help":
@@ -223,6 +232,82 @@ func runGen(args []string, stdout, stderr io.Writer) error {
 	fmt.Fprintf(stderr, "Wrote %s: %d models. Start llama-swap with -config %s -watch-config.\n",
 		*output, len(cfg.Models), *output)
 	return nil
+}
+
+func runMeasure(args []string, stdout, stderr io.Writer) error {
+	flags, stackPath := newFlags("measure", "measure [-f stack.yaml] [-load-only] [-write] [model...]", stderr)
+	loadOnly := flags.Bool("load-only", false, "send no request: faster, but misses what requests add (video's weights load only for a render)")
+	write := flags.Bool("write", false, "write the proposed memory_gib and gpu_queues into the stack file")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	st, err := load(*stackPath, stderr)
+	if err != nil {
+		return err
+	}
+	for _, name := range flags.Args() {
+		if _, ok := st.Models[name]; !ok {
+			return usageError{fmt.Errorf("not in the stack: %s (it has %s)", name, strings.Join(st.ModelNames(), ", "))}
+		}
+	}
+	store, err := gufo.ReadStore(st.Gufo.ModelsDir)
+	if err != nil {
+		return err
+	}
+	// Ctrl-C stops the model being measured before multi-gufo exits.
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	results, runErr := measure.Run(ctx, st, store, flags.Args(), measure.Options{
+		Host: measure.Host{Root: "/"}, LoadOnly: *loadOnly, Progress: stderr,
+	})
+	updates := printMeasurements(stdout, st, results)
+	if *write && len(updates) > 0 {
+		if err := measure.WriteBack(*stackPath, updates); err != nil {
+			return err
+		}
+		fmt.Fprintf(stderr, "Wrote memory_gib and gpu_queues for %d models into %s; run multi-gufo gen next.\n",
+			len(updates), *stackPath)
+	}
+	if runErr != nil {
+		return runErr
+	}
+	failed := 0
+	for _, r := range results {
+		if r.Err != nil {
+			failed++
+		}
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d models failed", failed, len(results))
+	}
+	return nil
+}
+
+// printMeasurements writes the results as a table and returns the stack
+// updates the successful ones propose.
+func printMeasurements(out io.Writer, st *stack.Stack, results []measure.Result) map[string]measure.Update {
+	const gib = 1 << 30
+	table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(table, "NAME\tLOAD\tGTT+VRAM\tMEMAVAILABLE DROP\tSTATE TO FILL\tQUEUES\tMEMORY_GIB\tGPU_QUEUES\tNOTE")
+	updates := map[string]measure.Update{}
+	today := time.Now().Format("2006-01-02")
+	for _, r := range results {
+		m := st.Models[r.Name]
+		if r.Err != nil {
+			fmt.Fprintf(table, "%s\t-\t-\t-\t-\t-\t%g\t%d\tfailed: %v\n", r.Name, m.MemoryGiB, m.GPUQueues, r.Err)
+			continue
+		}
+		memory, queues := measure.Propose(r, m)
+		fmt.Fprintf(table, "%s\t%.1fs\t%.1f GiB\t%.1f GiB\t%.1f GiB\t%d\t%g -> %g\t%d -> %d\t%s\n",
+			r.Name, r.Load.Seconds(), float64(r.PeakGPU)/gib, float64(r.PeakMemDrop)/gib, float64(r.Outstanding)/gib, r.Queues,
+			m.MemoryGiB, memory, m.GPUQueues, queues, r.Note)
+		updates[r.Name] = measure.Update{MemoryGiB: memory, GPUQueues: queues,
+			Comment: fmt.Sprintf("# multi-gufo measure %s: needs %.1f GiB, %d queues", today, float64(r.Peak())/gib, r.Queues)}
+	}
+	_ = table.Flush()
+	fmt.Fprintf(out, "\nMEMORY_GIB is the larger rise, the prompt state still to fill and any cache.ram_gib,\nplus %d%% (at most %d GiB), rounded up.\n",
+		int(measure.Headroom*100), measure.MaxHeadroomGiB)
+	return updates
 }
 
 // writeAtomically replaces path in one rename, so llama-swap watching it

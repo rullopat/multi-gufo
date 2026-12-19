@@ -26,7 +26,7 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
 
 ## Layout
 
-- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `version`. Exit status 0 done, 1 failed,
+- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `version`. Exit status 0 done, 1 failed,
   2 a usage error.
 - `internal/stack`: the stack file: types, defaults, and `Validate`, which reports every problem
   at once plus warnings. Unknown fields are errors.
@@ -34,6 +34,8 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
   serve a model, natively or in the gufo-runtime container.
 - `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
 - `internal/pull`: plans and runs `gufo model install`.
+- `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's
+  per-process queues; `--write` edits the stack through yaml.v3 nodes.
 - `internal/gufo/testdata/store/installed.json`: a store in Gufo's real format (schema 1).
 - `examples/strix-halo.yaml`: a test loads it, so keep it valid and free of warnings.
 - `scripts/strix-halo-host.sh`: host setup (`apply`: memlock, groups) and `check`, for Strix
@@ -84,7 +86,7 @@ stack's image changes.
   per directory: restoring 24,866 tokens took 1.8 s against about 50 s from scratch.
 - At most 4 HIP processes fit on the GPU: past 8 hardware compute queues it stays busy at idle,
   about 26 W more. Four can already be too many: on 2026-12-19 chat, embed, rerank and asr
-  took 3, 3, 2 and at least 2 queues, and the GPU sat at 100% busy at idle. The stack's
+  took 3, 3, 3 and 2 queues (KFD's count, MG-002), and the GPU sat at 100% busy at idle. The stack's
   `gpu_queues` pool (8) and each model's share (`stack.ModalityQueues`) keep llama-swap under
   the budget. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
   `image`, `video` and `embedding` up to 5), logs `queue_budget`, and warns with

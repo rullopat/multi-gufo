@@ -5,10 +5,10 @@
 #   multi-gufo pull     -f examples/strix-halo.yaml
 #   multi-gufo gen      -f examples/strix-halo.yaml -o llama-swap.yaml
 #
-# The memory_gib figures are rough, read off Gufo's own measurements in its
-# docs (docs/internal/models/*). Replace them with what your machine reports
-# before you rely on them: they are what llama-swap's capacity router plans
-# with.
+# The memory_gib figures were measured on a Strix Halo with 128 GiB and Gufo
+# 0.43.0 (multi-gufo measure, 2026-12-19). They are what llama-swap's
+# capacity router plans with: run multi-gufo measure -write on your machine,
+# and again after changing a model's context, sessions or cache.
 version: 1
 
 gufo:
@@ -26,7 +26,7 @@ machine:
   memory_gib: 112
   # The GPU has 8 hardware compute queues; past them it stays busy at idle,
   # about 26 W more. Each model takes a few by its kind (llm 3, embedding 3,
-  # rerank 2, asr 2, tts 2, video 3, image 5; gpu_queues overrides), and
+  # rerank 3, asr 2, tts 2, video 5, image 5; gpu_queues overrides), and
   # llama-swap unloads models to keep the total within gpu_queues. Every
   # model is also one GPU process.
   gpu_processes: 4
@@ -44,14 +44,16 @@ models:
     description: Qwen3.8 Flash-Next, Q4, with the DFlash2 drafter
     components: [dflash, mmproj] # the drafter, and the projector for images
     aliases: [flash-next]
-    # Gufo saw 85-89 GiB peak with a 262,144-token context; a 131,072-token
-    # context reserves less. The RAM cache below comes on top.
-    memory_gib: 80
+    # The model's full context, one conversation at a time: two sessions at
+    # 262,144 tokens need about 115 GiB, more than the machine's budget.
+    # Measured: 91 GiB loaded, 2.5 GiB of prompt state still to fill, and the
+    # RAM cache below on top.
+    memory_gib: 108
     evict_cost: 10 # slow to load: keep it over the others
     cache:
       ram_gib: 8
       disk_gib: 64 # survives unloads: a conversation comes back in seconds
-    args: [--speculative, dflash2, --context, 131072, --sessions, 2]
+    args: [--speculative, dflash2, --context, 262144, --sessions, 1]
 
   embed:
     model: embeddinggemma-2
@@ -63,7 +65,7 @@ models:
   rerank:
     model: qwen3-reranker-0.6b
     serve: rerank
-    memory_gib: 2
+    memory_gib: 3
     ttl: 900
 
   transcribe:
@@ -77,14 +79,14 @@ models:
     model: qwen3-tts
     serve: tts
     aliases: [tts-1]
-    memory_gib: 6
+    memory_gib: 7
     ttl: 300
 
   # Non-commercial weights (Qwen Research License).
   image:
     model: qwen-image-2.1-turbo
     serve: image
-    memory_gib: 32
+    memory_gib: 36
     ttl: 600
 
   # 144 GB to pull. HF_TOKEN, if set, raises Hugging Face's rate limits.
@@ -93,11 +95,12 @@ models:
   # use /upstream/minimax-h3/v1/videos. It answers 202 with a job at once
   # (Gufo ignores Prefer: wait here): poll /upstream/minimax-h3/v1/videos/{id}
   # until it completes, which also keeps ttl from unloading the model, then
-  # fetch {id}/content. A 5 s 512x512 clip took 17 minutes on the first host.
+  # fetch {id}/content. A 5 s 512x512 clip took 17 minutes on the first host,
+  # using 39 GiB.
   minimax-h3:
     model: minimax-h3
     serve: video
-    memory_gib: 42
+    memory_gib: 44
     evict_cost: 20
     ttl: 900
     args: [--root, "{data}/jobs", --ttl, 3600]

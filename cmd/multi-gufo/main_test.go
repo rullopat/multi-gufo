@@ -99,6 +99,8 @@ func TestRun_ExitStatuses(t *testing.T) {
 		{[]string{"frobnicate"}, exitUsage, `unknown command "frobnicate"`},
 		{[]string{"gen", "-f", stack, "extra"}, exitUsage, "gen takes no arguments"},
 		{[]string{"pull", "-f", stack, "-n", "nope"}, exitUsage, "not in the stack: nope"},
+		{[]string{"measure", "-f", stack, "nope"}, exitUsage, "not in the stack: nope"},
+		{[]string{"measure", "-h"}, exitOK, "-load-only"},
 		{[]string{"validate", "-f", filepath.Join(t.TempDir(), "missing.yaml")}, exitError, "no such file"},
 		{[]string{"validate", "-f", stack}, exitOK, ""},
 		{[]string{"pull", "-f", stack, "-n", "speech"}, exitOK, ""},

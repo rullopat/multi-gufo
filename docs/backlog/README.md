@@ -9,20 +9,21 @@ research or a decision) or `done/`. Move the file when its state changes; IDs ar
 CustomVoice and VoiceDesign served by path, ran end to end on the Strix Halo through one
 llama-swap address. Its Results section has each model's load time, memory and speed, and what
 changed: a `gpu_queues` pool, models given as paths, and `Prefer: wait` not holding video jobs.
+[MG-002](done/MG-002-measure.md) is done too: `multi-gufo measure` measured every model's memory
+and GPU queues, wrote them into the stack, and chat now runs its full 262,144-token context.
 
 ## Next actions, in order
 
-1. [MG-002](todo/MG-002-measure.md) **`multi-gufo measure`.** Memory and GPU queues per
-   model, before adding models or changing contexts.
-2. [MG-011](todo/MG-011-every-gufo-model.md) **Every kind of Gufo model in the stack**, the
-   newest of each, YuE2 music included.
-3. [MG-003](todo/MG-003-llama-swap-service.md) **llama-swap as a service**, so the stack
+1. [MG-011](todo/MG-011-every-gufo-model.md) **Every kind of Gufo model in the stack**, the
+   newest of each, YuE2 music included; every text model under its own name, with a small one
+   as the default.
+2. [MG-003](todo/MG-003-llama-swap-service.md) **llama-swap as a service**, so the stack
    survives reboots and Gufo updates are one command.
-4. [MG-004](todo/MG-004-a-remote-client-uses-the-stack.md) **the client on the stack**: chat first, then
+3. [MG-004](todo/MG-004-a-remote-client-uses-the-stack.md) **the client on the stack**: chat first, then
    whatever media the client can send to a local server.
-5. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
+4. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
    endpoints by model ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)).
-6. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
+5. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
    generated example. Small; can be done any time.
 
 Drafts, for after those:

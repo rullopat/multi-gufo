@@ -25,6 +25,12 @@ address without a manual install.
    | `yue2-3b` | `audio-generation` | 7.8 GB | |
 
    About 520 GB on top of MG-001's 340 GB.
+
+   Every text model gets its own name. The default, what a client gets as `chat`, is a small
+   fast one, Qwen4 35B-A3B; Flash-Next and DeepSeek are the big options. DeepSeek streams its
+   experts and fills the machine on its own: give it `--context 1048576` (its native context)
+   and size `--expert-cache-bytes` by measuring.
+
 2. YuE2: the stack already accepts `serve: audio-generation`. Check in Gufo's source which
    server options it takes (`--served-model-name`, `/ready`, a job root like video's), and
    reach it through `/upstream/<model>/v1/audio/music`: llama-swap doesn't route it

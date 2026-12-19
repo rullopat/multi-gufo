@@ -45,13 +45,12 @@ var Modalities = []string{
 }
 
 // ModalityQueues is how many of the GPU's hardware compute queues a Gufo
-// server of each modality takes, the default for a model's gpu_queues. Gufo
-// logs what it takes as queue_budget: llm, embedding, rerank and asr were
-// measured on a Strix Halo with Gufo 0.43.0 (MG-001); tts and video are the
-// expected_max Gufo declares; the rest are Gufo's upper bound of 5 until
-// measured.
+// server of each modality takes, the default for a model's gpu_queues: the
+// compute queues KFD listed for each server alone, with a request, on a Strix
+// Halo with Gufo 0.43.0 (multi-gufo measure, 2026-12-19). The modalities not
+// measured yet take Gufo's upper bound of 5.
 var ModalityQueues = map[string]int{
-	"llm": 3, "embedding": 3, "rerank": 2, "asr": 2, "tts": 2, "video": 3, "image": 5,
+	"llm": 3, "embedding": 3, "rerank": 3, "asr": 2, "tts": 2, "video": 5, "image": 5,
 	"decision": 5, "audio-generation": 5, "frame-postprocess": 5, "object-generation": 5,
 }
 

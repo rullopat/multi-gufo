@@ -101,7 +101,7 @@ Every model answered once through `127.0.0.1:9931`, loading on demand:
 - `Prefer: wait` doesn't hold `POST /v1/videos`: it answers 202 at once. Polling the job
   through `/upstream/` keeps the model's `ttl` from expiring mid-render (MG-008).
 - GPU queues: `gpu_processes: 4` didn't keep the GPU idle. The stack now has a `gpu_queues`
-  pool of 8, each model drawing what its server takes (llm 3, embedding 3, rerank 2, asr 2
+  pool of 8, each model drawing what its server takes (llm 3, embedding 3, rerank 2 (3 measured with MG-002), asr 2
   measured here; others from Gufo's declared maximum), so llama-swap evicts before the budget
   is exceeded. Measure tts, image and video's real shares in MG-002.
 - Qwen3-TTS: `gufo model install` offers only Base; CustomVoice and VoiceDesign come from

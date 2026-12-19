@@ -18,7 +18,9 @@ machine:
   checks every file;
 - `multi-gufo gen` writes the llama-swap configuration: the container or
   native command for each model, its draft model and image projector, its
-  cache sizes, and the memory and GPU-process budgets.
+  cache sizes, and the memory and GPU budgets;
+- `multi-gufo measure` loads each model alone and measures what it takes, so
+  those budgets are this machine's.
 
 ## Build
 
@@ -61,6 +63,7 @@ On the Strix Halo machine, with rootless Podman and the GPU set up as in
 cp examples/strix-halo.yaml multi-gufo.yaml   # then edit it
 multi-gufo validate                # checks the stack, shows what each model uses
 multi-gufo pull                    # downloads every model; pull chat speech for some
+multi-gufo measure -write         # measures each model, writes its budgets
 multi-gufo gen                     # writes llama-swap.yaml
 llama-swap -config llama-swap.yaml -watch-config -listen 127.0.0.1:9931
 ```
@@ -78,6 +81,19 @@ error.
 gated models (none in the example) and raises Hugging Face's rate limits.
 `gen` refuses a stack whose models or components aren't installed yet, and
 creates each model's data directory.
+
+`measure [model...]` needs the GPU to itself: unload llama-swap's models first
+(`curl 127.0.0.1:9931/unload`). It starts each model with the command `gen`
+writes, waits for `/ready`, sends one request of its kind, and reads, every
+250 ms, GTT and VRAM in use, `MemAvailable`, and the compute queues KFD lists
+for the process. It proposes `memory_gib` as the larger of the two memory
+rises, the prompt state a text model reserved but hasn't filled yet (from
+Gufo's `load_completed` log line) and any `cache.ram_gib`, plus 10% (at most
+4 GiB), rounded up, and `gpu_queues` as the
+queues seen; `-write` puts both into the stack file, keeping its comments. A
+video model only shows its memory while rendering, so measuring it takes
+about as long as one 5 s clip; `-load-only` sends no request at all. Each
+server's output goes to `measure.log` in its data directory.
 
 ## The stack file
 
@@ -120,9 +136,10 @@ Each entry under `models` is a name clients send:
 
 ## Known gaps
 
-- **The memory figures are yours to measure.** llama-swap plans with what
-  `memory_gib` says and measures nothing. The example's figures come from
-  Gufo's docs.
+- **The budgets are yours to measure.** llama-swap plans with what
+  `memory_gib` and `gpu_queues` say and measures nothing: run `multi-gufo
+  measure -write` after pulling, and again after changing a model's context,
+  sessions or cache. The example's figures are one machine's.
 - **Video and Gufo's experimental media routes aren't routed by model** in
   llama-swap yet ([#990](https://github.com/mostlygeek/llama-swap/issues/990),
   [#1458](https://github.com/mostlygeek/llama-swap/issues/1458)). Use
@@ -136,8 +153,7 @@ Each entry under `models` is a name clients send:
 
 ## Next
 
-[docs/backlog](docs/backlog/README.md) lists the next actions in order, starting with the first
-run on a Strix Halo and the `measure` command.
+[docs/backlog](docs/backlog/README.md) lists the next actions in order.
 
 ## License
 

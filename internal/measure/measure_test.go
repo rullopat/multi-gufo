@@ -1,0 +1,286 @@
+package measure
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/rullopat/multi-gufo/internal/gufo"
+	"github.com/rullopat/multi-gufo/internal/stack"
+)
+
+// fakeHost writes a machine's counters as a Strix Halo shows them: an AMD
+// card among connector directories that have no counters, /proc/meminfo,
+// and KFD's per-process queues. Values were recorded with the embed server
+// loaded, on 2026-12-19.
+func fakeHost(t *testing.T) Host {
+	t.Helper()
+	root := t.TempDir()
+	write := func(path, content string) {
+		t.Helper()
+		full := filepath.Join(root, path)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("sys/class/drm/card1-DP-1/device/uevent", "")
+	write("sys/class/drm/card0/device/vendor", "0x8086\n")
+	write("sys/class/drm/card1/device/vendor", "0x1002\n")
+	write("sys/class/drm/card1/device/mem_info_gtt_used", "1072730112\n")
+	write("sys/class/drm/card1/device/mem_info_vram_used", "996462592\n")
+	write("proc/meminfo", "MemTotal:       130483432 kB\nMemFree:        100000000 kB\nMemAvailable:   118496084 kB\n")
+	for id, kind := range []string{"0", "0", "0", "1"} {
+		write(filepath.Join("sys/class/kfd/kfd/proc/143420/queues", string(rune('0'+id)), "type"), kind+"\n")
+	}
+	write("sys/class/kfd/kfd/proc/143420/vram_37982", "1084407808\n")
+	write("sys/class/kfd/kfd/proc/143420/pasid", "32770\n")
+	return Host{Root: root}
+}
+
+func TestHost_Read(t *testing.T) {
+	r, err := fakeHost(t).Read()
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if r.GTT != 1072730112 || r.VRAM != 996462592 || r.GPU() != 2069192704 {
+		t.Errorf("GTT %d, VRAM %d", r.GTT, r.VRAM)
+	}
+	if r.MemAvailable != 118496084*1024 {
+		t.Errorf("MemAvailable = %d", r.MemAvailable)
+	}
+	if len(r.Procs) != 1 {
+		t.Fatalf("procs = %+v", r.Procs)
+	}
+	p := r.Procs[0]
+	if p.PID != 143420 || p.ComputeQueues != 3 || p.SDMAQueues != 1 || p.VRAM != 1084407808 {
+		t.Errorf("proc = %+v", p)
+	}
+	if r.ComputeQueues() != 3 || r.ProcVRAM() != 1084407808 {
+		t.Errorf("totals: %d queues, %d bytes", r.ComputeQueues(), r.ProcVRAM())
+	}
+}
+
+func TestHost_NoGPUProcess(t *testing.T) {
+	h := fakeHost(t)
+	if err := os.RemoveAll(filepath.Join(h.Root, "sys/class/kfd")); err != nil {
+		t.Fatal(err)
+	}
+	r, err := h.Read()
+	if err != nil || len(r.Procs) != 0 {
+		t.Errorf("procs = %v, err = %v", r.Procs, err)
+	}
+	if err := idle(h, 0); err != nil {
+		t.Errorf("idle: %v", err)
+	}
+}
+
+func TestIdle_NamesTheProcessHoldingTheGPU(t *testing.T) {
+	err := idle(fakeHost(t), 0)
+	if err == nil || !strings.Contains(err.Error(), "in use by process 143420") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestHost_NoAMDCard(t *testing.T) {
+	h := fakeHost(t)
+	if err := os.RemoveAll(filepath.Join(h.Root, "sys/class/drm/card1")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Read(); err == nil || !strings.Contains(err.Error(), "no AMD GPU") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestSampler_KeepsPeaksAboveTheBaseline(t *testing.T) {
+	base := Reading{GTT: 2 * gib, VRAM: gib, MemAvailable: 120 * gib}
+	s := &sampler{base: base}
+	for _, r := range []Reading{
+		{GTT: 30 * gib, VRAM: gib, MemAvailable: 90 * gib, Procs: []GPUProc{{ComputeQueues: 3, VRAM: 28 * gib}}},
+		{GTT: 34 * gib, VRAM: gib, MemAvailable: 88 * gib, Procs: []GPUProc{{ComputeQueues: 5, VRAM: 31 * gib}}},
+		{GTT: gib, VRAM: gib, MemAvailable: 125 * gib},
+	} {
+		s.add(r)
+	}
+	gpu, drop, procVRAM, queues := s.peaks()
+	if gpu != 32*gib || drop != 32*gib || procVRAM != 31*gib || queues != 5 {
+		t.Errorf("peaks: gpu %d, drop %d, proc %d, queues %d", gpu/gib, drop/gib, procVRAM/gib, queues)
+	}
+}
+
+func TestPropose(t *testing.T) {
+	chat := stack.Model{MemoryGiB: 80, GPUQueues: 3, Cache: &stack.Cache{RAMGiB: 8}}
+	cases := []struct {
+		name   string
+		r      Result
+		m      stack.Model
+		memory float64
+		queues int
+	}{
+		// 91.8 GiB measured + 8 GiB cache = 99.8, + 4 (10% capped) -> 104.
+		{"cache added, headroom capped", Result{PeakGPU: 90_600 << 20, PeakMemDrop: 94003 << 20, Queues: 3}, chat, 104, 3},
+		// The larger of the two drops counts: 31.7 GiB, +10% = 34.9 -> 35.
+		{"larger drop", Result{PeakGPU: 32460 << 20, PeakMemDrop: 32358 << 20, Queues: 5}, stack.Model{MemoryGiB: 32, GPUQueues: 5}, 35, 5},
+		// No queues seen keeps the model's own.
+		{"no queues", Result{PeakGPU: gib}, stack.Model{GPUQueues: 2}, 2, 2},
+	}
+	for _, c := range cases {
+		memory, queues := Propose(c.r, c.m)
+		if memory != c.memory || queues != c.queues {
+			t.Errorf("%s: Propose = %g GiB, %d queues; want %g, %d", c.name, memory, queues, c.memory, c.queues)
+		}
+	}
+}
+
+func TestOutstanding_FromGufosLoadLine(t *testing.T) {
+	log := []byte("2026-12-19 13:30:01 [INFO] [cache] event=configured sessions=2\n" +
+		"2026-12-19 13:30:02 [INFO] [loader] event=load_completed kind=text elapsed_ms=64418 model=chat sessions=2 " +
+		"context_tokens=262144 gpu_device_used_mib=90237 state_reserved_mib=13780 state_mapped_mib=468 " +
+		"state_pooled_mib=906 state_outstanding_mib=12406\n")
+	if got := outstanding(log); got != 12406<<20 {
+		t.Errorf("outstanding = %d MiB", got>>20)
+	}
+	embed := []byte("[loader] event=load_completed kind=embedding_gemma2 elapsed_ms=2288 gpu_device_used_mib=97359\n")
+	if got := outstanding(embed); got != 0 {
+		t.Errorf("a server without prompt state: %d", got)
+	}
+	r := Result{PeakGPU: 92 * gib, PeakMemDrop: 91 * gib, Outstanding: 12 * gib}
+	if r.Peak() != 104*gib {
+		t.Errorf("Peak = %d GiB, want the larger rise plus the state to fill", r.Peak()/gib)
+	}
+}
+
+func TestArgv_FixesThePort(t *testing.T) {
+	cmd := gufo.Command{Lines: [][]string{{"gufo", "serve", "--port", "${PORT}", "llm"}, {"--model", "m"}}}
+	if got := strings.Join(argv(cmd, 18001), " "); got != "gufo serve --port 18001 llm --model m" {
+		t.Errorf("argv = %s", got)
+	}
+}
+
+// gufoServer fakes a Gufo server answering as model, recording the requests
+// it gets.
+func gufoServer(t *testing.T, model string, voices []string, handle func(w http.ResponseWriter, r *http.Request, body []byte)) (*httptest.Server, *[]string) {
+	t.Helper()
+	var seen []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		seen = append(seen, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/v1/models":
+			json.NewEncoder(w).Encode(map[string]any{"data": []map[string]string{{"id": model}}})
+		case "/v1/audio/voices":
+			json.NewEncoder(w).Encode(map[string]any{"voices": voices})
+		default:
+			handle(w, r, body)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &seen
+}
+
+func TestExercise_ChatUsesTheServedName(t *testing.T) {
+	var got map[string]any
+	srv, _ := gufoServer(t, "chat", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		json.Unmarshal(body, &got)
+		w.Write([]byte(`{}`))
+	})
+	if _, err := Exercises["llm"](context.Background(), srv.Client(), srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	if got["model"] != "chat" {
+		t.Errorf("body = %v", got)
+	}
+}
+
+func TestExercise_SpeechSkipsACloningCheckpoint(t *testing.T) {
+	srv, seen := gufoServer(t, "speech-clone", []string{"voice-clone"}, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		t.Errorf("unexpected %s", r.URL.Path)
+	})
+	note, err := Exercises["tts"](context.Background(), srv.Client(), srv.URL)
+	if err != nil || !strings.Contains(note, "loaded only") {
+		t.Errorf("note %q, err %v, requests %v", note, err, *seen)
+	}
+}
+
+func TestExercise_SpeechUsesTheFirstVoice(t *testing.T) {
+	var got map[string]any
+	srv, _ := gufoServer(t, "speech", []string{"aiden", "serena"}, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		json.Unmarshal(body, &got)
+	})
+	if _, err := Exercises["tts"](context.Background(), srv.Client(), srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	if got["voice"] != "aiden" || got["model"] != "speech" {
+		t.Errorf("body = %v", got)
+	}
+}
+
+func TestExercise_TranscriptionSendsAWAV(t *testing.T) {
+	var file []byte
+	var model string
+	srv, _ := gufoServer(t, "transcribe", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			t.Error(err)
+			return
+		}
+		model = r.FormValue("model")
+		f, _, err := r.FormFile("file")
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		file, _ = io.ReadAll(f)
+		w.Write([]byte(`{"text":""}`))
+	})
+	if _, err := Exercises["asr"](context.Background(), srv.Client(), srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	if model != "transcribe" || !bytes.HasPrefix(file, []byte("RIFF")) || len(file) != 44+16000*2 {
+		t.Errorf("model %q, %d bytes", model, len(file))
+	}
+}
+
+func TestExercise_VideoPollsUntilDone(t *testing.T) {
+	defer func(d time.Duration) { videoPoll = d }(videoPoll)
+	videoPoll = time.Millisecond
+	polls := 0
+	srv, _ := gufoServer(t, "minimax-h3", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		switch {
+		case r.Method == http.MethodPost:
+			w.WriteHeader(http.StatusAccepted)
+			w.Write([]byte(`{"id":"video_1","status":"queued"}`))
+		default:
+			polls++
+			w.Write([]byte(`{"id":"video_1","status":"completed"}`))
+		}
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, err := Exercises["video"](ctx, srv.Client(), srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	if polls != 1 {
+		t.Errorf("%d polls", polls)
+	}
+}
+
+func TestExercise_ReportsAFailedRequest(t *testing.T) {
+	srv, _ := gufoServer(t, "embed", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		http.Error(w, `{"error":"boom"}`, http.StatusInternalServerError)
+	})
+	_, err := Exercises["embedding"](context.Background(), srv.Client(), srv.URL)
+	if err == nil || !strings.Contains(err.Error(), "500") || !strings.Contains(err.Error(), "boom") {
+		t.Errorf("err = %v", err)
+	}
+}
