@@ -53,6 +53,9 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
   there.
 - Tests sit next to the code; a CLI change gets a case in `cmd/multi-gufo/main_test.go`.
 - Keep personal paths, hostnames and tokens out of the repository: it is public.
+- The stack aims at at least one model of each kind Gufo offers, the newest of each: when a model
+  obviously supersedes another (DeepSeek V4.1 Flash 1214 over 1017), new pulls take the newer
+  and an installed older one stays as legacy. Quantizations and speed variants aren't successors.
 
 ## What we know about Gufo
 

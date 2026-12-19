@@ -1,17 +1,19 @@
-# Every Gufo model in the stack
+# Every kind of Gufo model in the stack
 
 **Code:** MG-011
 **Status:** Todo
 
 ## Story
 
-As the person running the client on a Strix Halo, I want every model Gufo offers in the stack,
-so that any of them answers through the same llama-swap address without a manual install.
+As the person running the client on a Strix Halo, I want at least one model of each kind Gufo
+offers in the stack, the newest of each, so that any of them answers through the same llama-swap
+address without a manual install.
 
 ## Scope
 
-1. Add to `multi-gufo.yaml` every model `gufo model list` shows in Gufo 0.43.0 beyond MG-001's
-   seven, with `memory_gib` from MG-002's measurements:
+1. Add to `multi-gufo.yaml` the models `gufo model list` shows in Gufo 0.43.0 beyond MG-001's
+   seven, leaving out those a newer one supersedes (see Notes), with `memory_gib` from MG-002's
+   measurements:
 
    | Gufo model | Serve | Size | Note |
    |---|---|---|---|
@@ -20,9 +22,9 @@ so that any of them answers through the same llama-swap address without a manual
    | `qwen27-q4`, `qwen27-q8` | `llm` | 19.7, 33.5 GB | |
    | `qwen4-35b-a3b-q4`, `qwen4-35b-a3b-q8` | `llm` | 37.4, 63.4 GB | |
    | `qwen-image-2.1` | `image` | 33.1 GB | beside MG-001's turbo; non-commercial |
-   | `yue2-3b`, `yue2-3b-legacy` | `audio-generation` | 7.8 GB each | needs step 2 |
+   | `yue2-3b` | `audio-generation` | 7.8 GB | needs step 2 |
 
-   About 530 GB on top of MG-001's 340 GB.
+   About 520 GB on top of MG-001's 340 GB.
 2. Accept `serve: audio-generation` (YuE2, experimental `/v1/audio/music`) in the stack: the
    modality list in `internal/stack`, `Validate`, `gen`, the README tables and a test. Check in
    Gufo's source which server options it takes (`--served-model-name`, `/ready`, a job root
@@ -33,12 +35,17 @@ so that any of them answers through the same llama-swap address without a manual
 
 ## Acceptance
 
-- Every model in `gufo model list` but the three other DeepSeek variants and the Loom
-  repositories is in the stack, installed, and answers once.
+- Every model in the table is in the stack, installed, and answers once.
 - `yue2-3b` makes a clip through `/upstream/`.
 - DeepSeek loads alone: its `memory_gib` makes llama-swap unload the others first.
 
 ## Notes
+
+- Which models: at least one of each kind, and of a kind only the newest when it obviously
+  supersedes the older (DeepSeek 1214 over 1017, `yue2-3b` over `yue2-3b-legacy`). A superseded
+  model already installed stays as legacy; new pulls take the newer one. Variants that trade
+  one thing for another aren't superseded: quantizations (Q4 against Q8), Qwen-Image against
+  its Turbo, DeepSeek's quantizations (left out for disk: Q2 341 GB, Q4 513 GB).
 
 - DeepSeek V4.1 Flash on one 128 GiB machine keeps its routed experts on the SSD, cached in free
   memory, and reads Engram rows per token: Gufo's notes give about 95-100 GiB in use. Its speed

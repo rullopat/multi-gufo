@@ -16,8 +16,8 @@ against Gufo, a GPU or llama-swap itself: llama-swap's own `-validate` couldn't 
    assumptions to confirm. Everything else waits on it.
 2. [MG-002](todo/MG-002-measure.md) **`multi-gufo measure`.** Start right after MG-001 passes,
    before adding models or changing contexts.
-3. [MG-011](todo/MG-011-every-gufo-model.md) **Every Gufo model in the stack**, DeepSeek 1214
-   only, and `serve: audio-generation` for YuE2.
+3. [MG-011](todo/MG-011-every-gufo-model.md) **Every kind of Gufo model in the stack**, the
+   newest of each, and `serve: audio-generation` for YuE2.
 4. [MG-003](todo/MG-003-llama-swap-service.md) **llama-swap as a service**, so the stack
    survives reboots and Gufo updates are one command.
 5. [MG-004](todo/MG-004-a-remote-client-uses-the-stack.md) **the client on the stack**: chat first, then
