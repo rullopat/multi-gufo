@@ -28,8 +28,13 @@ multi-gufo's address, so that chat, and then images, speech and video, run on th
   voice from a recording the user keeps (their own, say) sent on every request.
 - **The client's memory search** runs its own local models. Check whether they use the GPU: a
   process that does counts against the 4-process limit.
-- If the client runs on another machine, llama-swap must listen beyond localhost: set its
-  `apiKeys` first, since Gufo has no authentication.
+- If the client runs on another machine: keep llama-swap on `127.0.0.1` and forward its port
+  over Tailscale, tailnet only: `tailscale serve --bg --tcp 9931 tcp://127.0.0.1:9931` (done on
+  the first host, 2026-12-19; `tailscale serve --tcp=9931 off` undoes it). The client's machine
+  then sets `LLAMACPP_URL` to `http://<host>.<tailnet>.ts.net:9931/v1`. Anyone on the tailnet
+  can use it, since neither Gufo nor llama-swap asks for a key; llama-swap's `apiKeys` with
+  The client's `LLAMACPP_API_KEY` would close that. It also needs llama-swap running as a service
+  (MG-003).
 
 ## Acceptance
 
