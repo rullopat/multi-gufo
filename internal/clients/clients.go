@@ -50,7 +50,7 @@ var Routes = map[string]Route{
 		Kind: "Text to speech", Path: "/v1/audio/speech",
 		Also:    []string{"/v1/audio/voices?model={model}"},
 		Example: `-H 'Content-Type: application/json' -d '{"model":"{model}","voice":"<a voice>","input":"Hello"}' -o speech.wav`,
-		Notes:   "`GET /v1/audio/voices?model=<name>` lists the voices. A VoiceDesign checkpoint takes the voice described in `instructions`; a Base checkpoint (`voice-clone`) clones `reference_audio` (a `data:` URL) with its `reference_text`.",
+		Notes:   "`GET /v1/audio/voices?model=<name>` lists the voices. A VoiceDesign checkpoint has one voice, `voice-design`, and speaks as `instructions` describes; a Base checkpoint's voice is `voice-clone`, which clones `reference_audio` (a `data:` URL) with its `reference_text`.",
 	},
 	"image": {
 		Kind: "Images", Path: "/v1/images/generations",

@@ -87,7 +87,10 @@ What the work settled:
   runs 1M × 1 (66 GiB); 1M × 2 would need 91. (It was first named `chat`; renamed the same day
   to `qwen4-35b`, keeping `chat` as an alias so clients asking for `chat` still get it; the
   Qwen3.8 models became `qwen38-27b`, `qwen38-27b-q8` and `qwen38-flash-next`, and Inkling and
-  DeepSeek `inkling-2-mini` and `deepseek-v41-flash`, their short names kept as aliases.)
+  DeepSeek `inkling-2-mini` and `deepseek-v41-flash`, their short names kept as aliases. The
+  other models followed: `embeddinggemma-2`, `qwen3-reranker-0.6b`, `qwen3-asr`,
+  `qwen3-tts-customvoice`, `qwen3-tts-voicedesign`, `qwen3-tts-base`, `qwen-image-2.1-turbo`,
+  `qwen-image-2.1` and `yue2-3b`, each with its old name as an alias.)
 - **DeepSeek's expert cache sets its memory.** The 92 GiB cache in Gufo's docs plus the 1M
   context used 108.6 GiB, proposing 117, over the 112 budget; 84 GiB
   (`--expert-cache-bytes 90194313216`) uses 102 GiB and proposes 110.
