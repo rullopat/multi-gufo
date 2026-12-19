@@ -149,6 +149,8 @@ func TestRun_ExitStatuses(t *testing.T) {
 		{[]string{"service", "-f", stack, "-llama-swap", filepath.Join(t.TempDir(), "none")}, exitUsage, "no such file"},
 		{[]string{"service", "-f", stack, "-llama-swap", stack, "-listen", "9931"}, exitUsage, "isn't host:port"},
 		{[]string{"service", "-f", stack, "extra"}, exitUsage, "service takes no arguments"},
+		{[]string{"clients", "-f", stack}, exitOK, "Base URL** for OpenAI-compatible clients: `http://127.0.0.1:9931/v1`"},
+		{[]string{"clients", "-f", stack, "-url", "box:9931"}, exitUsage, "give it as http://host:port"},
 		{[]string{"version"}, exitOK, ""},
 	}
 	for _, c := range cases {

@@ -26,7 +26,7 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
 
 ## Layout
 
-- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `service`, `version`. Exit status 0 done, 1 failed,
+- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `service`, `clients`, `version`. Exit status 0 done, 1 failed,
   2 a usage error.
 - `internal/stack`: the stack file: types, defaults, and `Validate`, which reports every problem
   at once plus warnings. Unknown fields are errors.
@@ -34,6 +34,7 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
   serve a model, natively or in the gufo-runtime container.
 - `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
 - `internal/pull`: plans and runs `gufo model install`.
+- `internal/clients`: the guide for clients, with each modality's route (`Routes`).
 - `internal/service`: the systemd user unit (`multi-gufo.service`) that runs llama-swap.
 - `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's
   per-process queues; `--write` edits the stack through yaml.v3 nodes.

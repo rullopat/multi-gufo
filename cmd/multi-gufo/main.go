@@ -20,6 +20,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/rullopat/multi-gufo/internal/clients"
 	"github.com/rullopat/multi-gufo/internal/gufo"
 	"github.com/rullopat/multi-gufo/internal/measure"
 	"github.com/rullopat/multi-gufo/internal/pull"
@@ -42,6 +43,7 @@ Commands:
   measure [model...]
                    load each model alone and measure its memory and GPU queues
   service          print or install the systemd user unit that runs llama-swap
+  clients          write a guide for clients: the URL, model names and routes
   version          print the version
 
 Every command reads the stack from -f, else $MULTI_GUFO_STACK, else
@@ -77,6 +79,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = runMeasure(rest, stdout, stderr)
 	case "service":
 		err = runService(rest, stdout, stderr)
+	case "clients":
+		err = runClients(rest, stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "multi-gufo", version)
 	case "help", "-h", "--help":
@@ -399,6 +403,35 @@ func runService(args []string, stdout, stderr io.Writer) error {
 	if !lingering() {
 		fmt.Fprintln(stderr, "It starts at login only. To start it at boot, with nobody logged in: loginctl enable-linger")
 	}
+	return nil
+}
+
+func runClients(args []string, stdout, stderr io.Writer) error {
+	flags, stackPath := newFlags("clients", "clients [-f stack.yaml] [-url URL] [-o guide.md]", stderr)
+	url := flags.String("url", "http://"+service.DefaultListen, "the address clients reach llama-swap at")
+	output := flags.String("o", "-", "where to write the guide; - writes it to standard output")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	if flags.NArg() > 0 {
+		return usageError{fmt.Errorf("clients takes no arguments")}
+	}
+	if !strings.HasPrefix(*url, "http://") && !strings.HasPrefix(*url, "https://") {
+		return usageError{fmt.Errorf("-url %q: give it as http://host:port", *url)}
+	}
+	st, err := load(*stackPath, stderr)
+	if err != nil {
+		return err
+	}
+	guide := clients.Guide(st, *url)
+	if *output == "-" {
+		_, err := io.WriteString(stdout, guide)
+		return err
+	}
+	if err := writeAtomically(*output, []byte(guide)); err != nil {
+		return err
+	}
+	fmt.Fprintf(stderr, "Wrote %s: %d models.\n", *output, len(st.Models))
 	return nil
 }
 

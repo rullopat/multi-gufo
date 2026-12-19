@@ -68,6 +68,7 @@ multi-gufo gen                     # writes llama-swap.yaml
 multi-gufo service -install        # a systemd user unit that runs llama-swap
 systemctl --user start multi-gufo
 loginctl enable-linger             # start it at boot, with nobody logged in
+multi-gufo clients -o clients.md   # a guide for clients: URL, names, routes
 ```
 
 `127.0.0.1:9931` is where the client's llama.cpp provider looks
@@ -91,6 +92,12 @@ multi-gufo). `-install` writes it to `~/.config/systemd/user/multi-gufo.service`
 and enables it without starting it. Stopping the unit stops the Gufo servers
 llama-swap started; their output goes to the journal
 (`journalctl --user -u multi-gufo`).
+
+`clients` writes a Markdown guide for whoever configures a client: the base
+URL, every model's name and aliases, its kind and route, its description,
+context and idle timeout, and a curl request per kind. `-url` sets the address
+clients use (`http://127.0.0.1:9931` by default; give the tailnet name for
+other machines), `-o` a file. Run it again after changing the stack.
 
 With the service running, `gen` is enough to change the stack: llama-swap
 reloads the file by itself, which unloads every model, so `gen` leaves an
