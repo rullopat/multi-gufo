@@ -14,7 +14,7 @@ version: 1
 gufo:
   runtime: podman # podman, docker or native
   # Pin the release: a restart of llama-swap should not change Gufo.
-  image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0
+  image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.44.0
   models_dir: ~/.local/share/gufo/models # GUFO_MODELS_DIR, shared with gufo model
   data_dir: ~/.local/share/multi-gufo # one directory per model: disk cache, video jobs
   npu: true # pass the XDNA NPU (/dev/accel/accel0); false on hosts without it

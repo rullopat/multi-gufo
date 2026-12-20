@@ -3,7 +3,7 @@
 One story per file, `MG-NNN-short-slug.md`, in `todo/` (ready), `draft/` (an idea that needs
 research or a decision) or `done/`. Move the file when its state changes; IDs are never reused.
 
-## Where things stand (2026-12-19)
+## Where things stand (2026-12-20)
 
 [MG-001](done/MG-001-first-run-on-strix-halo.md) is done: the example stack, plus Qwen3-TTS's
 CustomVoice and VoiceDesign served by path, ran end to end on the Strix Halo through one
@@ -16,6 +16,8 @@ and GPU queues, wrote them into the stack, and chat now runs its full 262,144-to
 DeepSeek V4.1 Flash (1M, streamed), Qwen-Image 2.1 and YuE2 music.
 [MG-003](done/MG-003-llama-swap-service.md) runs llama-swap as a systemd user service
 (`multi-gufo service -install`); its reboot check waits for `loginctl enable-linger`.
+[MG-012](done/MG-012-gufo-0.44-and-mistral5-nano.md) moved the stack to Gufo 0.44.0 and added
+Mistral 5 Nano 95B-A7B Preview (Gufo's NemoChonk Nano), 18 models in all.
 
 ## Next actions, in order
 

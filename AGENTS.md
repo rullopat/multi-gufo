@@ -62,8 +62,8 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
 
 ## What we know about Gufo
 
-Read in Gufo's source at main `481dc4a`, just after v0.43.0, on 2026-12-18. Check again when the
-stack's image changes.
+Read in Gufo's source at main `481dc4a`, just after v0.43.0, on 2026-12-18, and checked again
+against v0.44.0 on 2026-12-20 (MG-012). Check again when the stack's image changes.
 
 - `gufo serve [server options] <modality> [model options]` serves one model per process.
   multi-gufo puts `--host` and `--port` before the modality and everything else after, as
@@ -94,12 +94,16 @@ stack's image changes.
   `image`, `video` and `embedding` up to 5), logs `queue_budget`, and warns with
   `queue_budget_exceeded` when it can't fit.
 - Without `--context` a text model gets its native context: 1,048,576 tokens for Qwen4
-  35B-A3B, Inkling and DeepSeek, 262,144 for the Qwen3.8 models. Each session reserves its
-  full context (about 23 GiB per 1M-token session for Qwen4, 32 for Inkling), so set
-  `--sessions` with it. DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
-  with a 1M context, 84 GiB keeps it inside the 112 GiB budget (MG-011).
+  35B-A3B, Inkling, DeepSeek and Mistral 5 Nano, 262,144 for the Qwen3.8 models. Each session
+  reserves its full context (about 23 GiB per 1M-token session for Qwen4, 32 for Inkling), so
+  set `--sessions` with it. DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
+  with a 1M context, 84 GiB keeps it inside the 112 GiB budget (MG-011). Mistral 5 Nano
+  (Gufo's `nemochonk-nano-95b-a7b-q4`, an extension built into Gufo since 0.44.0) maps its K/V
+  as the context fills instead; Gufo announces the rest at load as `state_outstanding_mib`
+  (10.7 GiB for 1M tokens), which `measure` counts, and a 1,039,426-token prompt took 11.2 GiB
+  more (MG-012).
 - Drafter roles differ by model: `dflash2` (Qwen4, Inkling), `dflash` (Qwen3.8), `dspark`
-  (DeepSeek); `installed.json` has them.
+  (DeepSeek), `mtp` (Mistral 5 Nano, `--speculative mtp`); `installed.json` has them.
 - Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until
   the job ends only on the experimental media routes (music, sound effects, upscaling,
   interpolation, 3D); `POST /v1/videos` answers 202 at once whatever it is sent (seen
