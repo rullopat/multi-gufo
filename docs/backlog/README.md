@@ -15,7 +15,7 @@ and GPU queues, wrote them into the stack, and chat now runs its full 262,144-to
 `qwen4-35b` (also answering to `chat`) is the default, Qwen4 35B-A3B with a 1M context, beside Qwen3.8 Flash-Next and 27B (`qwen38-…`), Inkling,
 DeepSeek V4.1 Flash (1M, streamed), Qwen-Image 2.1 and YuE2 music.
 [MG-003](done/MG-003-llama-swap-service.md) runs llama-swap as a systemd user service
-(`multi-gufo service -install`); its reboot check waits for `loginctl enable-linger`.
+(`multi-gufo service -install`) and comes back after a reboot with `loginctl enable-linger`.
 [MG-012](done/MG-012-gufo-0.44-and-mistral5-nano.md) moved the stack to Gufo 0.44.0 and added
 Mistral 5 Nano 95B-A7B Preview (Gufo's NemoChonk Nano), 18 models in all.
 

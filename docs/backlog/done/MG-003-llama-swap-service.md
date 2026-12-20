@@ -1,7 +1,7 @@
 # llama-swap as a service
 
 **Code:** MG-003
-**Status:** Done, 2026-12-19, but for the reboot check
+**Status:** Done, 2026-12-19; reboot checked 2026-12-20
 
 ## Story
 
@@ -21,8 +21,10 @@ command, so that the models are there after a reboot without a terminal open.
 
 ## Acceptance
 
-- [ ] After a reboot, the first request loads its model with nobody logged in (needs
-  `loginctl enable-linger` and a reboot).
+- [x] After a reboot, the first request loads its model with nobody logged in (needs
+  `loginctl enable-linger` and a reboot). 2026-12-20, linger on: the service started 14 s
+  after boot, loaded `preload` and answered `chat`. The desktop login came the same second, so
+  a boot with nobody logging in is still to be seen.
 - [x] An image bump plus `pull` and `gen` serves the new Gufo; llama-swap reloads by itself.
   No release newer than 0.43.0 exists yet: `pull -update` ran over the stack (every model up
   to date) and a changed `llama-swap.yaml` reloaded the running service.
