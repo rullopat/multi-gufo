@@ -18,17 +18,17 @@ DeepSeek V4.1 Flash (1M, streamed), Qwen-Image 2.1 and YuE2 music.
 (`multi-gufo service -install`) and comes back after a reboot with `loginctl enable-linger`.
 [MG-012](done/MG-012-gufo-0.44-and-mistral5-nano.md) moved the stack to Gufo 0.44.0 and added
 Mistral 5 Nano 95B-A7B Preview (Gufo's NemoChonk Nano), 18 models in all.
+[MG-004](done/MG-004-a-remote-client-uses-the-stack.md): The client's Agents chat through the stack; its
+media settings wait for a multi-gufo provider in the client.
 
 ## Next actions, in order
 
-1. [MG-004](todo/MG-004-a-remote-client-uses-the-stack.md) **the client on the stack**: chat works;
-   media waits for a multi-gufo provider in the client
+1. [MG-013](todo/MG-013-capabilities-in-the-listing.md) **Capabilities in the listing**: `/v1/models`
+   says each model's kind, route and context, for the client's multi-gufo provider
    (the client's tracker).
-2. [MG-013](todo/MG-013-capabilities-in-the-listing.md) **Capabilities in the listing**: `/v1/models`
-   says each model's kind, route and context, for that provider.
-3. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
+2. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
    endpoints by model ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)).
-4. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
+3. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
    generated example. Small; can be done any time.
 
 Drafts, for after those:
