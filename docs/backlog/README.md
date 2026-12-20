@@ -21,11 +21,14 @@ Mistral 5 Nano 95B-A7B Preview (Gufo's NemoChonk Nano), 18 models in all.
 
 ## Next actions, in order
 
-1. [MG-004](todo/MG-004-a-remote-client-uses-the-stack.md) **the client on the stack**: chat first, then
-   whatever media the client can send to a local server.
-2. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
+1. [MG-004](todo/MG-004-a-remote-client-uses-the-stack.md) **the client on the stack**: chat works;
+   media waits for a multi-gufo provider in the client
+   (the client's tracker).
+2. [MG-013](todo/MG-013-capabilities-in-the-listing.md) **Capabilities in the listing**: `/v1/models`
+   says each model's kind, route and context, for that provider.
+3. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
    endpoints by model ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)).
-3. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
+4. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
    generated example. Small; can be done any time.
 
 Drafts, for after those:

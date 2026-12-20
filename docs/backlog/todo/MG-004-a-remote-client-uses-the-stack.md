@@ -40,3 +40,17 @@ multi-gufo's address, so that chat, and then images, speech and video, run on th
 
 - A the client Agent chats through the stack, and the model loads on its first message.
 - Each media kind either works through the stack or has a the client story of its own.
+
+## Progress (2026-12-20)
+
+- **Chat works.** the client's llama.cpp provider points at the stack over Tailscale, and Agents
+  chat with its text models. The client reads each window from `/props?model=…`, which llama-swap
+  passes to Gufo (`default_generation_settings.n_ctx`, 1,048,576 for `qwen4-35b`); an
+  unloaded model gets 409 with `autoload=false` and loads on the turn's first message.
+- **Media works only when asked:** an Agent finds the models in `/v1/models` and calls them, but
+  The client's Images, Speech, Video and sound settings are fixed lists of hosted providers
+  (`IMAGE_ROUTES` and the like), and the llama.cpp provider gives chat and embeddings only.
+  the client's tracker asks for a multi-gufo
+  provider that sorts the models by kind; [MG-013](MG-013-capabilities-in-the-listing.md) makes
+  the listing say each model's kind and route.
+- **Memory search** runs its models on the client's machine (Metal there), not on this GPU.
