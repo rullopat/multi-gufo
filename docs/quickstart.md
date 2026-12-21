@@ -1,0 +1,180 @@
+# Quick start
+
+From a fresh Strix Halo machine to models answering on one address. You choose which models
+to install: each one is a separate download, from 1.2 GB to 144 GB.
+
+The commands assume a 128 GiB Strix Halo running Linux. On anything else, the host setup and
+the memory numbers in the example are wrong.
+
+## 1. Set up the host
+
+Gufo needs the kernel, firmware, BIOS and permissions set up as gufo-org/toolboxes
+[`docs/host-configuration.md`](https://github.com/gufo-org/toolboxes/blob/main/docs/host-configuration.md)
+says. The repository's script does the parts that are files and groups, and checks the rest:
+
+```sh
+git clone https://github.com/rullopat/multi-gufo && cd multi-gufo
+sudo scripts/strix-halo-host.sh apply   # unlimited locked memory; you in video and render
+```
+
+Then, by hand:
+
+- **BIOS:** set the GPU memory (UMA frame buffer) to its minimum, 512 MiB (1 GiB on some
+  BIOSes).
+- **Kernel options:** add `amdgpu.gttsize=126976 ttm.pages_limit=32505856` to your bootloader's
+  command line.
+- **Versions:** kernel 6.18.4 or later; linux-firmware 20260110 or later, not 20251125.
+
+Reboot, then check everything:
+
+```sh
+scripts/strix-halo-host.sh check        # prints each item; exits 1 if one fails
+```
+
+## 2. Install Podman, multi-gufo and llama-swap
+
+Gufo runs in its `gufo-runtime` container under rootless Podman, which needs the `crun`
+runtime:
+
+```sh
+podman info --format '{{.Host.OCIRuntime.Name}}'   # must print crun
+```
+
+multi-gufo needs Go 1.26 or later to build:
+
+```sh
+go install github.com/rullopat/multi-gufo/cmd/multi-gufo@latest   # into ~/go/bin
+```
+
+or, in the clone, `go build -o ~/.local/bin/multi-gufo ./cmd/multi-gufo`. Make sure the
+directory is on your `PATH`.
+
+[llama-swap](https://github.com/mostlygeek/llama-swap) is the proxy in front of the models.
+Install the release multi-gufo is tested with (CI checks every change against it), and check its
+checksum:
+
+```sh
+v=284
+cd "$(mktemp -d)"
+curl -fsSLO "https://github.com/mostlygeek/llama-swap/releases/download/v$v/llama-swap_${v}_linux_amd64.tar.gz"
+curl -fsSLO "https://github.com/mostlygeek/llama-swap/releases/download/v$v/llama-swap_${v}_checksums.txt"
+grep " llama-swap_${v}_linux_amd64.tar.gz\$" "llama-swap_${v}_checksums.txt" | sha256sum -c -
+tar -xzf "llama-swap_${v}_linux_amd64.tar.gz" llama-swap
+install -m 755 llama-swap ~/.local/bin/
+```
+
+## 3. Write your stack
+
+The stack file lists the models you might serve. Start from the example:
+
+```sh
+cd ~/multi-gufo       # or wherever you keep it
+cp examples/strix-halo.yaml multi-gufo.yaml
+multi-gufo validate   # checks it and shows what each model uses
+```
+
+| Name | What it is | Download | Memory loaded |
+| --- | --- | --- | --- |
+| `chat` | Qwen3.8 Flash-Next, text and images, 262,144-token context | 112.6 GB | 108 GiB |
+| `embed` | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
+| `rerank` | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 3 GiB |
+| `transcribe` | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 6 GiB |
+| `speech` | Qwen3-TTS Base, text to speech, voices cloned per request | 4.5 GB | 7 GiB |
+| `image` | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 36 GiB |
+| `minimax-h3` | MiniMax H3, video | 144.1 GB | 44 GiB |
+
+All of them take about 300 GB of disk. You don't need all of them: the stack can list models
+you never install. Only installed models are served (step 5), so leave the file as it is and
+choose in the next step. Delete a model from the file only if you want it gone for good.
+
+To use another model Gufo offers, add an entry like the ones there: `gufo model list
+--registry` in the container shows them all, and the [README](../README.md#the-stack-file)
+explains every field.
+
+## 4. Download the models you want
+
+Name them:
+
+```sh
+multi-gufo pull -n chat embed   # prints what it would run
+multi-gufo pull chat embed      # downloads those two, and nothing else
+```
+
+`multi-gufo pull` with no names downloads every model in the stack. Models go to
+`~/.local/share/gufo/models` (`gufo.models_dir` in the stack), and every file is checked
+against its pinned hash. Running it again skips what's already there. Set `HF_TOKEN` to a
+Hugging Face token to raise their rate limits; none of the example's models need one. If a
+model comes from a Gufo extension that isn't built in, `pull` installs the extension first.
+
+Add another model any time: `multi-gufo pull image`, then step 5 again.
+
+## 5. Generate llama-swap's configuration
+
+```sh
+multi-gufo gen
+```
+
+It writes `llama-swap.yaml` with the models you've installed, and names the ones it left out:
+
+```text
+multi-gufo: 2 of 7 models are installed; left out until pulled: image, minimax-h3, rerank, speech, transcribe
+```
+
+`llama_swap.preload` in the stack loads `chat` at startup; a preload that isn't installed is
+dropped with a warning.
+
+**Optional: measure.** The example's memory numbers were measured on a 128 GiB Strix Halo. To
+measure your own, before starting the service (it needs the GPU to itself):
+
+```sh
+multi-gufo measure -write   # loads each installed model alone; writes memory_gib and gpu_queues
+multi-gufo gen
+```
+
+## 6. Run it as a service
+
+```sh
+multi-gufo service -install          # writes ~/.config/systemd/user/multi-gufo.service
+systemctl --user start multi-gufo
+loginctl enable-linger               # start it at boot, without logging in
+```
+
+llama-swap now listens on `127.0.0.1:9931` and starts each model on its first request. It
+watches `llama-swap.yaml`, so a later `multi-gufo gen` takes effect without a restart. Its log,
+and every model's, is in `journalctl --user -u multi-gufo`.
+
+## 7. Check it
+
+```sh
+curl -s 127.0.0.1:9931/v1/models | python3 -m json.tool | head -40
+curl -s 127.0.0.1:9931/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model": "chat", "messages": [{"role": "user", "content": "What is 17 × 23?"}]}'
+```
+
+The first request loads the model, which takes from a few seconds to over a minute for `chat`;
+the request waits for it.
+
+## 8. Connect your apps
+
+```sh
+multi-gufo clients -o clients.md
+```
+
+`clients.md` tells whoever configures a client the base URL, each model's name, and the route
+for each kind of model. Point OpenAI-compatible apps at `http://127.0.0.1:9931/v1`.
+
+Gufo has no authentication, so the stack listens on localhost only. To reach it from another
+machine, forward the port over a private network such as Tailscale
+(`tailscale serve --bg --tcp 9931 tcp://127.0.0.1:9931`), or set llama-swap's `apiKeys`
+before listening anywhere else.
+
+## Later
+
+| To | Run |
+| --- | --- |
+| Add a model | `multi-gufo pull NAME`, then `multi-gufo gen` |
+| Stop serving a model | Delete it from the stack, then `multi-gufo gen`; its files stay in the store |
+| Move to a new Gufo release | Change `gufo.image` in the stack, then `multi-gufo pull -update` and `multi-gufo gen` |
+| See what's loaded | `curl 127.0.0.1:9931/running` |
+| Unload everything | `curl 127.0.0.1:9931/unload` |
+| Find out why a model won't load | `journalctl --user -u multi-gufo -e` |

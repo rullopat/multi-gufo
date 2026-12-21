@@ -28,6 +28,8 @@ llama-swap's release and its schema.
 models come from; Qwen3Guard-Gen-4B is the stack's first decision model, 19 in all.
 [MG-010](done/MG-010-models-by-path.md): a model given as a path takes a pinned Hugging Face
 `source`, which `pull` downloads and checks.
+[MG-014](done/MG-014-choose-the-models.md): `gen` serves the models installed, so a stack can
+list more than you pull; [the quick start](../quickstart.md) walks through every step.
 
 ## Next actions, in order
 

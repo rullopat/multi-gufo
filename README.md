@@ -6,6 +6,9 @@ room, as LM Studio or llama.cpp's router do.
 
 multi-gufo is an independent project, not part of Gufo or llama-swap.
 
+**New here?** [The quick start](docs/quickstart.md) goes from a fresh machine to models
+answering, every step included, installing only the models you choose.
+
 Gufo serves one model per process, and its maintainers keep routing out of Gufo
 ([why multi-gufo doesn't fork it](docs/decisions/ADR-0001-build-on-llama-swap.md)).
 [llama-swap](https://github.com/mostlygeek/llama-swap) already starts and stops
@@ -16,8 +19,8 @@ machine:
 - one **stack file** lists the models, how Gufo runs, and what each model uses;
 - `multi-gufo pull` downloads them with `gufo model install`, which pins and
   checks every file, after installing the Gufo extensions they come from;
-- `multi-gufo gen` writes the llama-swap configuration: the container or
-  native command for each model, its draft model and image projector, its
+- `multi-gufo gen` writes the llama-swap configuration for the models installed:
+  the container or native command for each model, its draft model and image projector, its
   cache sizes, and the memory and GPU budgets;
 - `multi-gufo measure` loads each model alone and measures what it takes, so
   those budgets are this machine's.
@@ -62,7 +65,7 @@ On the Strix Halo machine, with rootless Podman and the GPU set up as in
 ```sh
 cp examples/strix-halo.yaml multi-gufo.yaml   # then edit it
 multi-gufo validate                # checks the stack, shows what each model uses
-multi-gufo pull                    # downloads every model; pull chat speech for some
+multi-gufo pull chat embed         # downloads those; with no names, every model
 multi-gufo measure -write         # measures each model, writes its budgets
 multi-gufo gen                     # writes llama-swap.yaml
 multi-gufo service -install        # a systemd user unit that runs llama-swap
@@ -81,8 +84,12 @@ error.
 
 `pull` passes `HF_TOKEN` and `HF_ENDPOINT` to Gufo when they are set: a token is needed for
 gated models (none in the example) and raises Hugging Face's rate limits.
-`gen` refuses a stack whose models or components aren't installed yet, and
-creates each model's data directory.
+
+The stack can list more models than you install. `gen`, `clients` and `measure`
+take only the installed ones (a model given as a path counts when its directory
+exists), name the others in a warning, and drop a preload that isn't installed;
+`gen` fails only when none is, or when an installed model lacks a component it
+names. `gen` creates each served model's data directory.
 
 `service` prints a systemd user unit that runs `llama-swap -config
 llama-swap.yaml -watch-config -listen 127.0.0.1:9931` (`-config`, `-listen` and

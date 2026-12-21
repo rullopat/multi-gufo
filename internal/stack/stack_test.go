@@ -309,3 +309,30 @@ func TestModel_Arg(t *testing.T) {
 		}
 	}
 }
+
+func TestStack_Only(t *testing.T) {
+	st := parse(t, `
+machine:
+  memory_gib: 100
+llama_swap:
+  preload: [chat, speech]
+models:
+  chat:
+    model: flash-next-q4
+    memory_gib: 80
+  speech:
+    model: qwen3-tts
+    serve: tts
+    memory_gib: 6
+`)
+	only := st.Only([]string{"chat", "missing"})
+	if names := strings.Join(only.ModelNames(), ","); names != "chat" {
+		t.Errorf("models %s", names)
+	}
+	if strings.Join(only.LlamaSwap.Preload, ",") != "chat" {
+		t.Errorf("preload %v", only.LlamaSwap.Preload)
+	}
+	if len(st.Models) != 2 || len(st.LlamaSwap.Preload) != 2 {
+		t.Error("Only changed the stack it was called on")
+	}
+}

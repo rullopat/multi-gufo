@@ -312,3 +312,15 @@ func TestRuntime_Extensions(t *testing.T) {
 		t.Errorf("list: %s", got)
 	}
 }
+
+func TestStore_Has(t *testing.T) {
+	store := fixtureStore(t)
+	dir := t.TempDir()
+	for model, want := range map[string]bool{
+		"flash-next-q4": true, "qwen3guard-gen-4b": false, dir: true, filepath.Join(dir, "missing"): false,
+	} {
+		if got := store.Has(model); got != want {
+			t.Errorf("Has(%q) = %v", model, got)
+		}
+	}
+}

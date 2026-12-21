@@ -52,6 +52,8 @@ checksums. Move that version with the stack's llama-swap.
 - `examples/strix-halo.yaml`: a test loads it, so keep it valid and free of warnings.
 - `scripts/strix-halo-host.sh`: host setup (`apply`: memlock, groups) and `check`, for Strix
   Halo with 128 GiB only; keep it in step with the host setup below.
+- `docs/quickstart.md`: every step from a fresh machine; keep it in step with the commands and
+  the example's models.
 - `docs/decisions/`: decisions. `docs/backlog/`: one story per file.
 
 ## Rules

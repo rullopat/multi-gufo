@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -70,6 +71,65 @@ func TestRun_PullDownloadsAPathModelsSource(t *testing.T) {
 	want := "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign@5ecdb67327fd37bb2e042aab12ff7391903235d3 " + filepath.Join(filepath.Dir(path), "weights", "design")
 	if got != want {
 		t.Errorf("fetched %q, want %q", got, want)
+	}
+}
+
+func TestRun_GenServesOnlyInstalledModels(t *testing.T) {
+	dir := t.TempDir()
+	store, _ := filepath.Abs(filepath.Join("..", "..", "internal", "gufo", "testdata", "store"))
+	write := func(preload, models string) string {
+		path := filepath.Join(dir, "stack.yaml")
+		stack := "gufo:\n  models_dir: " + store + "\n  data_dir: data\nmachine:\n  memory_gib: 112\n" +
+			"llama_swap:\n  preload: [" + preload + "]\nmodels:\n" + models
+		if err := os.WriteFile(path, []byte(stack), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	path := write("guard, chat", `  chat:
+    model: flash-next-q4
+    memory_gib: 80
+  guard:
+    model: qwen3guard-gen-4b
+    serve: decision
+    memory_gib: 10
+  voices:
+    model: ./weights/voices
+    serve: tts
+    memory_gib: 7
+`)
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"gen", "-f", path, "-o", "-"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	for _, want := range []string{"1 of 3 models are installed; left out until pulled: guard, voices", "preload: guard isn't installed"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Errorf("stderr lacks %q:\n%s", want, stderr.String())
+		}
+	}
+	config := stdout.String()
+	for _, unwanted := range []string{"guard", "weights/voices"} {
+		if strings.Contains(config, unwanted) {
+			t.Errorf("the config names %s", unwanted)
+		}
+	}
+	if !strings.Contains(config, "  chat:") || !regexp.MustCompile(`preload:\n\s+- chat\n`).MatchString(config) {
+		t.Errorf("config:\n%s", config)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "data", "guard")); err == nil {
+		t.Error("gen made a data directory for a model it left out")
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"clients", "-f", path}, &stdout, &stderr); code != exitOK || strings.Contains(stdout.String(), "guard") {
+		t.Errorf("clients: exit %d, lists guard:\n%s", code, stdout.String())
+	}
+
+	path = write("guard", "  guard:\n    model: qwen3guard-gen-4b\n    serve: decision\n    memory_gib: 10\n")
+	stderr.Reset()
+	if code := run([]string{"gen", "-f", path, "-o", "-"}, &stdout, &stderr); code != exitError ||
+		!strings.Contains(stderr.String(), "none of the stack's 1 models is installed yet") {
+		t.Errorf("exit %d: %s", code, stderr.String())
 	}
 }
 

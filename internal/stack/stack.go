@@ -543,6 +543,25 @@ func (st *Stack) ModelNames() []string {
 	return sortedKeys(st.Models)
 }
 
+// Only returns a copy of the stack with only the named models, and only the
+// preloads among them: what gen serves when some models aren't installed.
+func (st *Stack) Only(names []string) *Stack {
+	only := *st
+	only.Models = make(map[string]Model, len(names))
+	for _, name := range names {
+		if m, ok := st.Models[name]; ok {
+			only.Models[name] = m
+		}
+	}
+	only.LlamaSwap.Preload = nil
+	for _, name := range st.LlamaSwap.Preload {
+		if _, ok := only.Models[name]; ok {
+			only.LlamaSwap.Preload = append(only.LlamaSwap.Preload, name)
+		}
+	}
+	return &only
+}
+
 // imageTag returns the tag of an image reference, or "" without one.
 func imageTag(image string) string {
 	if i := strings.Index(image, "@"); i >= 0 {

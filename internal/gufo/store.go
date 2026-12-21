@@ -11,6 +11,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/rullopat/multi-gufo/internal/stack"
 )
 
 // StoreSchema is the installed.json schema this package reads.
@@ -87,6 +89,17 @@ func (s *Store) Model(id string) (*InstalledModel, bool) {
 		}
 	}
 	return nil, false
+}
+
+// Has reports whether a stack model's weights are on this machine: a Gufo
+// model ID installed in the store, or a path (stack.IsPath) that exists.
+func (s *Store) Has(model string) bool {
+	if stack.IsPath(model) {
+		_, err := os.Stat(model)
+		return err == nil
+	}
+	_, ok := s.Model(model)
+	return ok
 }
 
 // Component returns a model's installed component by its role.

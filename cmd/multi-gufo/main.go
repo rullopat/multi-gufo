@@ -257,6 +257,33 @@ func hfToken() string {
 	return strings.TrimSpace(string(data))
 }
 
+// installedOnly returns the stack cut down to the models on this machine,
+// warning about the others: the stack can list more models than are pulled.
+func installedOnly(st *stack.Stack, store *gufo.Store, stderr io.Writer) (*stack.Stack, error) {
+	var have, missing []string
+	for _, name := range st.ModelNames() {
+		if store.Has(st.Models[name].Model) {
+			have = append(have, name)
+		} else {
+			missing = append(missing, name)
+		}
+	}
+	if len(have) == 0 {
+		return nil, fmt.Errorf("none of the stack's %d models is installed yet: multi-gufo pull NAME... installs some, multi-gufo pull all of them", len(missing))
+	}
+	only := st.Only(have)
+	if len(missing) > 0 {
+		fmt.Fprintf(stderr, "multi-gufo: %d of %d models are installed; left out until pulled: %s\n",
+			len(have), len(st.Models), strings.Join(missing, ", "))
+	}
+	for _, name := range st.LlamaSwap.Preload {
+		if _, ok := only.Models[name]; !ok {
+			fmt.Fprintf(stderr, "multi-gufo: llama_swap.preload: %s isn't installed, so it isn't preloaded\n", name)
+		}
+	}
+	return only, nil
+}
+
 // listModels asks Gufo for its models, those of registry extensions
 // included. A variable, so tests can answer without Gufo.
 var listModels = func(st *stack.Stack) (map[string]gufo.Listed, error) {
@@ -292,6 +319,9 @@ func runGen(args []string, stdout, stderr io.Writer) error {
 	}
 	store, err := gufo.ReadStore(st.Gufo.ModelsDir)
 	if err != nil {
+		return err
+	}
+	if st, err = installedOnly(st, store, stderr); err != nil {
 		return err
 	}
 	cfg, err := swapconfig.Generate(st, store)
@@ -344,6 +374,12 @@ func runMeasure(args []string, stdout, stderr io.Writer) error {
 	store, err := gufo.ReadStore(st.Gufo.ModelsDir)
 	if err != nil {
 		return err
+	}
+	// Without names, measure what is installed; a name not installed fails.
+	if flags.NArg() == 0 {
+		if st, err = installedOnly(st, store, stderr); err != nil {
+			return err
+		}
 	}
 	// Ctrl-C stops the model being measured before multi-gufo exits.
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -496,6 +532,13 @@ func runClients(args []string, stdout, stderr io.Writer) error {
 	}
 	st, err := load(*stackPath, stderr)
 	if err != nil {
+		return err
+	}
+	store, err := gufo.ReadStore(st.Gufo.ModelsDir)
+	if err != nil {
+		return err
+	}
+	if st, err = installedOnly(st, store, stderr); err != nil {
 		return err
 	}
 	guide := clients.Guide(st, *url)
