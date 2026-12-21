@@ -75,7 +75,7 @@ multi-gufo validate   # checks it and shows what each model uses
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `chat` | Qwen4 35B-A3B, text and images, 1,048,576-token context | 37.4 GB | 63 GiB |
+| `chat` | Qwen4 35B-A3B, text and images, 1,048,576-token context | 37.4 GB | 67 GiB |
 | `embed` | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | `rerank` | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 2 GiB |
 | `transcribe` | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 6 GiB |

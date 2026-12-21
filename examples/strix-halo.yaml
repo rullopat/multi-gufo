@@ -45,9 +45,10 @@ models:
     components: [dflash2, mmproj] # the drafter, and the projector for images
     aliases: [qwen4]
     # Its full 1,048,576-token context, one conversation at a time. Measured:
-    # 38.5 GiB at load, and 15.1 GiB more as a conversation fills the context,
-    # plus the RAM cache below.
-    memory_gib: 63
+    # 38.4 GiB at load, and up to 20 GiB more as a conversation fills the
+    # context (Gufo's estimate ranged from 15.1 to 20.0 GiB over four loads;
+    # this takes the highest), plus the RAM cache below.
+    memory_gib: 67
     evict_cost: 5
     cache:
       ram_gib: 4

@@ -41,7 +41,7 @@ Chat and completions; many read images too. 43 models.
 | `qwen27-q4` | Qwen3.8 27B, Q4 | built in | 19.7 GB | 51 GiB (256K context) |  |
 | `qwen27-q8` | Qwen3.8 27B, Q8 | built in | 33.5 GB | 68 GiB (256K context) |  |
 | `flash-next-q4` | Qwen3.8 Flash-Next, Q4, images | built in | 112.6 GB | 108 GiB (256K context) |  |
-| `qwen4-35b-a3b-q4` | Qwen4 35B-A3B, Q4, DFlash2 drafting, images | built in | 37.4 GB | 66 GiB (1M context) | `chat` |
+| `qwen4-35b-a3b-q4` | Qwen4 35B-A3B, Q4, DFlash2 drafting, images | built in | 37.4 GB | 67 GiB (1M context) | `chat` |
 | `qwen4-35b-a3b-q8` | Qwen4 35B-A3B, Q8, DFlash2 drafting, images | built in | 63.4 GB | 78 GiB (1M context) |  |
 | `diffusiongemma-26b` | DiffusionGemma 26B-A4B, block-diffusion text model | `diffusion_gemma` | after install |  |  |
 | `diffusiongemma-26b-a4b-it` | DiffusionGemma 26B-A4B, block-diffusion text model | `diffusion_gemma` | after install |  |  |
@@ -97,7 +97,7 @@ Scores documents against a query. 7 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `qwen3-reranker-0.6b` | Qwen3-Reranker 0.6B, BF16 | built in | 1.2 GB | 3 GiB | `rerank` |
+| `qwen3-reranker-0.6b` | Qwen3-Reranker 0.6B, BF16 | built in | 1.2 GB | 2 GiB | `rerank` |
 | `qwen3-reranker-4b` | Qwen3-Reranker 4B, BF16 | `qwen3_reranker_4b` | 8.1 GB |  |  |
 | `qwen3-reranker-8b` | Qwen3-Reranker 8B, BF16 | `qwen3_reranker_8b` | 16.4 GB |  |  |
 | `qwen3-reranker-8b-q8` | Qwen3-Reranker-8B, from the BF16 safetensors | `qwen3_reranker_8b` | after install |  |  |
@@ -124,7 +124,7 @@ Text to speech. 4 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 8 GiB | `speech` |
+| `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 7 GiB | `speech` |
 | `omnivoice` | k2-fsa OmniVoice: multilingual, voice design and cloning | `omnivoice` | 3.3 GB |  |  |
 | `voxcpm2` | OpenBMB VoxCPM2: multilingual 48 kHz speech, voice design and cloning | `voxcpm` | 5.0 GB |  |  |
 | `voxcpm2-q8` | OpenBMB VoxCPM2, Q8_0 GGUF | `voxcpm` | 3.0 GB |  |  |
