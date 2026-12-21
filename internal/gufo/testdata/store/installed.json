@@ -25,6 +25,31 @@
        {"role": "dflash", "option": "--dflash-model", "repo": "z-lab/Qwen3.8-27B-DFlash2-GGUF", "revision": "2d9571f8ce46e151f61c6499c99dee6079e1d610", "entry": "Qwen3.8-27B-DFlash2-Q4_K_M.gguf", "files": []},
        {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/Qwen3.8-27B-GGUF", "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b", "entry": "mmproj-BF16.gguf", "files": []}
      ]},
+    {"id": "qwen-image-2.1", "extension": "qwen_image_21", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "Qwen/Qwen-Image-2.1", "revision": "b3179ad355be050328e483a9dfdd9e60cd62adfa", "entry": ".", "files": []}
+     ]},
+    {"id": "qwen3guard-gen-4b", "extension": "qwen3_guard", "extension_version": "0.3.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "Qwen/Qwen3Guard-Gen-4B", "revision": "6ec42827da0c1ff11e7a49dc269d2e810d27e108", "entry": ".", "files": []}
+     ]},
+    {"id": "yue2-3b", "extension": "yue2", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "m-a-p/YuE2-3B", "revision": "8f24312f187763b9854adeec87e437e2b03bbff1", "entry": ".", "files": []},
+       {"role": "vae", "option": "--vae-model", "repo": "m-a-p/YuE2-Vae", "revision": "152733a19ad43aa67e367f9b5503ef8075bb5126", "entry": "vae", "files": []}
+     ]},
+    {"id": "qwen4-35b-a3b-q8", "extension": "qwen4_35b_a3b", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "400b9113d44de8dfb8541a690aebbeaf8f597d3b", "entry": "UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf", "files": []},
+       {"role": "dflash2", "option": "--dflash-model", "repo": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF", "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a", "entry": "Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "400b9113d44de8dfb8541a690aebbeaf8f597d3b", "entry": "mmproj-BF16.gguf", "files": []}
+     ]},
+    {"id": "qwen27-q8", "extension": "qwen", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "unsloth/Qwen3.8-27B-GGUF", "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b", "entry": "Qwen3.8-27B-UD-Q8_K_XL.gguf", "files": []},
+       {"role": "dflash", "option": "--dflash-model", "repo": "z-lab/Qwen3.8-27B-DFlash2-GGUF", "revision": "2d9571f8ce46e151f61c6499c99dee6079e1d610", "entry": "Qwen3.8-27B-DFlash2-Q4_K_M.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/Qwen3.8-27B-GGUF", "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b", "entry": "mmproj-BF16.gguf", "files": []}
+     ]},
     {"id": "qwen4-35b-a3b-q4", "extension": "qwen4_35b_a3b", "extension_version": "0.1.0",
      "components": [
        {"role": "weights", "option": "--model", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "400b9113d44de8dfb8541a690aebbeaf8f597d3b", "entry": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", "files": []},

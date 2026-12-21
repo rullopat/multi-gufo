@@ -36,8 +36,11 @@ func TestStack_ExampleIsValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if len(warnings) != 0 {
-		t.Errorf("warnings for the example: %v", warnings)
+	// Its models given as a path exist only once pulled.
+	for _, w := range warnings {
+		if !strings.HasSuffix(w, "doesn't exist on this machine: multi-gufo pull downloads it") {
+			t.Errorf("warning for the example: %s", w)
+		}
 	}
 	chat := st.Models["chat"]
 	want := []string{"--speculative", "dflash2", "--context", "1048576", "--sessions", "1"}

@@ -6,8 +6,8 @@
 ## Story
 
 As someone setting up the stack, I want to pull a named set of models, so that the default is
-one model of each kind and a larger set adds the other text models, for when a task needs more
-than `chat`, without naming twelve models.
+one model of each kind and a larger set adds the rest, text models for when a task needs more
+than `chat` among them, without naming them all.
 
 ## Results (2026-12-21)
 
@@ -28,3 +28,19 @@ than `chat`, without naming twelve models.
   example's `chat` plans for 67 GiB, not the 63 of 0.1.3.
 - The test store gains the four models' real entries, so CI checks the 12-model example
   against llama-swap.
+
+## After 0.2.0 (2026-12-21)
+
+`extended` had only the text models: a client defaulting to it got a Speech setting with only
+Base, which needs a recording with every request, and no music. It now holds every model of the
+Strix Halo's own stack but the two Q8 variants: 17 models, about 803 GB.
+
+- `speech` is Qwen3-TTS CustomVoice (nine named voices), downloaded from its pinned `source`
+  into `~/models`, in `default` too; `speech-design` (VoiceDesign) is the other path
+  checkpoint, and Base becomes `speech-clone`.
+- `image-full` (Qwen-Image 2.1, 40 steps), `music` (YuE2 3B) and `guard` (Qwen3Guard-Gen 4B,
+  from the `qwen3_guard` extension) join `extended`.
+- `extended-q8` is `extended` plus the Q8 variants of Qwen4 35B-A3B and Qwen3.8 27B
+  (`qwen4-35b-q8`, `qwen3.8-27b-q8`): 19 models, about 900 GB, the Strix Halo's stack.
+- The example now warns that its path models don't exist until pulled; its test accepts that
+  warning and no other.

@@ -99,6 +99,9 @@ func TestGenerate_ReportsEveryMissingModel(t *testing.T) {
 		t.Fatal("Generate passed with nothing installed")
 	}
 	for _, name := range st.ModelNames() {
+		if stack.IsPath(st.Models[name].Model) {
+			continue // weights downloaded outside Gufo's store
+		}
 		if !strings.Contains(err.Error(), "models."+name+":") {
 			t.Errorf("error does not name %s:\n%v", name, err)
 		}
@@ -186,7 +189,12 @@ func TestGenerate_Capabilities(t *testing.T) {
 		"embed":      {In: []string{"text"}, Embeddings: true},
 		"rerank":     {In: []string{"text"}, Reranker: true},
 		"transcribe": {In: []string{"audio"}, Out: []string{"text"}},
-		"speech":     {In: []string{"text"}, Out: []string{"audio"}, Voices: []string{"voice-clone"}},
+		"speech": {In: []string{"text"}, Out: []string{"audio"},
+			Voices: []string{"aiden", "dylan", "eric", "ono_anna", "ryan", "serena", "sohee", "uncle_fu", "vivian"}},
+		"speech-clone": {In: []string{"text"}, Out: []string{"audio"}, Voices: []string{"voice-clone"}},
+		// Music takes no input llama-swap knows: text in and audio out reads as speech.
+		"music":      {Out: []string{"audio"}},
+		"guard":      {Out: []string{"decisions"}},
 		"image":      {In: []string{"text", "image"}, Out: []string{"image"}},
 		"minimax-h3": {In: []string{"text", "image"}, Out: []string{"video"}},
 	} {
@@ -200,7 +208,10 @@ func TestGenerate_Capabilities(t *testing.T) {
 		"chat": {Modality: "llm", Kind: "Chat", Route: "/v1/chat/completions",
 			Also: []string{"/v1/responses", "/v1/messages", "/v1/completions"}},
 		"speech": {Modality: "tts", Kind: "Text to speech", Route: "/v1/audio/speech",
-			Also: []string{"/v1/audio/voices?model=speech"}, Voices: []string{"voice-clone"}},
+			Also:   []string{"/v1/audio/voices?model=speech"},
+			Voices: []string{"aiden", "dylan", "eric", "ono_anna", "ryan", "serena", "sohee", "uncle_fu", "vivian"}},
+		"music": {Modality: "audio-generation", Kind: "Music and sound", Route: "/upstream/music/v1/audio/music",
+			Also: []string{"/upstream/music/v1/audio/sound-effects"}},
 		"minimax-h3": {Modality: "video", Kind: "Video", Route: "/upstream/minimax-h3/v1/videos"},
 	} {
 		got := cfg.Models[name].Metadata

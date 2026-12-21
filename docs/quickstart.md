@@ -81,11 +81,11 @@ Its default models, one of each kind:
 | `embed` | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | `rerank` | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 2 GiB |
 | `transcribe` | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 6 GiB |
-| `speech` | Qwen3-TTS Base, text to speech, voices cloned per request | 4.5 GB | 7 GiB |
+| `speech` | Qwen3-TTS CustomVoice, text to speech, nine named voices | 4.5 GB | 7 GiB |
 | `image` | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 36 GiB |
 | `minimax-h3` | MiniMax H3, video | 144.1 GB | 44 GiB |
 
-They take about 226 GB of disk, and the example lists five more text models (step 4). You
+They take about 226 GB of disk, and the example lists twelve more models (step 4). You
 don't need all of them: the stack can list models you never install. Only installed models are served (step 5), so leave the file as it is and
 choose in the next step. Delete a model from the file only if you want it gone for good.
 
@@ -96,11 +96,13 @@ explains every field.
 
 ## 4. Download the models you want
 
-The example's models come in two groups (`groups` in the stack):
+The example's models come in three groups (`groups` in the stack):
 
 - `default`: the seven models above, one of each kind, about 226 GB.
-- `extended`: `default` plus five more text models, smaller and larger than `chat`, for when a
-  task needs more than it (the table below).
+- `extended`: `default` plus ten more (the table below): text models smaller and larger than
+  `chat`, for when a task needs more than it, the other speech models, full-quality images,
+  music and safety verdicts.
+- `extended-q8`: `extended` plus the Q8 variants of `chat` and `qwen3.8-27b`.
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
@@ -109,23 +111,37 @@ The example's models come in two groups (`groups` in the stack):
 | `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 1,048,576-token context | 60.3 GB | 83 GiB |
 | `flash-next` | Qwen3.8 Flash-Next, the largest Qwen, text and images, 262,144-token context | 112.6 GB | 108 GiB |
 | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 1,048,576-token context | 306.4 GB | 111 GiB |
+| `speech-design` | Qwen3-TTS VoiceDesign, a voice described in the request's `instructions` | 4.5 GB | 7 GiB |
+| `speech-clone` | Qwen3-TTS Base, a voice cloned from a recording sent with each request | 4.5 GB | 7 GiB |
+| `image-full` | Qwen-Image 2.1, 40 steps: slower than `image` and finer | 33.1 GB | 36 GiB |
+| `music` | YuE2 3B, songs from a style and lyrics | 7.8 GB | 12 GiB |
+| `guard` | Qwen3Guard-Gen 4B, safety verdicts on prompts and replies | 8.8 GB | 10 GiB |
 
-`extended` takes about 744 GB of disk. Only 112 GiB can be loaded at once, so the larger ones
+`extended` takes about 803 GB of disk. Only 112 GiB can be loaded at once, so the larger ones
 run nearly alone: llama-swap unloads the other models to load them, and loads those again on
 their next request.
+
+`extended-q8` adds two models, about 900 GB in all:
+
+| Name | What it is | Download | Memory loaded |
+| --- | --- | --- | --- |
+| `qwen4-35b-q8` | Qwen4 35B-A3B, Q8: a little better than `chat`, about half as fast | 63.4 GB | 80 GiB |
+| `qwen3.8-27b-q8` | Qwen3.8 27B, Q8 | 33.5 GB | 65 GiB |
 
 Pull a group, or models by name:
 
 ```sh
 multi-gufo pull -n              # prints what it would run for the default group
 multi-gufo pull                 # downloads the default group
-multi-gufo pull extended        # or the extended one
+multi-gufo pull extended        # or the extended one (extended-q8 likewise)
 multi-gufo pull chat embed      # or just those two
 ```
 
 Models go to
 `~/.local/share/gufo/models` (`gufo.models_dir` in the stack), and every file is checked
-against its pinned hash. Running it again skips what's already there. Set `HF_TOKEN` to a
+against its pinned hash. Two Qwen3-TTS checkpoints, `speech` and `speech-design`, aren't
+installed by Gufo: `pull` downloads them from Hugging Face into `~/models`, the path their
+`model` gives, and checks them the same way. Running it again skips what's already there. Set `HF_TOKEN` to a
 Hugging Face token to raise their rate limits; none of the example's models need one. If a
 model comes from a Gufo extension that isn't built in, `pull` installs the extension first.
 
@@ -140,7 +156,7 @@ multi-gufo gen
 It writes `llama-swap.yaml` with the models you've installed, and names the ones it left out:
 
 ```text
-multi-gufo: 2 of 12 models are installed; left out until pulled: deepseek-v4.1-flash, flash-next, image, inkling-2-mini, minimax-h3, mistral5-nano, qwen3.8-27b, rerank, speech, transcribe
+multi-gufo: 2 of 19 models are installed; left out until pulled: deepseek-v4.1-flash, flash-next, guard, image, image-full, inkling-2-mini, minimax-h3, mistral5-nano, music, qwen3.8-27b, qwen3.8-27b-q8, qwen4-35b-q8, rerank, speech, speech-clone, speech-design, transcribe
 ```
 
 `llama_swap.preload` in the stack loads `chat` at startup; a preload that isn't installed is

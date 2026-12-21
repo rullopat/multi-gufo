@@ -126,7 +126,7 @@ func TestRun_GenServesOnlyInstalledModels(t *testing.T) {
     model: flash-next-q4
     memory_gib: 80
   guard:
-    model: qwen3guard-gen-4b
+    model: deepseek41-q4
     serve: decision
     memory_gib: 10
   voices:
@@ -161,7 +161,7 @@ func TestRun_GenServesOnlyInstalledModels(t *testing.T) {
 		t.Errorf("clients: exit %d, lists guard:\n%s", code, stdout.String())
 	}
 
-	path = write("guard", "  guard:\n    model: qwen3guard-gen-4b\n    serve: decision\n    memory_gib: 10\n")
+	path = write("guard", "  guard:\n    model: deepseek41-q4\n    serve: decision\n    memory_gib: 10\n")
 	stderr.Reset()
 	if code := run([]string{"gen", "-f", path, "-o", "-"}, &stdout, &stderr); code != exitError ||
 		!strings.Contains(stderr.String(), "none of the stack's 1 models is installed yet") {

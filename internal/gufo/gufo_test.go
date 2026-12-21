@@ -103,7 +103,7 @@ func TestRuntime_ComponentArgs(t *testing.T) {
 		!strings.Contains(err.Error(), "no mtp component installed (it has weights, dflash, mmproj)") {
 		t.Errorf("missing role: err = %v", err)
 	}
-	if _, err := rt.ComponentArgs(store, "qwen4-35b-a3b-q8", nil); err == nil ||
+	if _, err := rt.ComponentArgs(store, "deepseek41-q4", nil); err == nil ||
 		!strings.Contains(err.Error(), "not installed") {
 		t.Errorf("missing model: err = %v", err)
 	}
@@ -317,7 +317,7 @@ func TestStore_Has(t *testing.T) {
 	store := fixtureStore(t)
 	dir := t.TempDir()
 	for model, want := range map[string]bool{
-		"flash-next-q4": true, "qwen3guard-gen-4b": false, dir: true, filepath.Join(dir, "missing"): false,
+		"flash-next-q4": true, "deepseek41-q4": false, dir: true, filepath.Join(dir, "missing"): false,
 	} {
 		if got := store.Has(model); got != want {
 			t.Errorf("Has(%q) = %v", model, got)

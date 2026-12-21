@@ -39,10 +39,10 @@ Chat and completions; many read images too. 43 models.
 | `inkling-2-mini` | Inkling 2 Mini, Q4, images | built in | 18.6 GB | 69 GiB (1M context) | `inkling-2-mini` |
 | `nemochonk-nano-95b-a7b-q4` | NemoChonk Nano 95B-A7B Preview (a Mistral 5 Nano preview), Q4, MTP drafting, images | built in | 60.3 GB | 83 GiB (1M context) | `mistral5-nano` |
 | `qwen27-q4` | Qwen3.8 27B, Q4 | built in | 19.7 GB | 53 GiB (256K context) | `qwen3.8-27b` |
-| `qwen27-q8` | Qwen3.8 27B, Q8 | built in | 33.5 GB | 68 GiB (256K context) |  |
+| `qwen27-q8` | Qwen3.8 27B, Q8 | built in | 33.5 GB | 65 GiB (256K context) | `qwen3.8-27b-q8` |
 | `flash-next-q4` | Qwen3.8 Flash-Next, Q4, images | built in | 112.6 GB | 108 GiB (256K context) | `flash-next` |
 | `qwen4-35b-a3b-q4` | Qwen4 35B-A3B, Q4, DFlash2 drafting, images | built in | 37.4 GB | 67 GiB (1M context) | `chat` |
-| `qwen4-35b-a3b-q8` | Qwen4 35B-A3B, Q8, DFlash2 drafting, images | built in | 63.4 GB | 78 GiB (1M context) |  |
+| `qwen4-35b-a3b-q8` | Qwen4 35B-A3B, Q8, DFlash2 drafting, images | built in | 63.4 GB | 80 GiB (1M context) | `qwen4-35b-q8` |
 | `diffusiongemma-26b` | DiffusionGemma 26B-A4B, block-diffusion text model | `diffusion_gemma` | after install |  |  |
 | `diffusiongemma-26b-a4b-it` | DiffusionGemma 26B-A4B, block-diffusion text model | `diffusion_gemma` | after install |  |  |
 | `flash-next-iq` | Qwen3.8 Flash-Next, UD-IQ4_XS GGUF, images | `flash_next_iq` | after install |  |  |
@@ -124,10 +124,15 @@ Text to speech. 4 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 7 GiB | `speech` |
+| `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 7 GiB | `speech-clone` |
 | `omnivoice` | k2-fsa OmniVoice: multilingual, voice design and cloning | `omnivoice` | 3.3 GB |  |  |
 | `voxcpm2` | OpenBMB VoxCPM2: multilingual 48 kHz speech, voice design and cloning | `voxcpm` | 5.0 GB |  |  |
 | `voxcpm2-q8` | OpenBMB VoxCPM2, Q8_0 GGUF | `voxcpm` | 3.0 GB |  |  |
+
+Gufo also serves Qwen3-TTS's CustomVoice (nine named voices) and VoiceDesign (a voice
+described in words) checkpoints, but doesn't install them: the example gives each as a path
+with a Hugging Face `source`, which `multi-gufo pull` downloads (4.5 GB, 7 GiB loaded):
+`speech` and `speech-design`.
 
 ## Images
 
@@ -135,7 +140,7 @@ Generation and edits. 11 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `qwen-image-2.1` | Qwen-Image 2.1: generation and edits | built in | 33.1 GB | 37 GiB |  |
+| `qwen-image-2.1` | Qwen-Image 2.1: generation and edits | built in | 33.1 GB | 36 GiB | `image-full` |
 | `qwen-image-2.1-turbo` | Qwen-Image 2.1 Turbo: generation and edits, fewer steps | built in | 32.5 GB | 36 GiB | `image` |
 | `flux-2-klein-4b` | FLUX.2 Klein 4B, text-to-image, img2img and multi-reference edits | `flux_klein` | after install |  |  |
 | `flux-2-klein-9b` | FLUX.2 Klein 9B | `flux_klein` | after install |  |  |
@@ -161,7 +166,7 @@ Songs, with lyrics. 2 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `yue2-3b` | YuE2 3B with the listening decoder | built in | 7.8 GB | 12 GiB |  |
+| `yue2-3b` | YuE2 3B with the listening decoder | built in | 7.8 GB | 12 GiB | `music` |
 | `yue2-3b-legacy` | YuE2 3B with the decoder of the published WildSongBench scores | built in | 7.8 GB |  |  |
 
 ## Decisions and analysis
@@ -181,7 +186,7 @@ Verdicts, classifications, and readouts of a model's internals. 17 models.
 | `qwen38-27b-jlens-q8` | Qwen3.8 27B, Q8, with the eyes-ml Jacobian lens | `qwen38_jlens` | 34.8 GB |  |  |
 | `qwen3-4b-saferl` | Qwen3-4B-SafeRL: safety-aligned completions, through the decision route | `qwen3_guard` | 8.1 GB |  |  |
 | `qwen3guard-gen-0.6b` | Qwen3Guard-Gen 0.6B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 1.5 GB |  |  |
-| `qwen3guard-gen-4b` | Qwen3Guard-Gen 4B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 8.8 GB | 10 GiB |  |
+| `qwen3guard-gen-4b` | Qwen3Guard-Gen 4B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 8.8 GB | 10 GiB | `guard` |
 | `qwen3guard-gen-8b` | Qwen3Guard-Gen 8B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 16.4 GB |  |  |
 | `qwen3guard-stream-0.6b` | Qwen3Guard-Stream 0.6B: moderates a reply as it's written, on the NPU | `qwen3_guard` | 1.2 GB |  |  |
 | `qwen3guard-stream-4b` | Qwen3Guard-Stream 4B: moderates a reply as it's written | `qwen3_guard` | 8.1 GB |  |  |
