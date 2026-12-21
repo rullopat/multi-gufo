@@ -1,6 +1,10 @@
 package swapconfig
 
 import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -240,4 +244,147 @@ func TestDataDirs(t *testing.T) {
 	if strings.Contains(dirs, "/srv/data/speech/cache") {
 		t.Errorf("only models with a disk cache get a cache directory:\n%s", dirs)
 	}
+}
+
+// TestMarshal_LlamaSwapValidates asks llama-swap itself whether it takes the
+// example's configuration: every key, as its schema has them. It runs only
+// when LLAMA_SWAP names a llama-swap binary, as CI sets it.
+func TestMarshal_LlamaSwapValidates(t *testing.T) {
+	bin := os.Getenv("LLAMA_SWAP")
+	if bin == "" {
+		t.Skip("LLAMA_SWAP is not set")
+	}
+	st, store := example(t)
+	cfg, err := Generate(st, store)
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	data, err := Marshal(cfg, "strix-halo.yaml")
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	path := filepath.Join(t.TempDir(), "llama-swap.yaml")
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command(bin, "-config", path, "-validate").CombinedOutput()
+	if err != nil {
+		t.Fatalf("llama-swap -validate: %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), "config is valid") {
+		t.Errorf("llama-swap -validate said:\n%s", out)
+	}
+}
+
+// TestMarshal_KeysAreInLlamaSwapsSchema checks every key of the example's
+// configuration against llama-swap's docs/config-schema.json: llama-swap
+// ignores a key it doesn't know, and -validate passes it. It runs only when
+// LLAMA_SWAP_SCHEMA names the schema, as CI sets it.
+func TestMarshal_KeysAreInLlamaSwapsSchema(t *testing.T) {
+	path := os.Getenv("LLAMA_SWAP_SCHEMA")
+	if path == "" {
+		t.Skip("LLAMA_SWAP_SCHEMA is not set")
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema map[string]any
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	st, store := example(t)
+	cfg, err := Generate(st, store)
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	data, err := Marshal(cfg, "strix-halo.yaml")
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	var doc any
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	defs, _ := schema["definitions"].(map[string]any)
+	for _, problem := range unknownKeys(schema, defs, doc, "") {
+		t.Errorf("%s is not in llama-swap's schema", problem)
+	}
+}
+
+// unknownKeys lists the keys of value that schema doesn't declare, by path.
+// It follows $ref into defs and looks in every allOf, anyOf, oneOf, then and
+// else branch; an object whose additionalProperties is true takes any key.
+func unknownKeys(schema, defs map[string]any, value any, path string) []string {
+	branches := schemaBranches(schema, defs)
+	var problems []string
+	switch v := value.(type) {
+	case map[string]any:
+		for key, child := range v {
+			var matched []map[string]any
+			free := false
+			for _, b := range branches {
+				if props, ok := b["properties"].(map[string]any); ok {
+					if s, ok := props[key].(map[string]any); ok {
+						matched = append(matched, s)
+					}
+				}
+				switch extra := b["additionalProperties"].(type) {
+				case bool:
+					free = free || extra
+				case map[string]any:
+					matched = append(matched, extra)
+				}
+			}
+			switch {
+			case len(matched) > 0:
+				// Any declaring branch will do: the first that knows every key below.
+				var best []string
+				for i, s := range matched {
+					p := unknownKeys(s, defs, child, path+"."+key)
+					if i == 0 || len(p) < len(best) {
+						best = p
+					}
+				}
+				problems = append(problems, best...)
+			case !free:
+				problems = append(problems, strings.TrimPrefix(path+"."+key, "."))
+			}
+		}
+	case []any:
+		for _, b := range branches {
+			if items, ok := b["items"].(map[string]any); ok {
+				for i, child := range v {
+					problems = append(problems, unknownKeys(items, defs, child, fmt.Sprintf("%s[%d]", path, i))...)
+				}
+				break
+			}
+		}
+	}
+	return problems
+}
+
+// schemaBranches is schema with its $ref resolved, and every branch it may
+// take, resolved too.
+func schemaBranches(schema, defs map[string]any) []map[string]any {
+	if ref, ok := schema["$ref"].(string); ok {
+		if def, ok := defs[strings.TrimPrefix(ref, "#/definitions/")].(map[string]any); ok {
+			schema = def
+		}
+	}
+	out := []map[string]any{schema}
+	for _, key := range []string{"allOf", "anyOf", "oneOf"} {
+		list, _ := schema[key].([]any)
+		for _, item := range list {
+			if s, ok := item.(map[string]any); ok {
+				out = append(out, schemaBranches(s, defs)...)
+			}
+		}
+	}
+	for _, key := range []string{"then", "else"} {
+		if s, ok := schema[key].(map[string]any); ok {
+			out = append(out, schemaBranches(s, defs)...)
+		}
+	}
+	return out
 }

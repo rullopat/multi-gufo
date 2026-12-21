@@ -22,7 +22,15 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
 ./bin/multi-gufo validate -f examples/strix-halo.yaml
 ./bin/multi-gufo pull -n -f examples/strix-halo.yaml    # print the install commands only
 ./bin/multi-gufo gen -f multi-gufo.yaml -o -             # the llama-swap config on stdout
+# What CI's llama-swap job runs: the example's config through llama-swap -validate, and every
+# key against its schema (both tests skip without these two variables).
+LLAMA_SWAP=/path/to/llama-swap LLAMA_SWAP_SCHEMA=/path/to/config-schema.json \
+  go test -run 'LlamaSwapValidates|KeysAreInLlamaSwapsSchema' -v ./internal/swapconfig/
 ```
+
+CI (`.github/workflows/ci.yml`) runs vet, gofmt and the tests on every push and pull request,
+and those two tests against llama-swap's release `LLAMA_SWAP_VERSION`, checked against its
+checksums. Move that version with the stack's llama-swap.
 
 ## Layout
 
@@ -52,8 +60,8 @@ go vet ./... && gofmt -l .     # gofmt -l must print nothing
   example when it helps.
 - Build commands as `[][]string` lines rendered by `gufo.Render`; never assemble shell strings.
   llama-swap splits `cmd` like a POSIX shell and drops lines that start with `#`.
-- Every key written for llama-swap must exist in its `docs/config-schema.json`; check new ones
-  there.
+- Every key written for llama-swap must exist in its `docs/config-schema.json`: llama-swap
+  ignores a key it doesn't know, and `-validate` passes it. CI's schema test checks them.
 - Tests sit next to the code; a CLI change gets a case in `cmd/multi-gufo/main_test.go`.
 - Keep personal paths, hostnames and tokens out of the repository: it is public.
 - The stack aims at at least one model of each kind Gufo offers, the newest of each: when a model

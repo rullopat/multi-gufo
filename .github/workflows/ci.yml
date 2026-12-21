@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # -eo pipefail: a failing command in a pipe fails the step
+
+env:
+  # The llama-swap release the generated configuration is checked against.
+  # Keep it in step with AGENTS.md ("What we know about llama-swap").
+  LLAMA_SWAP_VERSION: "284"
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go test ./...
+
+  llama-swap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Download llama-swap v${{ env.LLAMA_SWAP_VERSION }}
+        run: |
+          v="$LLAMA_SWAP_VERSION"
+          base="https://github.com/mostlygeek/llama-swap/releases/download/v$v"
+          mkdir -p "$RUNNER_TEMP/llama-swap" && cd "$RUNNER_TEMP/llama-swap"
+          curl -fsSLO "$base/llama-swap_${v}_linux_amd64.tar.gz"
+          curl -fsSLO "$base/llama-swap_${v}_checksums.txt"
+          grep " llama-swap_${v}_linux_amd64.tar.gz\$" "llama-swap_${v}_checksums.txt" | sha256sum -c -
+          tar -xzf "llama-swap_${v}_linux_amd64.tar.gz" llama-swap
+          curl -fsSL -o config-schema.json "https://raw.githubusercontent.com/mostlygeek/llama-swap/v$v/docs/config-schema.json"
+          ./llama-swap --version
+      - name: llama-swap takes the example's configuration
+        env:
+          LLAMA_SWAP: ${{ runner.temp }}/llama-swap/llama-swap
+          LLAMA_SWAP_SCHEMA: ${{ runner.temp }}/llama-swap/config-schema.json
+        run: |
+          go test -v -run 'TestMarshal_LlamaSwapValidates|TestMarshal_KeysAreInLlamaSwapsSchema' ./internal/swapconfig/ | tee test.log
+          # Both tests skip without their files: make sure they ran.
+          ! grep -q -- '--- SKIP' test.log
+          test "$(grep -c -- '--- PASS' test.log)" -eq 2
