@@ -1,0 +1,65 @@
+{
+ "store": "/models",
+ "problems": [],
+ "models": [
+  {
+   "id": "gemma-4-31B-it",
+   "extension": "gemma4",
+   "description": "Gemma 4 31B, 31B QAT and 26B-A4B on Strix Halo: MTP drafting, vision, tool calls and reasoning",
+   "status": "extension not installed",
+   "downloadable": false,
+   "extensionStatus": "not installed",
+   "extensionVersion": "0.3.0",
+   "provider": "gemma4",
+   "license": "",
+   "defaultBytes": 0,
+   "components": []
+  },
+  {
+   "id": "qwen3guard-gen-4b",
+   "extension": "qwen3_guard",
+   "description": "Qwen3Guard-Gen-4B, official BF16 safetensors (3 shards)",
+   "status": "available",
+   "downloadable": true,
+   "extensionStatus": "installed",
+   "extensionVersion": "0.3.0",
+   "provider": "qwen3guard-gen",
+   "license": "apache-2.0",
+   "defaultBytes": 8838830308,
+   "components": [
+    {
+     "role": "weights",
+     "option": "--model",
+     "install": "required",
+     "source": "Qwen/Qwen3Guard-Gen-4B@6ec42827da0c1ff11e7a49dc269d2e810d27e108",
+     "bytes": 8838830308,
+     "installed": false
+    }
+   ]
+  },
+  {
+   "id": "qwen4-35b-a3b-q4",
+   "extension": "qwen4_35b_a3b",
+   "description": "Qwen4 35B-A3B, UD-Q4_K_XL GGUF, with RadixArk's DFlash2 drafter",
+   "status": "installed",
+   "downloadable": true,
+   "extensionStatus": "built-in",
+   "extensionVersion": "0.1.0",
+   "provider": "qwen4-35b-a3b-q4",
+   "license": "apache-2.0",
+   "defaultBytes": 37382543136,
+   "components": [
+    {
+     "role": "weights",
+     "option": "--model",
+     "install": "required",
+     "source": "unsloth/Qwen4-35B-A3B-GGUF@400b9113d44de8dfb8541a690aebbeaf8f597d3b",
+     "bytes": 36239364384,
+     "installed": true
+    }
+   ],
+   "path": "/models/qwen4-35b-a3b-q4/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+  }
+ ],
+ "sources": []
+}

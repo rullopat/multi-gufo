@@ -1,4 +1,5 @@
-// Package pull installs a stack's models with `gufo model install`.
+// Package pull installs a stack's models with `gufo model install`, and the
+// Gufo extensions that offer them with `gufo extension install`.
 package pull
 
 import (
@@ -10,12 +11,16 @@ import (
 	"github.com/rullopat/multi-gufo/internal/stack"
 )
 
-// Step installs one Gufo model.
+// Step installs one Gufo model, or the extensions some of them need.
 type Step struct {
-	// Names are the stack models served from this Gufo model.
+	// Names are the stack models served from this Gufo model, or from
+	// models of these extensions.
 	Names []string
 	Model string
-	Roles []string
+	// Extensions are set, and Model empty, on a step that installs or
+	// updates extensions.
+	Extensions []string
+	Roles      []string
 	// Argv is nil for a model given as a path: there is nothing to install.
 	Argv []string
 	// Env is added to the command's environment, as KEY=VALUE.
@@ -26,7 +31,12 @@ type Step struct {
 // model's without names. Stack models sharing a Gufo model share its step,
 // with the union of their components. With update, each step runs `gufo
 // model update` instead of install, for installed models whose pins changed.
-func Plan(st *stack.Stack, names []string, interactive, update bool) ([]Step, error) {
+//
+// listed is Gufo's model list (gufo.ParseModelList), or nil when it isn't
+// known. A model whose extension isn't installed gets a step that installs
+// it first; with update, one step rebuilds the installed extensions for the
+// image's Gufo before the models move.
+func Plan(st *stack.Stack, names []string, listed map[string]gufo.Listed, interactive, update bool) ([]Step, error) {
 	if len(names) == 0 {
 		names = st.ModelNames()
 	}
@@ -68,7 +78,56 @@ func Plan(st *stack.Stack, names []string, interactive, update bool) ([]Step, er
 		}
 		steps[i].Env = rt.InstallEnv()
 	}
-	return steps, nil
+	return append(extensionSteps(rt, steps, listed, interactive, update), steps...), nil
+}
+
+// extensionSteps are the steps that install, or with update rebuild, the
+// extensions behind the models of steps, in the order they first appear.
+func extensionSteps(rt gufo.Runtime, steps []Step, listed map[string]gufo.Listed, interactive, update bool) []Step {
+	var exts []Step
+	index := map[string]int{}
+	for _, step := range steps {
+		l, ok := listed[step.Model]
+		if step.Argv == nil || !ok || l.Extension == "" || l.ExtensionStatus == gufo.ExtensionBuiltIn {
+			continue
+		}
+		// Installing takes the missing ones; updating rebuilds the others.
+		if (l.ExtensionStatus == gufo.ExtensionNotInstalled) == update {
+			continue
+		}
+		i, seen := index[l.Extension]
+		if !seen {
+			i = len(exts)
+			index[l.Extension] = i
+			exts = append(exts, Step{Extensions: []string{l.Extension}})
+		}
+		exts[i].Names = append(exts[i].Names, step.Names...)
+	}
+	if len(exts) == 0 {
+		return nil
+	}
+	if update {
+		// One gufo extension update rebuilds them all.
+		all := Step{}
+		for _, e := range exts {
+			all.Extensions = append(all.Extensions, e.Extensions...)
+			all.Names = append(all.Names, e.Names...)
+		}
+		all.Argv, all.Env = rt.ExtensionUpdate(all.Extensions, interactive), rt.InstallEnv()
+		return []Step{all}
+	}
+	for i := range exts {
+		exts[i].Argv, exts[i].Env = rt.ExtensionInstall(exts[i].Extensions[0], interactive), rt.InstallEnv()
+	}
+	return exts
+}
+
+// label names what a step installs.
+func (s Step) label() string {
+	if len(s.Extensions) > 0 {
+		return "extension " + strings.Join(s.Extensions, ", ")
+	}
+	return s.Model
 }
 
 // Exec runs a command with the given environment additions, attached to the
@@ -82,7 +141,7 @@ func Run(steps []Step, exec Exec, out io.Writer, dryRun bool) error {
 	var failed []string
 	installs := 0
 	for i, step := range steps {
-		fmt.Fprintf(out, "[%d/%d] %s (for %s)\n", i+1, len(steps), step.Model, strings.Join(step.Names, ", "))
+		fmt.Fprintf(out, "[%d/%d] %s (for %s)\n", i+1, len(steps), step.label(), strings.Join(step.Names, ", "))
 		if step.Argv == nil {
 			fmt.Fprintf(out, "  a path: served as it is, nothing to install\n")
 			continue
@@ -98,11 +157,11 @@ func Run(steps []Step, exec Exec, out io.Writer, dryRun bool) error {
 		}
 		if err := exec(step.Argv, step.Env); err != nil {
 			fmt.Fprintf(out, "  failed: %v\n", err)
-			failed = append(failed, step.Model)
+			failed = append(failed, step.label())
 		}
 	}
 	if len(failed) > 0 {
-		return fmt.Errorf("%d of %d models failed: %s", len(failed), installs, strings.Join(failed, ", "))
+		return fmt.Errorf("%d of %d steps failed: %s", len(failed), installs, strings.Join(failed, ", "))
 	}
 	return nil
 }

@@ -190,8 +190,8 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	steps, err := pull.Plan(st, flags.Args(), isTerminal(os.Stdin), *update)
-	if err != nil {
+	// Fail on a model not in the stack before asking Gufo anything.
+	if _, err := pull.Plan(st, flags.Args(), nil, false, *update); err != nil {
 		return usageError{err}
 	}
 	if !*dryRun {
@@ -199,7 +199,37 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 	}
+	// Which extension offers each model, and whether it is installed. Without
+	// it pull still installs the models; those of missing extensions fail.
+	listed, err := listModels(st)
+	if err != nil {
+		fmt.Fprintf(stderr, "multi-gufo: can't tell which Gufo extensions the models need, so none are installed or updated: %v\n", err)
+	}
+	steps, err := pull.Plan(st, flags.Args(), listed, isTerminal(os.Stdin), *update)
+	if err != nil {
+		return usageError{err}
+	}
 	return pull.Run(steps, execAttached, stdout, *dryRun)
+}
+
+// listModels asks Gufo for its models, those of registry extensions
+// included. A variable, so tests can answer without Gufo.
+var listModels = func(st *stack.Stack) (map[string]gufo.Listed, error) {
+	rt := gufo.NewRuntime(st.Gufo)
+	argv := rt.ModelList()
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Env = append(os.Environ(), rt.InstallEnv()...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+			lines := strings.Split(msg, "\n")
+			err = fmt.Errorf("%w: %s", err, lines[len(lines)-1])
+		}
+		return nil, fmt.Errorf("gufo model list: %w", err)
+	}
+	return gufo.ParseModelList(out)
 }
 
 func runGen(args []string, stdout, stderr io.Writer) error {

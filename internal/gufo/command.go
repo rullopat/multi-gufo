@@ -236,6 +236,26 @@ func (r Runtime) Update(id string, interactive bool) []string {
 	return r.modelCommand([]string{"model", "update", id}, interactive)
 }
 
+// ModelList returns the command that lists Gufo's models as JSON, those of
+// the registry's extensions included, with the extension behind each.
+func (r Runtime) ModelList() []string {
+	return r.modelCommand([]string{"model", "list", "--registry", "--json"}, false)
+}
+
+// ExtensionInstall returns the command that builds and installs an extension
+// from Gufo's registry of reviewed releases.
+func (r Runtime) ExtensionInstall(name string, interactive bool) []string {
+	return r.modelCommand([]string{"extension", "install", name}, interactive)
+}
+
+// ExtensionUpdate returns the command that rebuilds the named extensions for
+// this Gufo, moving each to its newest reviewed release: after the stack's
+// image changes, since a module works only with the Gufo build it was
+// compiled for.
+func (r Runtime) ExtensionUpdate(names []string, interactive bool) []string {
+	return r.modelCommand(append([]string{"extension", "update"}, names...), interactive)
+}
+
 // modelCommand runs `gufo <gufoArgs>` on the model store, natively or in a
 // container with the store, the extensions and the download variables.
 func (r Runtime) modelCommand(gufoArgs []string, interactive bool) []string {

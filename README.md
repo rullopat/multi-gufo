@@ -15,7 +15,7 @@ machine:
 
 - one **stack file** lists the models, how Gufo runs, and what each model uses;
 - `multi-gufo pull` downloads them with `gufo model install`, which pins and
-  checks every file;
+  checks every file, after installing the Gufo extensions they come from;
 - `multi-gufo gen` writes the llama-swap configuration: the container or
   native command for each model, its draft model and image projector, its
   cache sizes, and the memory and GPU budgets;
@@ -115,9 +115,14 @@ reloads the file by itself, which unloads every model, so `gen` leaves an
 identical file alone. To move to a new Gufo release, change `gufo.image`, then:
 
 ```sh
-multi-gufo pull -update   # gufo model update: the files the new release pins
+multi-gufo pull -update   # gufo extension update, then gufo model update
 multi-gufo gen
 ```
+
+A model from an extension that isn't built into Gufo is installed like any other: `pull` asks
+`gufo model list --registry` which extension offers each model and runs `gufo extension
+install` for the missing ones first, from the registry's reviewed releases. A module works only
+with the Gufo build it was compiled for, so `-update` rebuilds the installed ones first.
 
 `measure [model...]` needs the GPU to itself: unload llama-swap's models first
 (`curl 127.0.0.1:9931/unload`, or `systemctl --user stop multi-gufo`). It starts each model with the command `gen`
@@ -186,8 +191,6 @@ Each entry under `models` is a name clients send:
   Poll the job through `/upstream/` while it runs: each poll restarts the model's
   `ttl`. `Prefer: wait` holds the request open only on Gufo's experimental media
   routes, not on `/v1/videos`.
-- **Extensions** are installed by hand with `gufo extension install`; multi-gufo
-  mounts their volume so their models serve.
 
 ## Next
 

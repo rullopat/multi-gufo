@@ -2,14 +2,46 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rullopat/multi-gufo/internal/gufo"
+	"github.com/rullopat/multi-gufo/internal/stack"
 )
 
 // writeStack writes a stack whose models are in the fixture store.
+// TestMain stands in for Gufo's model list, so pull never runs a container:
+// qwen3-tts's extension isn't installed, and flash-next-q4's is built in.
+func TestMain(m *testing.M) {
+	listModels = fakeModelList
+	os.Exit(m.Run())
+}
+
+func fakeModelList(*stack.Stack) (map[string]gufo.Listed, error) {
+	return map[string]gufo.Listed{
+		"flash-next-q4": {ID: "flash-next-q4", Extension: "qwen38_flash_next", ExtensionStatus: gufo.ExtensionBuiltIn},
+		"qwen3-tts":     {ID: "qwen3-tts", Extension: "qwen3_tts", ExtensionStatus: gufo.ExtensionNotInstalled},
+	}, nil
+}
+
+func TestRun_PullWithoutGufoStillInstallsModels(t *testing.T) {
+	path, _ := writeStack(t)
+	listModels = func(*stack.Stack) (map[string]gufo.Listed, error) { return nil, errors.New("no podman") }
+	defer func() { listModels = fakeModelList }()
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"pull", "-f", path, "-n", "speech"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "can't tell which Gufo extensions") || strings.Contains(stdout.String(), "extension install") ||
+		!strings.Contains(stdout.String(), "gufo model install qwen3-tts") {
+		t.Errorf("stdout:\n%s\nstderr:\n%s", stdout.String(), stderr.String())
+	}
+}
+
 func writeStack(t *testing.T) (path, dataDir string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -143,7 +175,8 @@ func TestRun_ExitStatuses(t *testing.T) {
 		{[]string{"measure", "-h"}, exitOK, "-load-only"},
 		{[]string{"validate", "-f", filepath.Join(t.TempDir(), "missing.yaml")}, exitError, "no such file"},
 		{[]string{"validate", "-f", stack}, exitOK, ""},
-		{[]string{"pull", "-f", stack, "-n", "speech"}, exitOK, ""},
+		{[]string{"pull", "-f", stack, "-n", "speech"}, exitOK, "[1/2] extension qwen3_tts (for speech)"},
+		{[]string{"pull", "-f", stack, "-n", "chat"}, exitOK, "[1/1] flash-next-q4"},
 		{[]string{"pull", "-f", stack, "-n", "voices"}, exitOK, "a path: served as it is, nothing to install"},
 		{[]string{"pull", "-f", stack, "-n", "-update", "speech"}, exitOK, "gufo model update"},
 		{[]string{"service", "-f", stack, "-llama-swap", filepath.Join(t.TempDir(), "none")}, exitUsage, "no such file"},

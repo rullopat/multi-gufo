@@ -41,7 +41,7 @@ checksums. Move that version with the stack's llama-swap.
 - `internal/gufo`: Gufo's model store (`installed.json`) and the command lines that install and
   serve a model, natively or in the gufo-runtime container.
 - `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
-- `internal/pull`: plans and runs `gufo model install`.
+- `internal/pull`: plans and runs `gufo extension install` and `gufo model install`.
 - `internal/clients`: the guide for clients, with each modality's route (`Routes`).
 - `internal/service`: the systemd user unit (`multi-gufo.service`) that runs llama-swap.
 - `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's
@@ -110,6 +110,12 @@ against v0.44.0 on 2026-12-20 (MG-012). Check again when the stack's image chang
   as the context fills instead; Gufo announces the rest at load as `state_outstanding_mib`
   (10.7 GiB for 1M tokens), which `measure` counts, and a 1,039,426-token prompt took 11.2 GiB
   more (MG-012).
+- Most of the registry's models come from extensions that aren't built in. `gufo model list
+  --registry --json` names each model's `extension` and its `extensionStatus` (`built-in`,
+  `not installed`, `installed`, …). `gufo extension install <name>` builds a reviewed release
+  into the extensions volume without the GPU, succeeds when it's already there, and asks
+  nothing (only a directory or Git URL wants `--yes`); after an image change `gufo extension
+  update` rebuilds it, since a module matches one Gufo build (MG-009).
 - Drafter roles differ by model: `dflash2` (Qwen4, Inkling), `dflash` (Qwen3.8), `dspark`
   (DeepSeek), `mtp` (Mistral 5 Nano, `--speculative mtp`); `installed.json` has them.
 - Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until

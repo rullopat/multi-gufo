@@ -3,6 +3,7 @@ package gufo
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -272,5 +273,42 @@ func TestRuntime_Update(t *testing.T) {
 	native := NewRuntime(config(stack.RuntimeNative))
 	if got := strings.Join(native.Update("qwen3-asr", false), " "); got != "/usr/bin/gufo model update qwen3-asr" {
 		t.Errorf("native: %s", got)
+	}
+}
+
+func TestParseModelList(t *testing.T) {
+	data, err := os.ReadFile("testdata/model-list.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	models, err := ParseModelList(data)
+	if err != nil {
+		t.Fatalf("ParseModelList: %v", err)
+	}
+	want := map[string]Listed{
+		"qwen4-35b-a3b-q4":  {ID: "qwen4-35b-a3b-q4", Extension: "qwen4_35b_a3b", ExtensionStatus: ExtensionBuiltIn},
+		"qwen3guard-gen-4b": {ID: "qwen3guard-gen-4b", Extension: "qwen3_guard", ExtensionStatus: "installed"},
+		"gemma-4-31B-it":    {ID: "gemma-4-31B-it", Extension: "gemma4", ExtensionStatus: ExtensionNotInstalled},
+	}
+	if !reflect.DeepEqual(models, want) {
+		t.Errorf("got %+v", models)
+	}
+	if _, err := ParseModelList([]byte("Warning: not JSON")); err == nil {
+		t.Error("no error for text")
+	}
+}
+
+func TestRuntime_Extensions(t *testing.T) {
+	podman := NewRuntime(config(stack.RuntimePodman))
+	got := strings.Join(podman.ExtensionInstall("qwen3_guard", false), " ")
+	if !strings.HasSuffix(got, " gufo extension install qwen3_guard") || !strings.Contains(got, ":"+ContainerExtensionsDir) {
+		t.Errorf("install: %s", got)
+	}
+	native := NewRuntime(config(stack.RuntimeNative))
+	if got := strings.Join(native.ExtensionUpdate([]string{"a", "b"}, false), " "); got != "/usr/bin/gufo extension update a b" {
+		t.Errorf("update: %s", got)
+	}
+	if got := strings.Join(native.ModelList(), " "); got != "/usr/bin/gufo model list --registry --json" {
+		t.Errorf("list: %s", got)
 	}
 }
