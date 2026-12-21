@@ -33,12 +33,16 @@ models come from; Qwen3Guard-Gen-4B is the stack's first decision model, 19 in a
 1. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
    endpoints by model. [#1469](https://github.com/mostlygeek/llama-swap/pull/1469), by the
    issue's author, works here (tested 2026-12-21); it waits for the maintainers.
+2. [MG-008](todo/MG-008-job-aware-unloading.md) **Don't unload a model mid-job**: seen
+   happening on 2026-12-21. Needs Gufo to report its jobs in `/ready` and llama-swap to wait on
+   it ([gufo#2291](https://github.com/gufo-org/gufo/issues/2291),
+   [llama-swap#1252](https://github.com/mostlygeek/llama-swap/issues/1252)); both asked
+   2026-12-21.
 
 Drafts, for after those:
 
 - [MG-007](draft/MG-007-llama-swap-videos.md) `/v1/videos` in llama-swap
   ([#990](https://github.com/mostlygeek/llama-swap/issues/990)).
-- [MG-008](draft/MG-008-job-aware-unloading.md) Don't unload a model while its async job runs.
 - [MG-010](draft/MG-010-models-by-path.md) Models and files outside Gufo's store.
 
 ## Story format

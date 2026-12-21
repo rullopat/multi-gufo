@@ -1,0 +1,42 @@
+# Don't unload a model while its job runs
+
+**Code:** MG-008
+**Status:** Todo: waiting on Gufo and llama-swap
+
+## Story
+
+As a client starting a video or music job, I want llama-swap to keep the model loaded until the
+job ends, so that another request can't unload it mid-render.
+
+## Notes
+
+- A job runs after its POST returns 202, so llama-swap sees no request in flight and may unload
+  the model, which ends the job. The client polls hosted video jobs in the same way.
+- Workaround today: poll the job through `/upstream/`, since each poll restarts the model's
+  `ttl`. `Prefer: wait` holds the POST only on Gufo's experimental media routes, not on
+  `/v1/videos` (MG-001, 2026-12-19). Raising `evict_cost` only helps when there's something else
+  to unload; another model's request can still evict a rendering one.
+- MG-001: a 5 s 512x512 MiniMax H3 clip took 17 minutes, longer than its 15-minute `ttl`.
+- It needs both sides: Gufo has to say it's busy, and llama-swap has to listen.
+
+## Progress (2026-12-21)
+
+- Seen happening on v284: a YuE2 music job started through `/upstream`, and 21 s later a
+  request for MiniMax H3 (5 + 5 queues, over the 8-queue pool) logged `capacity:
+  model=minimax-h3 evict=[yue2-3b]`; Gufo logged the job `cancelled`, and the client's next
+  poll restarted YuE2 and got 404 `job_not_found`.
+- llama-swap's capacity router keeps a model only while requests to it are in flight
+  (`/upstream` ones count); a 202 job leaves none. ComfyUI has the same problem: issue
+  [#1252](https://github.com/mostlygeek/llama-swap/issues/1252), and PR
+  [#1253](https://github.com/mostlygeek/llama-swap/pull/1253) adds a per-model `busyCheck`
+  (an endpoint polled every second; busy while any listed top-level field is non-zero),
+  unreviewed and conflicting since 2026-11. The maintainer prefers the backend's health
+  endpoint to report busy (an `unloading` key), not built yet in v285.
+- Gufo's `/ready` says only `status` and `model`; media servers answer `/metrics` with 404, and
+  `/slots` (gufo-org/gufo#329) covers text models only. So Gufo has no busy signal for a job.
+- Asked Gufo for `jobs_queued` and `jobs_running` in `/ready`
+  ([gufo-org/gufo#2291](https://github.com/gufo-org/gufo/issues/2291)), and told llama-swap
+  that Gufo fits `busyCheck: {endpoint: /ready, fields: [jobs_queued, jobs_running]}`
+  ([comment on #1252](https://github.com/mostlygeek/llama-swap/issues/1252#issuecomment-7906921267)).
+- Next, once both land: `gen` writes `busyCheck` for video and media models, and the README's
+  known gap about async jobs goes.
