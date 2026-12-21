@@ -145,7 +145,8 @@ against v0.44.0 on 2026-12-20 (MG-012). Check again when the stack's image chang
 
 ## What we know about llama-swap
 
-Read in v284, released 2026-12-17.
+Read in v284, released 2026-12-17; the stack runs v285 (2026-12-20) since 0.1.2, whose changes touch
+none of the keys multi-gufo writes (authentication and UI sessions only).
 
 - The capacity router: `routing.router.use: capacity`, pools under
   `routing.router.settings.capacity.pools`, and `capacities` and `evict_cost` per model. It keeps

@@ -54,7 +54,7 @@ Install the release multi-gufo is tested with (CI checks every change against it
 checksum:
 
 ```sh
-v=284
+v=285
 cd "$(mktemp -d)"
 curl -fsSLO "https://github.com/mostlygeek/llama-swap/releases/download/v$v/llama-swap_${v}_linux_amd64.tar.gz"
 curl -fsSLO "https://github.com/mostlygeek/llama-swap/releases/download/v$v/llama-swap_${v}_checksums.txt"

@@ -14,7 +14,7 @@ defaults:
 env:
   # The llama-swap release the generated configuration is checked against.
   # Keep it in step with AGENTS.md ("What we know about llama-swap").
-  LLAMA_SWAP_VERSION: "284"
+  LLAMA_SWAP_VERSION: "285"
 
 jobs:
   go:
