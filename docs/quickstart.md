@@ -73,6 +73,8 @@ cp examples/strix-halo.yaml multi-gufo.yaml
 multi-gufo validate   # checks it and shows what each model uses
 ```
 
+Its default models, one of each kind:
+
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
 | `chat` | Qwen4 35B-A3B, text and images, 1,048,576-token context | 37.4 GB | 67 GiB |
@@ -83,8 +85,8 @@ multi-gufo validate   # checks it and shows what each model uses
 | `image` | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 36 GiB |
 | `minimax-h3` | MiniMax H3, video | 144.1 GB | 44 GiB |
 
-All of them take about 226 GB of disk. You don't need all of them: the stack can list models
-you never install. Only installed models are served (step 5), so leave the file as it is and
+They take about 226 GB of disk, and the example lists five more text models (step 4). You
+don't need all of them: the stack can list models you never install. Only installed models are served (step 5), so leave the file as it is and
 choose in the next step. Delete a model from the file only if you want it gone for good.
 
 Gufo offers about a hundred models: [every model](models.md) lists them by kind, with their
@@ -94,14 +96,34 @@ explains every field.
 
 ## 4. Download the models you want
 
-Name them:
+The example's models come in two groups (`groups` in the stack):
+
+- `default`: the seven models above, one of each kind, about 226 GB.
+- `extended`: `default` plus five more text models, smaller and larger than `chat`, for when a
+  task needs more than it (the table below).
+
+| Name | What it is | Download | Memory loaded |
+| --- | --- | --- | --- |
+| `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 1,048,576-token context | 18.6 GB | 69 GiB |
+| `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 53 GiB |
+| `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 1,048,576-token context | 60.3 GB | 83 GiB |
+| `flash-next` | Qwen3.8 Flash-Next, the largest Qwen, text and images, 262,144-token context | 112.6 GB | 108 GiB |
+| `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 1,048,576-token context | 306.4 GB | 111 GiB |
+
+`extended` takes about 744 GB of disk. Only 112 GiB can be loaded at once, so the larger ones
+run nearly alone: llama-swap unloads the other models to load them, and loads those again on
+their next request.
+
+Pull a group, or models by name:
 
 ```sh
-multi-gufo pull -n chat embed   # prints what it would run
-multi-gufo pull chat embed      # downloads those two, and nothing else
+multi-gufo pull -n              # prints what it would run for the default group
+multi-gufo pull                 # downloads the default group
+multi-gufo pull extended        # or the extended one
+multi-gufo pull chat embed      # or just those two
 ```
 
-`multi-gufo pull` with no names downloads every model in the stack. Models go to
+Models go to
 `~/.local/share/gufo/models` (`gufo.models_dir` in the stack), and every file is checked
 against its pinned hash. Running it again skips what's already there. Set `HF_TOKEN` to a
 Hugging Face token to raise their rate limits; none of the example's models need one. If a
@@ -118,7 +140,7 @@ multi-gufo gen
 It writes `llama-swap.yaml` with the models you've installed, and names the ones it left out:
 
 ```text
-multi-gufo: 2 of 7 models are installed; left out until pulled: image, minimax-h3, rerank, speech, transcribe
+multi-gufo: 2 of 12 models are installed; left out until pulled: deepseek-v4.1-flash, flash-next, image, inkling-2-mini, minimax-h3, mistral5-nano, qwen3.8-27b, rerank, speech, transcribe
 ```
 
 `llama_swap.preload` in the stack loads `chat` at startup; a preload that isn't installed is

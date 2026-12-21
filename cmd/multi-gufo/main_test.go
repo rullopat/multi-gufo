@@ -44,6 +44,42 @@ func TestRun_PullWithoutGufoStillInstallsModels(t *testing.T) {
 	}
 }
 
+func TestRun_PullTakesGroups(t *testing.T) {
+	path, _ := writeStack(t)
+	data, _ := os.ReadFile(path)
+	data = append(data, []byte("groups:\n  default: [speech]\n  all: [default, chat]\n")...)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		args       []string
+		want, not  []string
+		code       int
+		wantStderr string
+	}{
+		{[]string{}, []string{"gufo model install qwen3-tts"}, []string{"flash-next-q4"}, exitOK, "Pulling the default group: speech."},
+		{[]string{"all"}, []string{"gufo model install qwen3-tts", "flash-next-q4"}, nil, exitOK, ""},
+		{[]string{"chat"}, []string{"flash-next-q4"}, []string{"qwen3-tts"}, exitOK, ""},
+		{[]string{"most"}, nil, nil, exitUsage, "not in the stack: most (it has the models chat, speech, voices and the groups all, default)"},
+	} {
+		var stdout, stderr bytes.Buffer
+		code := run(append([]string{"pull", "-f", path, "-n"}, c.args...), &stdout, &stderr)
+		if code != c.code || !strings.Contains(stderr.String(), c.wantStderr) {
+			t.Errorf("pull %v: exit %d\n%s", c.args, code, stderr.String())
+		}
+		for _, want := range c.want {
+			if !strings.Contains(stdout.String(), want) {
+				t.Errorf("pull %v: stdout lacks %q:\n%s", c.args, want, stdout.String())
+			}
+		}
+		for _, not := range c.not {
+			if strings.Contains(stdout.String(), not) {
+				t.Errorf("pull %v: stdout has %q:\n%s", c.args, not, stdout.String())
+			}
+		}
+	}
+}
+
 func TestRun_PullDownloadsAPathModelsSource(t *testing.T) {
 	path, _ := writeStack(t)
 	data, _ := os.ReadFile(path)

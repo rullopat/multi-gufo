@@ -90,6 +90,10 @@ type Stack struct {
 	Machine   Machine          `yaml:"machine"`
 	LlamaSwap LlamaSwap        `yaml:"llama_swap"`
 	Models    map[string]Model `yaml:"models"`
+	// Groups name sets of models, for pull and measure: each member is a
+	// model or another group. pull without names takes the group named
+	// DefaultGroup when there is one.
+	Groups map[string][]string `yaml:"groups"`
 
 	// Path is the file the stack was read from; relative directories in it
 	// are resolved against the file's directory.
@@ -531,11 +535,103 @@ func (st *Stack) Validate() ([]string, error) {
 			fail("llama_swap.preload", "%s is not a model of this stack", name)
 		}
 	}
+	for _, name := range sortedKeys(st.Groups) {
+		field := "groups." + name
+		if !namePattern.MatchString(name) {
+			fail(field, "a name uses letters, digits, '.', '_' and '-', and starts with a letter or digit")
+		}
+		if _, ok := st.Models[name]; ok {
+			fail(field, "%s is also a model's name, so pull %s would be ambiguous", name, name)
+		}
+		if len(st.Groups[name]) == 0 {
+			fail(field, "a group needs at least one model or group")
+		}
+		seen := map[string]bool{}
+		for _, member := range st.Groups[name] {
+			_, isModel := st.Models[member]
+			_, isGroup := st.Groups[member]
+			switch {
+			case seen[member]:
+				fail(field, "%s is listed twice", member)
+			case !isModel && !isGroup:
+				fail(field, "%s is neither a model nor a group of this stack", member)
+			}
+			seen[member] = true
+		}
+		if cycle := st.groupCycle(name, nil); cycle != nil {
+			fail(field, "groups include each other: %s", strings.Join(cycle, " -> "))
+		}
+	}
 
 	if len(problems) > 0 {
 		return warnings, errors.New("  " + strings.Join(problems, "\n  "))
 	}
 	return warnings, nil
+}
+
+// DefaultGroup is the group pull takes when it is given no names.
+const DefaultGroup = "default"
+
+// groupCycle returns a path of groups from name back to a group already on
+// path, or nil when name's groups all end in models.
+func (st *Stack) groupCycle(name string, path []string) []string {
+	for i, seen := range path {
+		if seen == name {
+			return append(path[i:len(path):len(path)], name)
+		}
+	}
+	path = append(path, name)
+	for _, member := range st.Groups[name] {
+		if _, ok := st.Groups[member]; ok {
+			if cycle := st.groupCycle(member, path); cycle != nil {
+				return cycle
+			}
+		}
+	}
+	return nil
+}
+
+// Expand turns model and group names into model names, each once, in the
+// order given, a group's in the order it lists them. Without names it
+// expands the default group, or every model when the stack has none. A
+// name that is neither a model nor a group is an error. Validate first: a
+// cycle of groups is cut short here, not reported.
+func (st *Stack) Expand(names []string) ([]string, error) {
+	if len(names) == 0 {
+		if _, ok := st.Groups[DefaultGroup]; !ok {
+			return st.ModelNames(), nil
+		}
+		names = []string{DefaultGroup}
+	}
+	var models, unknown []string
+	seen := map[string]bool{}
+	var add func(name string)
+	add = func(name string) {
+		if seen[name] {
+			return
+		}
+		seen[name] = true
+		if _, ok := st.Models[name]; ok {
+			models = append(models, name)
+		} else if members, ok := st.Groups[name]; ok {
+			for _, member := range members {
+				add(member)
+			}
+		} else {
+			unknown = append(unknown, name)
+		}
+	}
+	for _, name := range names {
+		add(name)
+	}
+	if len(unknown) > 0 {
+		has := "it has the models " + strings.Join(st.ModelNames(), ", ")
+		if len(st.Groups) > 0 {
+			has += " and the groups " + strings.Join(sortedKeys(st.Groups), ", ")
+		}
+		return nil, fmt.Errorf("not in the stack: %s (%s)", strings.Join(unknown, ", "), has)
+	}
+	return models, nil
 }
 
 // ModelNames returns the model names in order.

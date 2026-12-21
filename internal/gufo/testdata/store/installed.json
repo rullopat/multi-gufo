@@ -1,6 +1,30 @@
 {
   "schema": 1,
   "models": [
+    {"id": "deepseek41", "extension": "deepseek41flash", "extension_version": "0.7.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF", "revision": "d84dcdef7b153330554f89c54070152486b12b8f", "entry": "UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf", "files": []},
+       {"role": "dspark", "option": "--dspark-model", "repo": "Lucebox/DeepSeek-V4.1-Flash-1214-ROCMFP-GGUF", "revision": "8b218357ba980f6f20a235683ab4084b402a58a3", "entry": "DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/DeepSeek-V4.1-Flash-1214-GGUF", "revision": "d84dcdef7b153330554f89c54070152486b12b8f", "entry": "mmproj-BF16.gguf", "files": []}
+     ]},
+    {"id": "inkling-2-mini", "extension": "inkling2", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "unsloth/Inkling-2-Mini-GGUF", "revision": "8078d149286eec7193795413b9e0643da6d11fa1", "entry": "Inkling-2-Mini-UD-Q4_K_XL.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/Inkling-2-Mini-GGUF", "revision": "8078d149286eec7193795413b9e0643da6d11fa1", "entry": "mmproj-BF16.gguf", "files": []},
+       {"role": "dflash2", "option": "--dflash-model", "repo": "gufo-org/Inkling-2-Mini-DFlash2-GGUF", "revision": "96e03104870e60b3ac1220ed24150bba9c4eb5a6", "entry": "Inkling-2-Mini-DFlash2-Q4_K_M.gguf", "files": []}
+     ]},
+    {"id": "nemochonk-nano-95b-a7b-q4", "extension": "nemochonk_nano", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF", "revision": "25d0e9572ce7fec24a70273d1b1e745f5f052290", "entry": "UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf", "files": []},
+       {"role": "mtp", "option": "--mtp-model", "repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF", "revision": "25d0e9572ce7fec24a70273d1b1e745f5f052290", "entry": "mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF", "revision": "25d0e9572ce7fec24a70273d1b1e745f5f052290", "entry": "mmproj-BF16.gguf", "files": []}
+     ]},
+    {"id": "qwen27-q4", "extension": "qwen", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "unsloth/Qwen3.8-27B-GGUF", "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b", "entry": "Qwen3.8-27B-UD-Q4_K_XL.gguf", "files": []},
+       {"role": "dflash", "option": "--dflash-model", "repo": "z-lab/Qwen3.8-27B-DFlash2-GGUF", "revision": "2d9571f8ce46e151f61c6499c99dee6079e1d610", "entry": "Qwen3.8-27B-DFlash2-Q4_K_M.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/Qwen3.8-27B-GGUF", "revision": "ce331efc48d5722b4b8041f72793e530eae18d9b", "entry": "mmproj-BF16.gguf", "files": []}
+     ]},
     {"id": "qwen4-35b-a3b-q4", "extension": "qwen4_35b_a3b", "extension_version": "0.1.0",
      "components": [
        {"role": "weights", "option": "--model", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "400b9113d44de8dfb8541a690aebbeaf8f597d3b", "entry": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", "files": []},

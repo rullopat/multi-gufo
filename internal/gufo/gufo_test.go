@@ -103,7 +103,7 @@ func TestRuntime_ComponentArgs(t *testing.T) {
 		!strings.Contains(err.Error(), "no mtp component installed (it has weights, dflash, mmproj)") {
 		t.Errorf("missing role: err = %v", err)
 	}
-	if _, err := rt.ComponentArgs(store, "qwen27-q4", nil); err == nil ||
+	if _, err := rt.ComponentArgs(store, "qwen4-35b-a3b-q8", nil); err == nil ||
 		!strings.Contains(err.Error(), "not installed") {
 		t.Errorf("missing model: err = %v", err)
 	}

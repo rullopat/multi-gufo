@@ -336,3 +336,78 @@ models:
 		t.Error("Only changed the stack it was called on")
 	}
 }
+
+const grouped = `
+machine:
+  memory_gib: 100
+models:
+  chat:
+    model: qwen4-35b-a3b-q4
+    memory_gib: 66
+  big:
+    model: flash-next-q4
+    memory_gib: 95
+  speech:
+    model: qwen3-tts
+    serve: tts
+    memory_gib: 7
+groups:
+  default: [chat, speech]
+  extended: [default, big]
+`
+
+func TestStack_Expand(t *testing.T) {
+	st := parse(t, grouped)
+	if _, err := st.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		names []string
+		want  string
+	}{
+		{nil, "chat,speech"},
+		{[]string{"extended"}, "chat,speech,big"},
+		{[]string{"big", "default", "chat"}, "big,chat,speech"},
+		{[]string{"speech"}, "speech"},
+	} {
+		got, err := st.Expand(c.names)
+		if err != nil || strings.Join(got, ",") != c.want {
+			t.Errorf("Expand(%v) = %v, %v; want %s", c.names, got, err, c.want)
+		}
+	}
+	if _, err := st.Expand([]string{"chat", "huge"}); err == nil ||
+		!strings.Contains(err.Error(), "not in the stack: huge (it has the models big, chat, speech and the groups default, extended)") {
+		t.Errorf("an unknown name: %v", err)
+	}
+	// Without a default group, every model.
+	delete(st.Groups, DefaultGroup)
+	st.Groups["extended"] = []string{"big"}
+	if got, _ := st.Expand(nil); strings.Join(got, ",") != "big,chat,speech" {
+		t.Errorf("without a default group: %v", got)
+	}
+}
+
+func TestStack_ValidateGroups(t *testing.T) {
+	st := parse(t, grouped+`  chat: [speech]
+  empty: []
+  loop: [again, chat]
+  again: [loop]
+  odd: [speech, speech, missing]
+`)
+	_, err := st.Validate()
+	if err == nil {
+		t.Fatal("no problems")
+	}
+	for _, want := range []string{
+		"groups.chat: chat is also a model's name",
+		"groups.empty: a group needs at least one model or group",
+		"groups.loop: groups include each other: loop -> again -> loop",
+		"groups.again: groups include each other: again -> loop -> again",
+		"groups.odd: speech is listed twice",
+		"groups.odd: missing is neither a model nor a group of this stack",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("problems lack %q:\n%v", want, err)
+		}
+	}
+}

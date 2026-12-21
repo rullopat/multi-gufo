@@ -1,8 +1,10 @@
 # A multi-gufo stack for one Strix Halo machine with 128 GiB: chat, embeddings,
-# reranking, speech in and out, images and video, behind one llama-swap URL.
+# reranking, speech in and out, images and video, behind one llama-swap URL,
+# and more text models to pull when chat isn't enough.
 #
 #   multi-gufo validate -f examples/strix-halo.yaml
-#   multi-gufo pull     -f examples/strix-halo.yaml
+#   multi-gufo pull     -f examples/strix-halo.yaml            # the default group
+#   multi-gufo pull     -f examples/strix-halo.yaml extended   # and the text models
 #   multi-gufo gen      -f examples/strix-halo.yaml -o llama-swap.yaml
 #
 # The memory_gib figures were measured on a Strix Halo with 128 GiB and Gufo
@@ -57,6 +59,74 @@ models:
     # Qwen4's own levels; Gufo maps the other reasoning_effort values onto them.
     capabilities: {reasoning_efforts: [none, low, high, xhigh]}
 
+  # The newest release of each of Gufo's other text models, at Q4 where it
+  # also offers Q8: smaller and larger than chat, for when a task needs more.
+  # Each runs one conversation at a time at its full context. The larger ones
+  # fill most of memory, so llama-swap unloads the others to load them.
+
+  # 18.6 GB to pull.
+  inkling-2-mini:
+    model: inkling-2-mini
+    description: Inkling 2 Mini, 26B MoE, with the DFlash2 drafter
+    components: [dflash2, mmproj] # the drafter, and the projector for images
+    aliases: [inkling]
+    # Measured: 33.3 GiB at load, and up to 28.4 GiB more as a conversation
+    # fills its 1,048,576-token context, plus the RAM cache below.
+    memory_gib: 69
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, dflash2, --context, 1048576, --sessions, 1]
+
+  # 19.7 GB to pull. Dense, so slower per token than the MoE models.
+  qwen3.8-27b:
+    model: qwen27-q4
+    description: Qwen3.8 27B, Q4, dense, with the DFlash drafter
+    components: [dflash, mmproj] # the drafter, and the projector for images
+    memory_gib: 53 # 32.2 GiB at load, up to 14.5 more as its 262,144 tokens fill
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, dflash2, --context, 262144, --sessions, 1]
+
+  # 60.3 GB to pull. Gufo calls it NemoChonk Nano 95B-A7B: a preview of
+  # Mistral 5 Nano. Its thinking can't be turned off.
+  mistral5-nano:
+    model: nemochonk-nano-95b-a7b-q4
+    description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting
+    components: [mtp, mmproj] # the MTP layer, and the projector for images
+    memory_gib: 83 # 68.4 GiB at load, up to 7.4 more as its 1,048,576 tokens fill
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, mtp, --context, 1048576, --sessions, 1]
+    capabilities: {reasoning_efforts: [low, high, max]}
+
+  # 112.6 GB to pull; loads in about a minute and leaves room for little else.
+  flash-next:
+    model: flash-next-q4
+    description: Qwen3.8 Flash-Next, Q4, the largest Qwen, with the DFlash drafter
+    components: [dflash, mmproj] # the drafter, and the projector for images
+    # Measured: 90.3 GiB at load, and up to 5.1 GiB more as a conversation
+    # fills its 262,144-token context, plus the RAM cache below.
+    memory_gib: 108
+    evict_cost: 10 # slow to load: keep it over the others
+    ttl: 1800
+    cache:
+      ram_gib: 8
+      disk_gib: 64 # survives unloads: a conversation comes back in seconds
+    args: [--speculative, dflash2, --context, 262144, --sessions, 1]
+
+  # 306.4 GB to pull. DeepSeek V4.1 Flash 1214 streams its experts from the
+  # SSD into a cache in memory, 84 GiB here, so it runs alone.
+  deepseek-v4.1-flash:
+    model: deepseek41
+    description: DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed from the SSD
+    components: [dspark, mmproj] # the drafter, and the projector for images
+    aliases: [deepseek]
+    memory_gib: 111 # 102.4 GiB loaded with its expert cache and 1,048,576 tokens
+    evict_cost: 20 # its expert cache takes minutes to warm
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--stream-experts, --expert-cache-bytes, 90194313216, --context, 1048576, --sessions, 1, --speculative, dspark]
+
   embed:
     model: embeddinggemma-2
     serve: embedding
@@ -109,3 +179,11 @@ models:
     evict_cost: 20
     ttl: 900
     args: [--root, "{data}/jobs", --ttl, 3600]
+
+# Sets of models for multi-gufo pull and measure: a member is a model or
+# another group. pull with no names takes default.
+groups:
+  # One model of each kind: about 226 GB.
+  default: [chat, embed, rerank, transcribe, speech, image, minimax-h3]
+  # default and the other text models: about 744 GB.
+  extended: [default, inkling-2-mini, qwen3.8-27b, mistral5-nano, flash-next, deepseek-v4.1-flash]

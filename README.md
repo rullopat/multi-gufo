@@ -66,7 +66,8 @@ On the Strix Halo machine, with rootless Podman and the GPU set up as in
 ```sh
 cp examples/strix-halo.yaml multi-gufo.yaml   # then edit it
 multi-gufo validate                # checks the stack, shows what each model uses
-multi-gufo pull chat embed         # downloads those; with no names, every model
+multi-gufo pull                    # downloads the default group: one model of each kind
+multi-gufo pull extended           # or a larger group; models by name work too
 multi-gufo measure -write         # measures each model, writes its budgets
 multi-gufo gen                     # writes llama-swap.yaml
 multi-gufo service -install        # a systemd user unit that runs llama-swap
@@ -166,6 +167,7 @@ errors, so a misspelt one doesn't go unnoticed.
 | `llama_swap.health_check_timeout` | `600` | Seconds a load may go without progress. |
 | `llama_swap.start_port` | `10001` | First port given to a model. |
 | `llama_swap.preload` | | Models loaded when llama-swap starts. |
+| `groups` | | Named sets of models for `pull` and `measure`: each member is a model or another group. `pull` with no names takes the group `default`, or every model without one. |
 
 Each entry under `models` is a name clients send:
 

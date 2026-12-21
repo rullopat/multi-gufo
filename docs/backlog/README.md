@@ -30,6 +30,8 @@ models come from; Qwen3Guard-Gen-4B is the stack's first decision model, 19 in a
 `source`, which `pull` downloads and checks.
 [MG-014](done/MG-014-choose-the-models.md): `gen` serves the models installed, so a stack can
 list more than you pull; [the quick start](../quickstart.md) walks through every step.
+[MG-015](done/MG-015-groups-of-models.md): `groups` in the stack; the example's `default` is one
+model of each kind, and `extended` adds Gufo's five other built-in text models.
 
 ## Next actions, in order
 

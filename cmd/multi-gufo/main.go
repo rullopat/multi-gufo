@@ -39,9 +39,9 @@ Usage:
 
 Commands:
   validate         check the stack file and show what each model uses
-  pull [model...]  install the stack's models with gufo model install
+  pull [name...]   install models or groups with gufo model install
   gen              write the llama-swap configuration
-  measure [model...]
+  measure [name...]
                    load each model alone and measure its memory and GPU queues
   service          print or install the systemd user unit that runs llama-swap
   clients          write a guide for clients: the URL, model names and routes
@@ -181,7 +181,7 @@ func runValidate(args []string, stdout, stderr io.Writer) error {
 }
 
 func runPull(args []string, stdout, stderr io.Writer) error {
-	flags, stackPath := newFlags("pull", "pull [-f stack.yaml] [-n] [-update] [model...]", stderr)
+	flags, stackPath := newFlags("pull", "pull [-f stack.yaml] [-n] [-update] [model or group...]", stderr)
 	dryRun := flags.Bool("n", false, "print the commands without running them")
 	update := flags.Bool("update", false, "run gufo model update: move installed models to the files the image's Gufo pins")
 	if err := parse(flags, args); err != nil {
@@ -191,9 +191,15 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	// Fail on a model not in the stack before asking Gufo anything.
-	if _, err := pull.Plan(st, flags.Args(), nil, false, *update); err != nil {
+	// Fail on a name not in the stack before asking Gufo anything.
+	names, err := st.Expand(flags.Args())
+	if err != nil {
 		return usageError{err}
+	}
+	if flags.NArg() == 0 && len(st.Groups) > 0 {
+		if _, ok := st.Groups[stack.DefaultGroup]; ok {
+			fmt.Fprintf(stderr, "Pulling the %s group: %s.\n", stack.DefaultGroup, strings.Join(names, ", "))
+		}
 	}
 	if !*dryRun {
 		if err := os.MkdirAll(st.Gufo.ModelsDir, 0o755); err != nil {
@@ -206,7 +212,7 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		fmt.Fprintf(stderr, "multi-gufo: can't tell which Gufo extensions the models need, so none are installed or updated: %v\n", err)
 	}
-	steps, err := pull.Plan(st, flags.Args(), listed, isTerminal(os.Stdin), *update)
+	steps, err := pull.Plan(st, names, listed, isTerminal(os.Stdin), *update)
 	if err != nil {
 		return usageError{err}
 	}
@@ -356,7 +362,7 @@ func runGen(args []string, stdout, stderr io.Writer) error {
 }
 
 func runMeasure(args []string, stdout, stderr io.Writer) error {
-	flags, stackPath := newFlags("measure", "measure [-f stack.yaml] [-load-only] [-write] [model...]", stderr)
+	flags, stackPath := newFlags("measure", "measure [-f stack.yaml] [-load-only] [-write] [model or group...]", stderr)
 	loadOnly := flags.Bool("load-only", false, "send no request: faster, but misses what requests add (video's weights load only for a render)")
 	write := flags.Bool("write", false, "write the proposed memory_gib and gpu_queues into the stack file")
 	if err := parse(flags, args); err != nil {
@@ -366,9 +372,10 @@ func runMeasure(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range flags.Args() {
-		if _, ok := st.Models[name]; !ok {
-			return usageError{fmt.Errorf("not in the stack: %s (it has %s)", name, strings.Join(st.ModelNames(), ", "))}
+	var names []string
+	if flags.NArg() > 0 {
+		if names, err = st.Expand(flags.Args()); err != nil {
+			return usageError{err}
 		}
 	}
 	store, err := gufo.ReadStore(st.Gufo.ModelsDir)
@@ -384,7 +391,7 @@ func runMeasure(args []string, stdout, stderr io.Writer) error {
 	// Ctrl-C stops the model being measured before multi-gufo exits.
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	results, runErr := measure.Run(ctx, st, store, flags.Args(), measure.Options{
+	results, runErr := measure.Run(ctx, st, store, names, measure.Options{
 		Host: measure.Host{Root: "/"}, LoadOnly: *loadOnly, Progress: stderr,
 	})
 	updates := printMeasurements(stdout, st, results)
