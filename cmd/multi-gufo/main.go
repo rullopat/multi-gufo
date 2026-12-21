@@ -22,6 +22,7 @@ import (
 
 	"github.com/rullopat/multi-gufo/internal/clients"
 	"github.com/rullopat/multi-gufo/internal/gufo"
+	"github.com/rullopat/multi-gufo/internal/hub"
 	"github.com/rullopat/multi-gufo/internal/measure"
 	"github.com/rullopat/multi-gufo/internal/pull"
 	"github.com/rullopat/multi-gufo/internal/service"
@@ -209,7 +210,51 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return usageError{err}
 	}
-	return pull.Run(steps, execAttached, stdout, *dryRun)
+	return pull.Run(steps, execAttached, func(source, dir string) error {
+		return fetchModel(source, dir, stdout)
+	}, stdout, *dryRun)
+}
+
+// fetchModel downloads a model given as a path from its Hugging Face source.
+// A variable, so tests can answer without the network.
+var fetchModel = func(source, dir string, out io.Writer) error {
+	src, err := hub.ParseSource(source)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	c := hub.Client{Endpoint: os.Getenv("HF_ENDPOINT"), Token: hfToken(), Out: out}
+	n, err := c.Download(context.Background(), src, dir)
+	if err == nil {
+		fmt.Fprintf(out, "  %s is at %s (%.1f GiB downloaded)\n", dir, src, float64(n)/(1<<30))
+	}
+	return err
+}
+
+// hfToken is HF_TOKEN, else the token Hugging Face's own login saved.
+func hfToken() string {
+	if token := os.Getenv("HF_TOKEN"); token != "" {
+		return token
+	}
+	path := os.Getenv("HF_TOKEN_PATH")
+	if path == "" {
+		home := os.Getenv("HF_HOME")
+		if home == "" {
+			cache, err := os.UserCacheDir()
+			if err != nil {
+				return ""
+			}
+			home = filepath.Join(cache, "huggingface")
+		}
+		path = filepath.Join(home, "token")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(data))
 }
 
 // listModels asks Gufo for its models, those of registry extensions

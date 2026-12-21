@@ -14,6 +14,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/rullopat/multi-gufo/internal/hub"
 )
 
 // Runtimes multi-gufo can start Gufo with.
@@ -153,7 +155,10 @@ type Model struct {
 	// role, such as dflash or mmproj. Empty installs the model's defaults
 	// and passes none.
 	Components []string `yaml:"components"`
-	Aliases    []string `yaml:"aliases"`
+	// Source is where `pull` downloads a model given as a path: a Hugging
+	// Face repository at one commit, owner/name@<40-hex commit>.
+	Source  string   `yaml:"source"`
+	Aliases []string `yaml:"aliases"`
 	// MemoryGiB is what the loaded model uses: weights, the context its
 	// sessions reserve, and its RAM cache.
 	MemoryGiB float64 `yaml:"memory_gib"`
@@ -413,10 +418,22 @@ func (st *Stack) Validate() ([]string, error) {
 			if g.Runtime != RuntimeNative && strings.Contains(m.Model, ":") {
 				fail(field+".model", "%s has a ':', which a container mount can't take", m.Model)
 			}
-			if _, err := os.Stat(m.Model); err != nil {
-				warn(field+".model", "%s doesn't exist on this machine", m.Model)
+			if m.Source != "" {
+				if _, err := hub.ParseSource(m.Source); err != nil {
+					fail(field+".source", "%v", err)
+				}
 			}
-		} else if strings.ContainsAny(m.Model, " \t\n") {
+			if _, err := os.Stat(m.Model); err != nil {
+				if m.Source != "" {
+					warn(field+".model", "%s doesn't exist on this machine: multi-gufo pull downloads it", m.Model)
+				} else {
+					warn(field+".model", "%s doesn't exist on this machine", m.Model)
+				}
+			}
+		} else if m.Source != "" {
+			fail(field+".source", "only a model given as a path has a source; gufo model install fetches %s", m.Model)
+		}
+		if m.Model != "" && !IsPath(m.Model) && strings.ContainsAny(m.Model, " \t\n") {
 			fail(field+".model", "%q has spaces", m.Model)
 		}
 		if !contains(Modalities, m.Serve) {

@@ -164,7 +164,8 @@ Each entry under `models` is a name clients send:
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `model` | required | The Gufo model ID, as `gufo model list` shows it; or a path (starting with `/`, `~`, `./` or `../`) to weights downloaded outside Gufo's store, such as a Qwen3-TTS variant Gufo serves but doesn't install. A path is mounted read-only in the container, `pull` skips it, and it takes no `components`. |
+| `model` | required | The Gufo model ID, as `gufo model list` shows it; or a path (starting with `/`, `~`, `./` or `../`) to weights downloaded outside Gufo's store, such as a Qwen3-TTS variant Gufo serves but doesn't install. A path is mounted read-only in the container, and it takes no `components`. |
+| `source` | | For a path: the Hugging Face repository at one commit, `owner/name@<40-hex commit>`, that `pull` downloads into it, checking every file against the hash the Hub lists and skipping those already right. Without it `pull` leaves the path alone. `HF_TOKEN` (or the token `hf auth login` saved) is sent for gated repositories. |
 | `serve` | `llm` | The `gufo serve` modality: `llm`, `embedding`, `asr`, `tts`, `image`, `video`, `rerank`, … |
 | `components` | the model's defaults | Roles to install and pass, such as `dflash` or `mmproj`. Listing any installs only those (and the weights). |
 | `aliases` | | More names for the model. |

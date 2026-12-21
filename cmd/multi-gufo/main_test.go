@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,6 +40,36 @@ func TestRun_PullWithoutGufoStillInstallsModels(t *testing.T) {
 	if !strings.Contains(stderr.String(), "can't tell which Gufo extensions") || strings.Contains(stdout.String(), "extension install") ||
 		!strings.Contains(stdout.String(), "gufo model install qwen3-tts") {
 		t.Errorf("stdout:\n%s\nstderr:\n%s", stdout.String(), stderr.String())
+	}
+}
+
+func TestRun_PullDownloadsAPathModelsSource(t *testing.T) {
+	path, _ := writeStack(t)
+	data, _ := os.ReadFile(path)
+	data = append(data, []byte("\n  design:\n    model: ./weights/design\n    serve: tts\n    memory_gib: 7\n    source: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign@5ecdb67327fd37bb2e042aab12ff7391903235d3\n")...)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	real := fetchModel
+	defer func() { fetchModel = real }()
+	fetchModel = func(source, dir string, out io.Writer) error {
+		got = source + " " + dir
+		return nil
+	}
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"validate", "-f", path}, &stdout, &stderr); code != exitOK ||
+		!strings.Contains(stdout.String()+stderr.String(), "doesn't exist on this machine: multi-gufo pull downloads it") {
+		t.Errorf("validate: exit %d\n%s%s", code, stdout.String(), stderr.String())
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"pull", "-f", path, "design"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s%s", code, stdout.String(), stderr.String())
+	}
+	want := "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign@5ecdb67327fd37bb2e042aab12ff7391903235d3 " + filepath.Join(filepath.Dir(path), "weights", "design")
+	if got != want {
+		t.Errorf("fetched %q, want %q", got, want)
 	}
 }
 

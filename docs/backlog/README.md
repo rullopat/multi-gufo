@@ -27,6 +27,8 @@ route, inputs and outputs, context and reasoning levels, loaded or not, for that
 llama-swap's release and its schema.
 [MG-009](done/MG-009-extensions-in-the-stack.md): `pull` installs the Gufo extensions the
 models come from; Qwen3Guard-Gen-4B is the stack's first decision model, 19 in all.
+[MG-010](done/MG-010-models-by-path.md): a model given as a path takes a pinned Hugging Face
+`source`, which `pull` downloads and checks.
 
 ## Next actions, in order
 
@@ -43,7 +45,6 @@ Drafts, for after those:
 
 - [MG-007](draft/MG-007-llama-swap-videos.md) `/v1/videos` in llama-swap
   ([#990](https://github.com/mostlygeek/llama-swap/issues/990)).
-- [MG-010](draft/MG-010-models-by-path.md) Models and files outside Gufo's store.
 
 ## Story format
 

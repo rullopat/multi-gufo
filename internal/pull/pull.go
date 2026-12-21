@@ -21,7 +21,10 @@ type Step struct {
 	// updates extensions.
 	Extensions []string
 	Roles      []string
-	// Argv is nil for a model given as a path: there is nothing to install.
+	// Source is set for a model given as a path that pull downloads: a
+	// Hugging Face repository at one commit, fetched into Model.
+	Source string
+	// Argv is nil for a model given as a path: Gufo has nothing to install.
 	Argv []string
 	// Env is added to the command's environment, as KEY=VALUE.
 	Env []string
@@ -54,6 +57,9 @@ func Plan(st *stack.Stack, names []string, listed map[string]gufo.Listed, intera
 			i = len(steps)
 			index[m.Model] = i
 			steps = append(steps, Step{Model: m.Model})
+		}
+		if m.Source != "" {
+			steps[i].Source = m.Source
 		}
 		steps[i].Names = append(steps[i].Names, name)
 		for _, role := range m.Components {
@@ -134,14 +140,29 @@ func (s Step) label() string {
 // terminal.
 type Exec func(argv []string, env []string) error
 
+// Fetch downloads a model given as a path from its source into its directory.
+type Fetch func(source, dir string) error
+
 // Run runs every step, carrying on past failures so one missing download
 // doesn't hold back the others, and returns an error naming the ones that
 // failed. With dryRun it only prints the commands.
-func Run(steps []Step, exec Exec, out io.Writer, dryRun bool) error {
+func Run(steps []Step, exec Exec, fetch Fetch, out io.Writer, dryRun bool) error {
 	var failed []string
 	installs := 0
 	for i, step := range steps {
 		fmt.Fprintf(out, "[%d/%d] %s (for %s)\n", i+1, len(steps), step.label(), strings.Join(step.Names, ", "))
+		if step.Argv == nil && step.Source != "" {
+			fmt.Fprintf(out, "  download %s into %s, checking every file\n", step.Source, step.Model)
+			installs++
+			if dryRun {
+				continue
+			}
+			if err := fetch(step.Source, step.Model); err != nil {
+				fmt.Fprintf(out, "  failed: %v\n", err)
+				failed = append(failed, step.label())
+			}
+			continue
+		}
 		if step.Argv == nil {
 			fmt.Fprintf(out, "  a path: served as it is, nothing to install\n")
 			continue

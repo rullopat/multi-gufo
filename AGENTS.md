@@ -42,6 +42,8 @@ checksums. Move that version with the stack's llama-swap.
   serve a model, natively or in the gufo-runtime container.
 - `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
 - `internal/pull`: plans and runs `gufo extension install` and `gufo model install`.
+- `internal/hub`: downloads a Hugging Face repository at one commit, checking each file's hash,
+  for models given as a path with a `source`.
 - `internal/clients`: the guide for clients, with each modality's route (`Routes`).
 - `internal/service`: the systemd user unit (`multi-gufo.service`) that runs llama-swap.
 - `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's

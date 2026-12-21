@@ -195,6 +195,12 @@ models:
     aliases: [voice]
     args: [--port, "9000", --context=4096]
     gpu_queues: 9
+    source: Qwen/Chat@0c0e3051f131929182e2c023b9537f8b1c68adfe
+  voices:
+    model: /srv/weights/voices
+    serve: tts
+    memory_gib: 7
+    source: Qwen/Voices@main
   voice:
     model: qwen3-tts
     serve: speak
@@ -230,6 +236,8 @@ models:
 		"models.voice.capabilities.reasoning_efforts: only text models",
 		`models.voice.capabilities.voices: "" is not a name`,
 		"models.voice.capabilities.voices: only speech models",
+		"models.chat.source: only a model given as a path has a source",
+		`models.voices.source: "Qwen/Voices@main" isn't owner/name@<commit>`,
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("problems lack %q:\n%v", want, err)

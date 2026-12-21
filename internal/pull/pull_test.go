@@ -108,7 +108,7 @@ func TestRun_CarriesOnPastFailures(t *testing.T) {
 		return nil
 	}
 	var out bytes.Buffer
-	err := Run(steps, exec, &out, false)
+	err := Run(steps, exec, nil, &out, false)
 	if err == nil || !strings.Contains(err.Error(), "1 of 2 steps failed: flash-next-q4") {
 		t.Errorf("err = %v", err)
 	}
@@ -130,7 +130,7 @@ func TestRun_DryRunRunsNothing(t *testing.T) {
 		return nil
 	}
 	var out bytes.Buffer
-	if err := Run(steps, exec, &out, true); err != nil {
+	if err := Run(steps, exec, nil, &out, true); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Count(out.String(), "$ ") != 2 {
@@ -181,5 +181,38 @@ func TestPlan_UpdateRebuildsInstalledExtensions(t *testing.T) {
 	steps, _ = Plan(testStack(t), nil, listed, false, false)
 	if len(steps) != 3 {
 		t.Errorf("%d steps, want only the models: %+v", len(steps), steps)
+	}
+}
+
+func TestRun_DownloadsPathModelsWithASource(t *testing.T) {
+	st := testStack(t)
+	voices := st.Models["voices"]
+	voices.Source = "Qwen/Voices@0c0e3051f131929182e2c023b9537f8b1c68adfe"
+	st.Models["voices"] = voices
+	steps, err := Plan(st, []string{"voices", "speech"}, nil, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fetched []string
+	fetch := func(source, dir string) error {
+		fetched = append(fetched, source+" "+dir)
+		return errors.New("offline")
+	}
+	exec := func(argv, env []string) error { return nil }
+	var out bytes.Buffer
+	err = Run(steps, exec, fetch, &out, false)
+	if strings.Join(fetched, ",") != "Qwen/Voices@0c0e3051f131929182e2c023b9537f8b1c68adfe /srv/weights/CustomVoice" {
+		t.Errorf("fetched %v", fetched)
+	}
+	if err == nil || !strings.Contains(err.Error(), "1 of 2 steps failed: /srv/weights/CustomVoice") {
+		t.Errorf("err = %v\n%s", err, out.String())
+	}
+	out.Reset()
+	fetched = nil
+	if err := Run(steps, exec, fetch, &out, true); err != nil || fetched != nil {
+		t.Errorf("dry run: %v, fetched %v", err, fetched)
+	}
+	if !strings.Contains(out.String(), "download Qwen/Voices@0c0e3051f131929182e2c023b9537f8b1c68adfe into /srv/weights/CustomVoice") {
+		t.Errorf("dry run says:\n%s", out.String())
 	}
 }
