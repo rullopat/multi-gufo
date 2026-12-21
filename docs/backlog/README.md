@@ -27,7 +27,8 @@ route, inputs and outputs, context and reasoning levels, loaded or not, for that
 ## Next actions, in order
 
 1. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
-   endpoints by model ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)).
+   endpoints by model. [#1469](https://github.com/mostlygeek/llama-swap/pull/1469), by the
+   issue's author, works here (tested 2026-12-21); it waits for the maintainers.
 2. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
    generated example. Small; can be done any time.
 
