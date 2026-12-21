@@ -48,7 +48,7 @@ func TestGenerate_Example(t *testing.T) {
 	}
 
 	chat := cfg.Models["chat"]
-	if chat.Capacities[PoolMemory] != 66*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
+	if chat.Capacities[PoolMemory] != 63*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
 		t.Errorf("chat capacities = %v", chat.Capacities)
 	}
 	if chat.EvictCost != 5 || chat.CheckEndpoint != "/ready" || chat.TTL != nil {

@@ -6,7 +6,7 @@
 #   multi-gufo gen      -f examples/strix-halo.yaml -o llama-swap.yaml
 #
 # The memory_gib figures were measured on a Strix Halo with 128 GiB and Gufo
-# 0.43.0 (multi-gufo measure, 2026-12-19). They are what llama-swap's
+# 0.44.0 (multi-gufo measure, 2026-12-21). They are what llama-swap's
 # capacity router plans with: run multi-gufo measure -write on your machine,
 # and again after changing a model's context, sessions or cache.
 version: 1
@@ -44,10 +44,10 @@ models:
     description: Qwen4 35B-A3B, Q4, MoE, with the DFlash2 drafter
     components: [dflash2, mmproj] # the drafter, and the projector for images
     aliases: [qwen4]
-    # Its full 1,048,576-token context, one conversation at a time: each session
-    # reserves its whole context, about 23 GiB per million tokens.
-    # Measured: 57.6 GiB loaded, plus the RAM cache below.
-    memory_gib: 66
+    # Its full 1,048,576-token context, one conversation at a time. Measured:
+    # 38.5 GiB at load, and 15.1 GiB more as a conversation fills the context,
+    # plus the RAM cache below.
+    memory_gib: 63
     evict_cost: 5
     cache:
       ram_gib: 4
@@ -66,7 +66,7 @@ models:
   rerank:
     model: qwen3-reranker-0.6b
     serve: rerank
-    memory_gib: 3
+    memory_gib: 2
     ttl: 900
 
   transcribe:
