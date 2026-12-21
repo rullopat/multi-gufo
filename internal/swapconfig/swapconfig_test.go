@@ -2,6 +2,7 @@ package swapconfig
 
 import (
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -149,10 +150,82 @@ func TestMarshal_ReadsBackAsLlamaSwapConfig(t *testing.T) {
 		}
 	}
 	chat := raw["models"].(map[string]any)["chat"].(map[string]any)
-	for _, key := range []string{"cmd", "cmdStop", "checkEndpoint", "aliases", "capacities", "evict_cost"} {
+	for _, key := range []string{"cmd", "cmdStop", "checkEndpoint", "aliases", "capacities", "evict_cost", "capabilities", "metadata"} {
 		if _, ok := chat[key]; !ok {
 			t.Errorf("model key %s missing", key)
 		}
+	}
+	// The keys of llama-swap's capabilities block (docs/config-schema.json).
+	caps := chat["capabilities"].(map[string]any)
+	for _, key := range []string{"in", "out", "tools", "context", "reasoning_efforts"} {
+		if _, ok := caps[key]; !ok {
+			t.Errorf("capabilities key %s missing: %v", key, caps)
+		}
+	}
+	speech := raw["models"].(map[string]any)["speech"].(map[string]any)
+	if voices := speech["capabilities"].(map[string]any)["voices"]; voices == nil {
+		t.Errorf("speech capabilities lack voices: %v", speech["capabilities"])
+	}
+}
+
+func TestGenerate_Capabilities(t *testing.T) {
+	st, store := example(t)
+	cfg, err := Generate(st, store)
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	for name, want := range map[string]Capabilities{
+		// The example's chat has its projector, so it reads images.
+		"chat": {In: []string{"text", "image"}, Out: []string{"text"}, Tools: true, Context: 262144,
+			ReasoningEfforts: stack.ReasoningEfforts},
+		"embed":      {In: []string{"text"}, Embeddings: true},
+		"rerank":     {In: []string{"text"}, Reranker: true},
+		"transcribe": {In: []string{"audio"}, Out: []string{"text"}},
+		"speech":     {In: []string{"text"}, Out: []string{"audio"}, Voices: []string{"voice-clone"}},
+		"image":      {In: []string{"text", "image"}, Out: []string{"image"}},
+		"minimax-h3": {In: []string{"text", "image"}, Out: []string{"video"}},
+	} {
+		got := cfg.Models[name].Capabilities
+		if got == nil || !reflect.DeepEqual(*got, want) {
+			t.Errorf("%s capabilities = %+v, want %+v", name, got, want)
+		}
+	}
+
+	for name, want := range map[string]Listing{
+		"chat": {Modality: "llm", Kind: "Chat", Route: "/v1/chat/completions",
+			Also: []string{"/v1/responses", "/v1/messages", "/v1/completions"}},
+		"speech": {Modality: "tts", Kind: "Text to speech", Route: "/v1/audio/speech",
+			Also: []string{"/v1/audio/voices?model=speech"}, Voices: []string{"voice-clone"}},
+		"minimax-h3": {Modality: "video", Kind: "Video", Route: "/upstream/minimax-h3/v1/videos"},
+	} {
+		got := cfg.Models[name].Metadata
+		if got == nil || !reflect.DeepEqual(got.MultiGufo, want) {
+			t.Errorf("%s metadata = %+v, want %+v", name, got, want)
+		}
+	}
+}
+
+func TestCapabilities_ByModality(t *testing.T) {
+	// Music declares no input: llama-swap would call text in, audio out speech.
+	if c := capabilities(stack.Model{Serve: "audio-generation"}); c == nil || len(c.In) != 0 || !reflect.DeepEqual(c.Out, []string{"audio"}) {
+		t.Errorf("music = %+v", c)
+	}
+	// A text model without a projector reads text only, and without
+	// --context leaves the context to what llama-swap discovers.
+	c := capabilities(stack.Model{Serve: "llm", Components: []string{"dflash"}})
+	if !reflect.DeepEqual(c.In, []string{"text"}) || c.Context != 0 {
+		t.Errorf("text model without mmproj = %+v", c)
+	}
+	// The stack's capabilities replace the derived fields they set.
+	c = capabilities(stack.Model{Serve: "llm", Args: []string{"--context", "1048576"},
+		Capabilities: &stack.Capabilities{In: []string{"text", "image"}, ReasoningEfforts: []string{"low", "high", "max"}}})
+	if !reflect.DeepEqual(c.In, []string{"text", "image"}) || !reflect.DeepEqual(c.ReasoningEfforts, []string{"low", "high", "max"}) ||
+		c.Context != 1048576 || !c.Tools {
+		t.Errorf("text model with overrides = %+v", c)
+	}
+	// 3D has nothing llama-swap can say: no capabilities block at all.
+	if c := capabilities(stack.Model{Serve: "object-generation"}); c != nil {
+		t.Errorf("3D = %+v, want none", c)
 	}
 }
 

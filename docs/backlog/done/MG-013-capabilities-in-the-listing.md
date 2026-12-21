@@ -1,7 +1,7 @@
 # Each model's capabilities in the listing
 
 **Code:** MG-013
-**Status:** Todo
+**Status:** Done, 2026-12-21
 
 ## Story
 
@@ -35,3 +35,18 @@ the right setting without loading it or being told.
 
 - llama-swap still discovers capabilities from Gufo once a model is ready; what's discovered
   wins over what's configured.
+
+## Results (2026-12-21)
+
+- `gen` writes `capabilities` and `metadata` for every model; llama-swap v284 `-validate`
+  accepts the stack's 18 and the example's 7. A stack model's `capabilities` (`in`, `out`,
+  `reasoning_efforts`, `voices`) replace the derived fields; `validate` checks them.
+- With only `qwen4-35b` loaded, `/v1/models` gave every model its kind and route, and text
+  models `text+image->text`, their context window (1,048,576 or 262,144), tools and reasoning
+  levels: Qwen4 `none`, `low`, `high`, `xhigh`, Mistral 5 Nano `low`, `high`, `max`, the others
+  Gufo's seven. Images `text+image->image`, video `text+image->video` with its `/upstream`
+  route, music with no input and no `audio_speech` flag.
+- Before, llama-swap's discovery described only the loaded `qwen4-35b`, as `text->text` with
+  no tools or reasoning, and nothing at all after a restart.
+- `GET /v1/audio/voices?model=speech` answered the nine voices in 4 ms with the model unloaded.
+  Speech, chat and embeddings answered as before.

@@ -92,3 +92,17 @@ func TestGuide_Example(t *testing.T) {
 		}
 	}
 }
+
+func TestModelRoutes(t *testing.T) {
+	kind, path, also := ModelRoutes("audio-generation", "yue2-3b")
+	if kind != "Music and sound" || path != "/upstream/yue2-3b/v1/audio/music" ||
+		strings.Join(also, " ") != "/upstream/yue2-3b/v1/audio/sound-effects" {
+		t.Errorf("music = %q %q %q", kind, path, also)
+	}
+	if _, _, also := ModelRoutes("tts", "speech"); strings.Join(also, " ") != "/v1/audio/voices?model=speech" {
+		t.Errorf("tts also = %q", also)
+	}
+	if kind, path, _ := ModelRoutes("new-modality", "x"); kind != "new-modality" || path != "/upstream/x/" {
+		t.Errorf("unknown modality = %q %q", kind, path)
+	}
+}

@@ -99,6 +99,17 @@ context and idle timeout, and a curl request per kind. `-url` sets the address
 clients use (`http://127.0.0.1:9931` by default; give the tailnet name for
 other machines), `-o` a file. Run it again after changing the stack.
 
+`GET /v1/models` says what each model is, loaded or not: `gen` declares its
+capabilities in llama-swap's configuration, from its modality and the stack's
+`capabilities`. llama-swap renders them as `architecture.input_modalities` and
+`output_modalities`, flags such as `vision`, `image_generation` and
+`audio_speech`, `context_window` and `meta.n_ctx` for text models, and the
+reasoning levels. `meta.llamaswap.multi_gufo` adds the Gufo modality, the kind,
+the route to send it (`/upstream/<name>/…` for video and music) with the
+model's other routes, and a speech model's voices. Music declares no input, so
+llama-swap doesn't call it speech; what llama-swap discovers from a loaded
+model fills only what the configuration leaves unset.
+
 With the service running, `gen` is enough to change the stack: llama-swap
 reloads the file by itself, which unloads every model, so `gen` leaves an
 identical file alone. To move to a new Gufo release, change `gufo.image`, then:
@@ -153,12 +164,13 @@ Each entry under `models` is a name clients send:
 | `components` | the model's defaults | Roles to install and pass, such as `dflash` or `mmproj`. Listing any installs only those (and the weights). |
 | `aliases` | | More names for the model. |
 | `memory_gib` | required | What it uses when loaded: weights, reserved context, RAM cache. |
-| `gpu_queues` | by `serve` | Hardware compute queues the loaded server takes: `llm` 3, `embedding` 3, `rerank` 2, `asr` 2, `tts` 2, `video` 3, `image` and the rest 5. Gufo logs its share as `queue_budget`. |
+| `gpu_queues` | by `serve` | Hardware compute queues the loaded server takes: `llm` 3, `embedding` 3, `rerank` 3, `asr` 2, `tts` 2, `video` 5, `image` and the rest 5. Gufo logs its share as `queue_budget`. |
 | `evict_cost` | `0` | Higher keeps it loaded over others. |
 | `ttl` | never | Idle seconds before it is unloaded. |
 | `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. |
 | `env` | | Environment for the server. |
 | `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them. |
+| `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `voices` are a speech model's, listed without loading it. |
 
 ## Known gaps
 

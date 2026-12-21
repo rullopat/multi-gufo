@@ -200,6 +200,11 @@ models:
     serve: speak
     cache: {ram_gib: 1}
     env: {"1BAD": x}
+    capabilities:
+      in: [text, smell]
+      out: [audio, audio]
+      reasoning_efforts: [low]
+      voices: [aiden, ""]
   "bad name":
     memory_gib: 1
 `)
@@ -220,6 +225,11 @@ models:
 		"models.bad name: a name uses",
 		"models.bad name.model: required",
 		"llama_swap.preload: missing is not a model",
+		`models.voice.capabilities.in: "smell" is not one of text, audio, image, video`,
+		"models.voice.capabilities.out: audio is listed twice",
+		"models.voice.capabilities.reasoning_efforts: only text models",
+		`models.voice.capabilities.voices: "" is not a name`,
+		"models.voice.capabilities.voices: only speech models",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("problems lack %q:\n%v", want, err)
@@ -274,6 +284,20 @@ func TestStack_ImageTag(t *testing.T) {
 	for image, want := range cases {
 		if got := imageTag(image); got != want {
 			t.Errorf("imageTag(%s) = %q, want %q", image, got, want)
+		}
+	}
+}
+
+func TestModel_Arg(t *testing.T) {
+	m := Model{Args: []string{"--speculative", "dflash2", "--context=262144", "--sessions"}}
+	for option, want := range map[string]string{
+		"--speculative": "dflash2",
+		"--context":     "262144",
+		"--sessions":    "", // no value follows
+		"--missing":     "",
+	} {
+		if got := m.Arg(option); got != want {
+			t.Errorf("Arg(%s) = %q, want %q", option, got, want)
 		}
 	}
 }

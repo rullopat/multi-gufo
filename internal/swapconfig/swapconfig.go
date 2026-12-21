@@ -8,10 +8,13 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/rullopat/multi-gufo/internal/clients"
 	"github.com/rullopat/multi-gufo/internal/gufo"
 	"github.com/rullopat/multi-gufo/internal/stack"
 )
@@ -44,6 +47,39 @@ type Model struct {
 	TTL           *int           `yaml:"ttl,omitempty"`
 	Capacities    map[string]int `yaml:"capacities"`
 	EvictCost     int            `yaml:"evict_cost,omitempty"`
+	Capabilities  *Capabilities  `yaml:"capabilities,omitempty"`
+	Metadata      *Metadata      `yaml:"metadata,omitempty"`
+}
+
+// Capabilities are what llama-swap's /v1/models says a model reads and
+// makes, loaded or not. What llama-swap discovers from a loaded model fills
+// only the fields left unset.
+type Capabilities struct {
+	In               []string `yaml:"in,omitempty"`
+	Out              []string `yaml:"out,omitempty"`
+	Tools            bool     `yaml:"tools,omitempty"`
+	Reranker         bool     `yaml:"reranker,omitempty"`
+	Embeddings       bool     `yaml:"embeddings,omitempty"`
+	Context          int      `yaml:"context,omitempty"`
+	ReasoningEfforts []string `yaml:"reasoning_efforts,omitempty"`
+	// Voices answer GET /v1/audio/voices without loading the model.
+	Voices []string `yaml:"voices,omitempty"`
+}
+
+// Metadata is passed through to the model's meta.llamaswap in /v1/models.
+type Metadata struct {
+	MultiGufo Listing `yaml:"multi_gufo"`
+}
+
+// Listing tells a client what a model is and where to send it: paths are
+// under the address's host, such as /upstream/<name>/... for the routes
+// llama-swap doesn't route by model.
+type Listing struct {
+	Modality string   `yaml:"modality"`
+	Kind     string   `yaml:"kind"`
+	Route    string   `yaml:"route"`
+	Also     []string `yaml:"also,omitempty"`
+	Voices   []string `yaml:"voices,omitempty"`
 }
 
 // Hooks are llama-swap's startup actions.
@@ -117,7 +153,13 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 				PoolGPU:    1,
 				PoolQueues: m.GPUQueues,
 			},
-			EvictCost: m.EvictCost,
+			EvictCost:    m.EvictCost,
+			Capabilities: capabilities(m),
+		}
+		kind, path, also := clients.ModelRoutes(m.Serve, name)
+		model.Metadata = &Metadata{MultiGufo: Listing{Modality: m.Serve, Kind: kind, Route: path, Also: also}}
+		if model.Capabilities != nil {
+			model.Metadata.MultiGufo.Voices = model.Capabilities.Voices
 		}
 		if cmd.Stop != nil {
 			model.CmdStop = gufo.Render([][]string{cmd.Stop})
@@ -128,6 +170,60 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 		return nil, fmt.Errorf("  %s", strings.Join(problems, "\n  "))
 	}
 	return cfg, nil
+}
+
+// capabilities derives what a model reads and makes from its modality, then
+// lets the stack's capabilities replace a field.
+func capabilities(m stack.Model) *Capabilities {
+	var c Capabilities
+	switch m.Serve {
+	case "llm":
+		c.In = []string{"text"}
+		if slices.Contains(m.Components, "mmproj") {
+			c.In = append(c.In, "image")
+		}
+		c.Out = []string{"text"}
+		c.Tools = true
+		c.ReasoningEfforts = stack.ReasoningEfforts
+		if n, err := strconv.Atoi(m.Arg("--context")); err == nil && n > 0 {
+			c.Context = n
+		}
+	case "embedding":
+		c.In, c.Embeddings = []string{"text"}, true
+	case "rerank":
+		c.In, c.Reranker = []string{"text"}, true
+	case "asr":
+		c.In, c.Out = []string{"audio"}, []string{"text"}
+	case "tts":
+		c.In, c.Out = []string{"text"}, []string{"audio"}
+	case "image":
+		c.In, c.Out = []string{"text", "image"}, []string{"image"}
+	case "video":
+		c.In, c.Out = []string{"text", "image"}, []string{"video"}
+	case "audio-generation":
+		// No input: llama-swap calls text in and audio out speech.
+		c.Out = []string{"audio"}
+	case "decision":
+		c.Out = []string{"decisions"}
+	case "frame-postprocess":
+		c.In, c.Out = []string{"image", "video"}, []string{"image", "video"}
+	}
+	if o := m.Capabilities; o != nil {
+		if len(o.In) > 0 {
+			c.In = o.In
+		}
+		if len(o.Out) > 0 {
+			c.Out = o.Out
+		}
+		if len(o.ReasoningEfforts) > 0 {
+			c.ReasoningEfforts = o.ReasoningEfforts
+		}
+		c.Voices = o.Voices
+	}
+	if len(c.In) == 0 && len(c.Out) == 0 && !c.Embeddings && !c.Reranker {
+		return nil
+	}
+	return &c
 }
 
 // ServeCommand is the command that serves a stack model on ${PORT}, checking

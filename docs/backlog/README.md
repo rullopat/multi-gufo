@@ -3,7 +3,7 @@
 One story per file, `MG-NNN-short-slug.md`, in `todo/` (ready), `draft/` (an idea that needs
 research or a decision) or `done/`. Move the file when its state changes; IDs are never reused.
 
-## Where things stand (2026-12-20)
+## Where things stand (2026-12-21)
 
 [MG-001](done/MG-001-first-run-on-strix-halo.md) is done: the example stack, plus Qwen3-TTS's
 CustomVoice and VoiceDesign served by path, ran end to end on the Strix Halo through one
@@ -20,15 +20,15 @@ DeepSeek V4.1 Flash (1M, streamed), Qwen-Image 2.1 and YuE2 music.
 Mistral 5 Nano 95B-A7B Preview (Gufo's NemoChonk Nano), 18 models in all.
 [MG-004](done/MG-004-a-remote-client-uses-the-stack.md): The client's Agents chat through the stack; its
 media settings wait for a multi-gufo provider in the client.
+[MG-013](done/MG-013-capabilities-in-the-listing.md): `/v1/models` says each model's kind,
+route, inputs and outputs, context and reasoning levels, loaded or not, for that provider
+(the client's tracker).
 
 ## Next actions, in order
 
-1. [MG-013](todo/MG-013-capabilities-in-the-listing.md) **Capabilities in the listing**: `/v1/models`
-   says each model's kind, route and context, for the client's multi-gufo provider
-   (the client's tracker).
-2. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
+1. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
    endpoints by model ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)).
-3. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
+2. [MG-006](todo/MG-006-ci.md) **CI**: tests on every push, and llama-swap's `-validate` on the
    generated example. Small; can be done any time.
 
 Drafts, for after those:

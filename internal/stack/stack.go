@@ -54,6 +54,18 @@ var ModalityQueues = map[string]int{
 	"decision": 5, "audio-generation": 5, "frame-postprocess": 5, "object-generation": 5,
 }
 
+// Inputs and Outputs are what a model's capabilities may name, as llama-swap
+// takes them: what it reads and what it makes.
+var (
+	Inputs  = []string{"text", "audio", "image", "video"}
+	Outputs = []string{"text", "audio", "image", "video", "decisions"}
+)
+
+// ReasoningEfforts are the reasoning_effort values Gufo's text server takes,
+// least first. Each model maps them onto its own levels: Qwen4 35B-A3B has
+// none, low, high and xhigh; Mistral 5 Nano low, high and max.
+var ReasoningEfforts = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
+
 // ReservedArgs are Gufo options multi-gufo sets from stack fields, so a
 // model's args must not repeat them.
 var ReservedArgs = map[string]string{
@@ -157,6 +169,35 @@ type Model struct {
 	// Args are more `gufo serve` options. {data} and {models} stand for
 	// the model's data directory and the model store, as Gufo sees them.
 	Args []string `yaml:"args"`
+	// Capabilities replace what multi-gufo derives from the modality for
+	// llama-swap's model listing.
+	Capabilities *Capabilities `yaml:"capabilities"`
+}
+
+// Capabilities say what a model reads and makes, for clients of llama-swap's
+// /v1/models. Each field set replaces the one derived from the modality.
+type Capabilities struct {
+	In  []string `yaml:"in"`
+	Out []string `yaml:"out"`
+	// ReasoningEfforts are a text model's own levels, from ReasoningEfforts.
+	ReasoningEfforts []string `yaml:"reasoning_efforts"`
+	// Voices are a speech model's voices: llama-swap lists them without
+	// loading the model.
+	Voices []string `yaml:"voices"`
+}
+
+// Arg returns the value Args give option, as `--option value` or
+// `--option=value`, or "" when they don't.
+func (m Model) Arg(option string) string {
+	for i, a := range m.Args {
+		if a == option && i+1 < len(m.Args) {
+			return m.Args[i+1]
+		}
+		if v, ok := strings.CutPrefix(a, option+"="); ok {
+			return v
+		}
+	}
+	return ""
 }
 
 // Cache sizes a text model's prompt cache.
@@ -438,6 +479,33 @@ func (st *Stack) Validate() ([]string, error) {
 			flag, _, _ := strings.Cut(arg, "=")
 			if why, reserved := ReservedArgs[flag]; reserved {
 				fail(field+".args", "%s is set by multi-gufo (%s)", flag, why)
+			}
+		}
+		if c := m.Capabilities; c != nil {
+			field := field + ".capabilities"
+			checkList := func(key string, values, allowed []string) {
+				seen := map[string]bool{}
+				for _, v := range values {
+					switch {
+					case allowed != nil && !contains(allowed, v):
+						fail(field+"."+key, "%q is not one of %s", v, strings.Join(allowed, ", "))
+					case allowed == nil && (v == "" || strings.ContainsAny(v, " \t\n")):
+						fail(field+"."+key, "%q is not a name", v)
+					case seen[v]:
+						fail(field+"."+key, "%s is listed twice", v)
+					}
+					seen[v] = true
+				}
+			}
+			checkList("in", c.In, Inputs)
+			checkList("out", c.Out, Outputs)
+			checkList("reasoning_efforts", c.ReasoningEfforts, ReasoningEfforts)
+			checkList("voices", c.Voices, nil)
+			if len(c.ReasoningEfforts) > 0 && m.Serve != "llm" {
+				fail(field+".reasoning_efforts", "only text models (serve: llm) reason")
+			}
+			if len(c.Voices) > 0 && m.Serve != "tts" {
+				fail(field+".voices", "only speech models (serve: tts) have voices")
 			}
 		}
 	}

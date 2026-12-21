@@ -51,6 +51,6 @@ multi-gufo's address, so that chat, and then images, speech and video, run on th
   The client's Images, Speech, Video and sound settings are fixed lists of hosted providers
   (`IMAGE_ROUTES` and the like), and the llama.cpp provider gives chat and embeddings only.
   the client's tracker asks for a multi-gufo
-  provider that sorts the models by kind; [MG-013](../todo/MG-013-capabilities-in-the-listing.md) makes
+  provider that sorts the models by kind; [MG-013](MG-013-capabilities-in-the-listing.md) makes
   the listing say each model's kind and route.
 - **Memory search** runs its models on the client's machine (Metal there), not on this GPU.

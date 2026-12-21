@@ -81,6 +81,9 @@ models:
     aliases: [tts-1]
     memory_gib: 7
     ttl: 300
+    # Base clones the voice each request sends. llama-swap lists the voices
+    # without loading the model.
+    capabilities: {voices: [voice-clone]}
 
   # Non-commercial weights (Qwen Research License).
   image:

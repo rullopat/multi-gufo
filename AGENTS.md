@@ -140,7 +140,14 @@ Read in v284, released 2026-12-17.
   ([#990](https://github.com/mostlygeek/llama-swap/issues/990)), Gufo's experimental media
   routes ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)) or Gufo's TTS stream
   WebSocket: reach those through `/upstream/<model>/<path>`.
-- It already knows Gufo: a capability prober and a usage reader for draft rounds.
+- It already knows Gufo: a capability prober and a usage reader for draft rounds. The prober
+  runs when a model becomes ready, isn't kept across restarts, and found only text input for
+  Qwen4 (no images, tools or reasoning), so `gen` declares each model's `capabilities`: values
+  configured win field by field over discovered ones. `/v1/models` renders them as
+  `architecture`, flags (text in and audio out is `audio_speech`, so music declares no input),
+  `context_window` and `meta.n_ctx`; the model's `metadata` goes under `meta.llamaswap`.
+  `capabilities.voices` answers `GET /v1/audio/voices` as `{"voices": [...], "model": ...}`
+  without loading the model, Gufo's `data` objects left out (MG-013).
 - `-validate` checks a config without starting; `-watch-config` reloads it on change, which is
   why `gen` writes the file in one rename and leaves an identical one alone: a reload unloads
   every model, then loads `preload` again. On SIGTERM it stops every model it started.
