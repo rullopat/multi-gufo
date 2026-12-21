@@ -13,7 +13,7 @@ import (
 // Name is the unit's file name.
 const Name = "multi-gufo.service"
 
-// DefaultListen is where the client's llama.cpp provider looks.
+// DefaultListen is the address llama-swap listens on unless -listen says otherwise.
 const DefaultListen = "127.0.0.1:9931"
 
 // Options are the paths and address the unit runs llama-swap with. Paths

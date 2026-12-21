@@ -71,9 +71,8 @@ loginctl enable-linger             # start it at boot, with nobody logged in
 multi-gufo clients -o clients.md   # a guide for clients: URL, names, routes
 ```
 
-`127.0.0.1:9931` is where the client's llama.cpp provider looks
-(`LLAMACPP_URL` changes it). Gufo has no authentication; keep llama-swap on
-localhost, or set its `apiKeys` before listening anywhere else.
+`127.0.0.1:9931` is the default address; `service -listen` changes it.
+Gufo has no authentication; keep llama-swap on localhost, or set its `apiKeys` before listening anywhere else.
 
 Every command reads the stack from `-f`, else `$MULTI_GUFO_STACK`, else
 `multi-gufo.yaml`. `pull -n` prints the commands without running them.

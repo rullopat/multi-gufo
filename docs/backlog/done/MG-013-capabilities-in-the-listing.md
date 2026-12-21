@@ -5,7 +5,7 @@
 
 ## Story
 
-As a client of the stack (the client, Pi, any OpenAI-compatible app), I want `/v1/models` to say
+As a client of the stack (an agent app, Pi, any OpenAI-compatible app), I want `/v1/models` to say
 what each model does and where to send it, loaded or not, so that I can put every model under
 the right setting without loading it or being told.
 
@@ -28,8 +28,7 @@ the right setting without loading it or being told.
 
 - With only the default model loaded, `/v1/models` gives every model's kind, route and, for
   text models, its context window; `/v1/audio/voices?model=speech` answers without loading it.
-- The client's multi-gufo provider (the client's tracker)
-  can sort the models from the listing alone.
+- A client's provider can sort the models from the listing alone.
 
 ## Notes
 

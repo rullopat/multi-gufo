@@ -5,7 +5,7 @@
 
 ## Story
 
-As the person running the client on a Strix Halo, I want at least one model of each kind Gufo
+As the person running an agent app on a Strix Halo, I want at least one model of each kind Gufo
 offers in the stack, the newest of each, so that any of them answers through the same llama-swap
 address without a manual install.
 

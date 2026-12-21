@@ -21,7 +21,7 @@ gufo:
   selinux: false # true on Fedora and other SELinux hosts
 
 machine:
-  # What loaded models may use together. Leave room for the system, the client
+  # What loaded models may use together. Leave room for the system, other apps
   # and the page cache; 112 suits a 128 GiB machine with GTT raised.
   memory_gib: 112
   # The GPU has 8 hardware compute queues; past them it stays busy at idle,

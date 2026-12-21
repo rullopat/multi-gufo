@@ -5,7 +5,7 @@
 
 ## Story
 
-As the person running the client on a Strix Halo, I want the example stack to run end to end on
+As the person running an agent app on a Strix Halo, I want the example stack to run end to end on
 that machine, so that every model answers through one llama-swap address and we know which of
 multi-gufo's assumptions hold.
 

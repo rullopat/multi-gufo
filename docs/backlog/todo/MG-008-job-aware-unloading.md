@@ -11,7 +11,7 @@ job ends, so that another request can't unload it mid-render.
 ## Notes
 
 - A job runs after its POST returns 202, so llama-swap sees no request in flight and may unload
-  the model, which ends the job. The client polls hosted video jobs in the same way.
+  the model, which ends the job. Clients poll hosted video jobs in the same way.
 - Workaround today: poll the job through `/upstream/`, since each poll restarts the model's
   `ttl`. `Prefer: wait` holds the POST only on Gufo's experimental media routes, not on
   `/v1/videos` (MG-001, 2026-12-19). Raising `evict_cost` only helps when there's something else

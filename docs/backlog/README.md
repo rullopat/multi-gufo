@@ -18,11 +18,10 @@ DeepSeek V4.1 Flash (1M, streamed), Qwen-Image 2.1 and YuE2 music.
 (`multi-gufo service -install`) and comes back after a reboot with `loginctl enable-linger`.
 [MG-012](done/MG-012-gufo-0.44-and-mistral5-nano.md) moved the stack to Gufo 0.44.0 and added
 Mistral 5 Nano 95B-A7B Preview (Gufo's NemoChonk Nano), 18 models in all.
-[MG-004](done/MG-004-a-remote-client-uses-the-stack.md): The client's Agents chat through the stack; its
-media settings wait for a multi-gufo provider in the client.
+[MG-004](done/MG-004-a-remote-client-uses-the-stack.md): an agent app on another machine chats
+through the stack; its media settings need a provider that sorts the models by kind.
 [MG-013](done/MG-013-capabilities-in-the-listing.md): `/v1/models` says each model's kind,
-route, inputs and outputs, context and reasoning levels, loaded or not, for that provider
-(the client's tracker).
+route, inputs and outputs, context and reasoning levels, loaded or not, for that provider.
 [MG-006](done/MG-006-ci.md): CI checks every push, and the example's configuration against
 llama-swap's release and its schema.
 [MG-009](done/MG-009-extensions-in-the-stack.md): `pull` installs the Gufo extensions the
