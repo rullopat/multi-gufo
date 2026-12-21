@@ -48,17 +48,18 @@ func TestGenerate_Example(t *testing.T) {
 	}
 
 	chat := cfg.Models["chat"]
-	if chat.Capacities[PoolMemory] != 108*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
+	if chat.Capacities[PoolMemory] != 66*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
 		t.Errorf("chat capacities = %v", chat.Capacities)
 	}
-	if chat.EvictCost != 10 || chat.CheckEndpoint != "/ready" || chat.TTL != nil {
+	if chat.EvictCost != 5 || chat.CheckEndpoint != "/ready" || chat.TTL != nil {
 		t.Errorf("chat = %+v", chat)
 	}
 	for _, want := range []string{
-		"--dflash-model /models/flash-next-q4/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf",
-		"--served-model-name chat --served-model-name flash-next",
-		"--cache-ram-bytes 8589934592",
-		"--cache-disk /data/cache --cache-disk-bytes 68719476736",
+		"--dflash-model /models/qwen4-35b-a3b-q4/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf",
+		"--mmproj /models/qwen4-35b-a3b-q4/mmproj-BF16.gguf",
+		"--served-model-name chat --served-model-name qwen4",
+		"--cache-ram-bytes 4294967296",
+		"--cache-disk /data/cache --cache-disk-bytes 34359738368",
 	} {
 		if !strings.Contains(chat.Cmd, want) {
 			t.Errorf("chat cmd lacks %q:\n%s", want, chat.Cmd)
@@ -180,8 +181,8 @@ func TestGenerate_Capabilities(t *testing.T) {
 	}
 	for name, want := range map[string]Capabilities{
 		// The example's chat has its projector, so it reads images.
-		"chat": {In: []string{"text", "image"}, Out: []string{"text"}, Tools: true, Context: 262144,
-			ReasoningEfforts: stack.ReasoningEfforts},
+		"chat": {In: []string{"text", "image"}, Out: []string{"text"}, Tools: true, Context: 1048576,
+			ReasoningEfforts: []string{"none", "low", "high", "xhigh"}},
 		"embed":      {In: []string{"text"}, Embeddings: true},
 		"rerank":     {In: []string{"text"}, Reranker: true},
 		"transcribe": {In: []string{"audio"}, Out: []string{"text"}},

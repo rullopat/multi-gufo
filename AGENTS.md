@@ -54,6 +54,8 @@ checksums. Move that version with the stack's llama-swap.
   Halo with 128 GiB only; keep it in step with the host setup below.
 - `docs/quickstart.md`: every step from a fresh machine; keep it in step with the commands and
   the example's models.
+- `docs/models.md`: every model Gufo's registry lists, by kind, as of a Gufo release; refresh it
+  when the stack's image changes.
 - `docs/decisions/`: decisions. `docs/backlog/`: one story per file.
 
 ## Rules

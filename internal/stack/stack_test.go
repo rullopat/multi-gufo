@@ -40,7 +40,7 @@ func TestStack_ExampleIsValid(t *testing.T) {
 		t.Errorf("warnings for the example: %v", warnings)
 	}
 	chat := st.Models["chat"]
-	want := []string{"--speculative", "dflash2", "--context", "262144", "--sessions", "1"}
+	want := []string{"--speculative", "dflash2", "--context", "1048576", "--sessions", "1"}
 	if strings.Join(chat.Args, " ") != strings.Join(want, " ") {
 		t.Errorf("args = %q, want %q: numbers must read as strings", chat.Args, want)
 	}

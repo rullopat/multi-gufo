@@ -8,6 +8,7 @@ multi-gufo is an independent project, not part of Gufo or llama-swap.
 
 **New here?** [The quick start](docs/quickstart.md) goes from a fresh machine to models
 answering, every step included, installing only the models you choose.
+[Every model](docs/models.md) lists the ~100 models Gufo offers, by kind, with their sizes.
 
 Gufo serves one model per process, and its maintainers keep routing out of Gufo
 ([why multi-gufo doesn't fork it](docs/decisions/ADR-0001-build-on-llama-swap.md)).

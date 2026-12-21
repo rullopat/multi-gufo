@@ -1,6 +1,11 @@
 {
   "schema": 1,
   "models": [
+    {"id": "qwen4-35b-a3b-q4", "extension": "qwen4_35b_a3b", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "400b9113d44de8dfb8541a690aebbeaf8f597d3b", "entry": "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", "files": []},
+       {"role": "dflash2", "option": "--dflash-model", "repo": "gufo-org/Qwen4-35B-A3B-DFlash2-GGUF", "revision": "66d7eb473e4a26ce6331e7cf78a2551b439e341a", "entry": "Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "400b9113d44de8dfb8541a690aebbeaf8f597d3b", "entry": "mmproj-BF16.gguf", "files": []}]},
     {
       "id": "flash-next-q4",
       "extension": "qwen38-flash-next",

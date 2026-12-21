@@ -75,7 +75,7 @@ multi-gufo validate   # checks it and shows what each model uses
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `chat` | Qwen3.8 Flash-Next, text and images, 262,144-token context | 112.6 GB | 108 GiB |
+| `chat` | Qwen4 35B-A3B, text and images, 1,048,576-token context | 37.4 GB | 66 GiB |
 | `embed` | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | `rerank` | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 3 GiB |
 | `transcribe` | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 6 GiB |
@@ -83,12 +83,13 @@ multi-gufo validate   # checks it and shows what each model uses
 | `image` | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 36 GiB |
 | `minimax-h3` | MiniMax H3, video | 144.1 GB | 44 GiB |
 
-All of them take about 300 GB of disk. You don't need all of them: the stack can list models
+All of them take about 226 GB of disk. You don't need all of them: the stack can list models
 you never install. Only installed models are served (step 5), so leave the file as it is and
 choose in the next step. Delete a model from the file only if you want it gone for good.
 
-To use another model Gufo offers, add an entry like the ones there: `gufo model list
---registry` in the container shows them all, and the [README](../README.md#the-stack-file)
+Gufo offers about a hundred models: [every model](models.md) lists them by kind, with their
+download size and, for those measured, the memory they take. To use one, add an entry like the
+ones in the example with its Gufo ID as `model`; the [README](../README.md#the-stack-file)
 explains every field.
 
 ## 4. Download the models you want
@@ -151,8 +152,8 @@ curl -s 127.0.0.1:9931/v1/chat/completions -H 'Content-Type: application/json' \
   -d '{"model": "chat", "messages": [{"role": "user", "content": "What is 17 × 23?"}]}'
 ```
 
-The first request loads the model, which takes from a few seconds to over a minute for `chat`;
-the request waits for it.
+The first request loads the model, which takes from a few seconds to a minute; the request
+waits for it.
 
 ## 8. Connect your apps
 

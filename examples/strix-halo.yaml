@@ -40,20 +40,21 @@ llama_swap:
 models:
   # The main text model. Requests name it "chat" or one of its aliases.
   chat:
-    model: flash-next-q4
-    description: Qwen3.8 Flash-Next, Q4, with the DFlash2 drafter
-    components: [dflash, mmproj] # the drafter, and the projector for images
-    aliases: [flash-next]
-    # The model's full context, one conversation at a time: two sessions at
-    # 262,144 tokens need about 115 GiB, more than the machine's budget.
-    # Measured: 91 GiB loaded, 2.5 GiB of prompt state still to fill, and the
-    # RAM cache below on top.
-    memory_gib: 108
-    evict_cost: 10 # slow to load: keep it over the others
+    model: qwen4-35b-a3b-q4
+    description: Qwen4 35B-A3B, Q4, MoE, with the DFlash2 drafter
+    components: [dflash2, mmproj] # the drafter, and the projector for images
+    aliases: [qwen4]
+    # Its full 1,048,576-token context, one conversation at a time: each session
+    # reserves its whole context, about 23 GiB per million tokens.
+    # Measured: 57.6 GiB loaded, plus the RAM cache below.
+    memory_gib: 66
+    evict_cost: 5
     cache:
-      ram_gib: 8
-      disk_gib: 64 # survives unloads: a conversation comes back in seconds
-    args: [--speculative, dflash2, --context, 262144, --sessions, 1]
+      ram_gib: 4
+      disk_gib: 32 # survives unloads: a conversation comes back in seconds
+    args: [--speculative, dflash2, --context, 1048576, --sessions, 1]
+    # Qwen4's own levels; Gufo maps the other reasoning_effort values onto them.
+    capabilities: {reasoning_efforts: [none, low, high, xhigh]}
 
   embed:
     model: embeddinggemma-2
