@@ -36,6 +36,14 @@ GOOS=linux GOARCH=amd64 go build -o bin/multi-gufo-linux-amd64 ./cmd/multi-gufo 
 go test ./...
 ```
 
+With Nix (nixpkgs with Go 1.26 or later), build and test the CLI
+from the repository root. Gufo and llama-swap are installed separately.
+
+```sh
+nix-build
+./result/bin/multi-gufo validate -f examples/strix-halo.yaml
+```
+
 ## Host setup
 
 Gufo needs the Strix Halo host set up as gufo-org/toolboxes
