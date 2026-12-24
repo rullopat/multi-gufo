@@ -212,7 +212,7 @@ func TestGenerate_Capabilities(t *testing.T) {
 			Voices: []string{"aiden", "dylan", "eric", "ono_anna", "ryan", "serena", "sohee", "uncle_fu", "vivian"}},
 		"music": {Modality: "audio-generation", Kind: "Music and sound", Route: "/upstream/music/v1/audio/music",
 			Also: []string{"/upstream/music/v1/audio/sound-effects"}},
-		"minimax-h3": {Modality: "video", Kind: "Video", Route: "/upstream/minimax-h3/v1/videos"},
+		"minimax-h3": {Modality: "video", Kind: "Video", Route: "/v1/videos"},
 	} {
 		got := cfg.Models[name].Metadata
 		if got == nil || !reflect.DeepEqual(got.MultiGufo, want) {

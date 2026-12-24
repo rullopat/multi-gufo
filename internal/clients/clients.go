@@ -59,9 +59,9 @@ var Routes = map[string]Route{
 		Notes:   "The image comes back as `b64_json`.",
 	},
 	"video": {
-		Kind: "Video", Path: "/upstream/{name}/v1/videos",
+		Kind: "Video", Path: "/v1/videos",
 		Example: `-H 'Content-Type: application/json' -d '{"model":"{model}","prompt":"a red fox in snow","size":"512x512","seconds":5}'`,
-		Notes:   "Answers 202 with a job `id` at once. Poll `GET /upstream/<name>/v1/videos/<id>` until `status` is `completed` (each poll keeps the model loaded), then fetch `/upstream/<name>/v1/videos/<id>/content`.",
+		Notes:   "Answers 202 with a job `id` at once. Poll `GET /v1/videos/<id>` until `status` is `completed`, then fetch `/v1/videos/<id>/content`; only the `POST` names the model. llama-swap keeps the model loaded while the job runs, and after it completes until the video is downloaded or 60 s pass with another model waiting. A job created through `/upstream/<name>/` has no such protection.",
 	},
 	"audio-generation": {
 		Kind: "Music and sound", Path: "/upstream/{name}/v1/audio/music",

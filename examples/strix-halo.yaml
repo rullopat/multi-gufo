@@ -9,7 +9,7 @@
 #   multi-gufo gen      -f examples/strix-halo.yaml -o llama-swap.yaml
 #
 # The memory_gib figures were measured on a Strix Halo with 128 GiB and Gufo
-# 0.44.0 (multi-gufo measure, 2026-12-21). They are what llama-swap's
+# 0.45.0 (multi-gufo measure, 2026-12-25). They are what llama-swap's
 # capacity router plans with: run multi-gufo measure -write on your machine,
 # and again after changing a model's context, sessions or cache.
 version: 1
@@ -17,7 +17,7 @@ version: 1
 gufo:
   runtime: podman # podman, docker or native
   # Pin the release: a restart of llama-swap should not change Gufo.
-  image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.44.0
+  image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0
   models_dir: ~/.local/share/gufo/models # GUFO_MODELS_DIR, shared with gufo model
   data_dir: ~/.local/share/multi-gufo # one directory per model: disk cache, video jobs
   npu: true # pass the XDNA NPU (/dev/accel/accel0); false on hosts without it
@@ -83,7 +83,7 @@ models:
     model: qwen27-q4
     description: Qwen3.8 27B, Q4, dense, with the DFlash drafter
     components: [dflash, mmproj] # the drafter, and the projector for images
-    memory_gib: 53 # 32.2 GiB at load, up to 14.5 more as its 262,144 tokens fill
+    memory_gib: 53 # 32.2 GiB at load, up to 13.1 more as its 262,144 tokens fill
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, dflash2, --context, 262144, --sessions, 1]
@@ -94,7 +94,7 @@ models:
     model: nemochonk-nano-95b-a7b-q4
     description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting
     components: [mtp, mmproj] # the MTP layer, and the projector for images
-    memory_gib: 83 # 68.4 GiB at load, up to 7.4 more as its 1,048,576 tokens fill
+    memory_gib: 84 # 66.3 GiB at load, up to 10.7 more as its 1,048,576 tokens fill
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, mtp, --context, 1048576, --sessions, 1]
@@ -107,7 +107,7 @@ models:
     components: [dflash, mmproj] # the drafter, and the projector for images
     # Measured: 90.3 GiB at load, and up to 5.1 GiB more as a conversation
     # fills its 262,144-token context, plus the RAM cache below.
-    memory_gib: 108
+    memory_gib: 109
     evict_cost: 10 # slow to load: keep it over the others
     ttl: 1800
     cache:
@@ -116,17 +116,17 @@ models:
     args: [--speculative, dflash2, --context, 262144, --sessions, 1]
 
   # 306.4 GB to pull. DeepSeek V4.1 Flash 1214 streams its experts from the
-  # SSD into a cache in memory, 84 GiB here, so it runs alone.
+  # SSD into a cache in memory, 82 GiB here, so it runs alone.
   deepseek-v4.1-flash:
     model: deepseek41
     description: DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed from the SSD
     components: [dspark, mmproj] # the drafter, and the projector for images
     aliases: [deepseek]
-    memory_gib: 111 # 102.4 GiB loaded with its expert cache and 1,048,576 tokens
+    memory_gib: 111 # 101.2 GiB loaded with its expert cache and 1,048,576 tokens
     evict_cost: 20 # its expert cache takes minutes to warm
     ttl: 1800
     cache: {ram_gib: 2}
-    args: [--stream-experts, --expert-cache-bytes, 90194313216, --context, 1048576, --sessions, 1, --speculative, dspark]
+    args: [--stream-experts, --expert-cache-bytes, 88046829568, --context, 1048576, --sessions, 1, --speculative, dspark]
 
   # Q8 variants of chat and qwen3.8-27b: a little better, about half as
   # fast, and heavier. Only in the extended-q8 group.
@@ -136,7 +136,7 @@ models:
     model: qwen4-35b-a3b-q8
     description: Qwen4 35B-A3B, Q8, MoE, with the DFlash2 drafter
     components: [dflash2, mmproj] # the drafter, and the projector for images
-    memory_gib: 80 # 53.4 GiB at load, up to 18.4 more as its 1,048,576 tokens fill
+    memory_gib: 80 # 53.6 GiB at load, up to 18.3 more as its 1,048,576 tokens fill
     evict_cost: 5
     ttl: 1800
     cache: {ram_gib: 2}
@@ -148,7 +148,7 @@ models:
     model: qwen27-q8
     description: Qwen3.8 27B, Q8, dense, with the DFlash drafter
     components: [dflash, mmproj] # the drafter, and the projector for images
-    memory_gib: 65 # 46.3 GiB at load, up to 12.3 more as its 262,144 tokens fill
+    memory_gib: 65 # 46.3 GiB at load, up to 12.1 more as its 262,144 tokens fill
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, dflash2, --context, 262144, --sessions, 1]
@@ -170,7 +170,7 @@ models:
     model: qwen3-asr
     serve: asr
     aliases: [whisper-1]
-    memory_gib: 6
+    memory_gib: 8
     ttl: 300 # loads in seconds, so free its GPU process soon
 
   # Qwen3-TTS comes in three checkpoints. gufo model install offers only Base
@@ -183,7 +183,7 @@ models:
     description: Qwen3-TTS CustomVoice, nine built-in voices
     serve: tts
     aliases: [tts-1]
-    memory_gib: 7
+    memory_gib: 8
     ttl: 300
     capabilities:
       voices: [aiden, dylan, eric, ono_anna, ryan, serena, sohee, uncle_fu, vivian]
@@ -194,7 +194,7 @@ models:
     source: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign@5ecdb67327fd37bb2e042aab12ff7391903235d3
     description: Qwen3-TTS VoiceDesign, a voice described in instructions
     serve: tts
-    memory_gib: 7
+    memory_gib: 9
     ttl: 300
     capabilities: {voices: [voice-design]}
 
@@ -204,7 +204,7 @@ models:
     model: qwen3-tts
     description: Qwen3-TTS Base, clones reference_audio
     serve: tts
-    memory_gib: 7
+    memory_gib: 9
     ttl: 300
     capabilities: {voices: [voice-clone]}
 
@@ -220,7 +220,7 @@ models:
     model: qwen-image-2.1
     description: Qwen-Image 2.1, 40 steps (non-commercial)
     serve: image
-    memory_gib: 36
+    memory_gib: 37
     ttl: 600
 
   # 144 GB to pull. HF_TOKEN, if set, raises Hugging Face's rate limits.
@@ -234,7 +234,7 @@ models:
   minimax-h3:
     model: minimax-h3
     serve: video
-    memory_gib: 44
+    memory_gib: 52
     evict_cost: 20
     ttl: 900
     args: [--root, "{data}/jobs", --ttl, 3600]

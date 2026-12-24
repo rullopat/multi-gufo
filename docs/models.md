@@ -1,6 +1,6 @@
 # Every model Gufo offers
 
-What `gufo model list --registry` listed for Gufo 0.44.0 on 2026-12-21: 99 models.
+What `gufo model list --registry` listed for Gufo 0.45.0 on 2026-12-24: 106 models.
 Any of them can go in the stack: give its Gufo ID as `model`, and `multi-gufo pull` installs it,
 with its extension first when that isn't built into Gufo.
 
@@ -23,12 +23,12 @@ For the current list, with your Gufo release and what's installed:
 ```sh
 podman run --rm -e GUFO_MODELS_DIR=/models -v ~/.local/share/gufo/models:/models:ro \
   -v gufo-extensions:/home/gufo/.local/share/gufo/extensions \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.44.0 gufo model list --registry
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 gufo model list --registry
 ```
 
 ## Text
 
-Chat and completions; many read images too. 43 models.
+Chat and completions; many read images too. 49 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
@@ -37,10 +37,10 @@ Chat and completions; many read images too. 43 models.
 | `deepseek41-q2` | DeepSeek V4.1 Flash 1214, UD-Q2_K_XL | built in | 340.7 GB |  |  |
 | `deepseek41-q4` | DeepSeek V4.1 Flash 1214, UD-Q4_K_XL | built in | 512.7 GB |  |  |
 | `inkling-2-mini` | Inkling 2 Mini, Q4, images | built in | 18.6 GB | 69 GiB (1M context) | `inkling-2-mini` |
-| `nemochonk-nano-95b-a7b-q4` | NemoChonk Nano 95B-A7B Preview (a Mistral 5 Nano preview), Q4, MTP drafting, images | built in | 60.3 GB | 83 GiB (1M context) | `mistral5-nano` |
+| `nemochonk-nano-95b-a7b-q4` | NemoChonk Nano 95B-A7B Preview (a Mistral 5 Nano preview), Q4, MTP drafting, images | built in | 60.3 GB | 84 GiB (1M context) | `mistral5-nano` |
 | `qwen27-q4` | Qwen3.8 27B, Q4 | built in | 19.7 GB | 53 GiB (256K context) | `qwen3.8-27b` |
 | `qwen27-q8` | Qwen3.8 27B, Q8 | built in | 33.5 GB | 65 GiB (256K context) | `qwen3.8-27b-q8` |
-| `flash-next-q4` | Qwen3.8 Flash-Next, Q4, images | built in | 112.6 GB | 108 GiB (256K context) | `flash-next` |
+| `flash-next-q4` | Qwen3.8 Flash-Next, Q4, images | built in | 112.6 GB | 109 GiB (256K context) | `flash-next` |
 | `qwen4-35b-a3b-q4` | Qwen4 35B-A3B, Q4, DFlash2 drafting, images | built in | 37.4 GB | 67 GiB (1M context) | `chat` |
 | `qwen4-35b-a3b-q8` | Qwen4 35B-A3B, Q8, DFlash2 drafting, images | built in | 63.4 GB | 80 GiB (1M context) | `qwen4-35b-q8` |
 | `diffusiongemma-26b` | DiffusionGemma 26B-A4B, block-diffusion text model | `diffusion_gemma` | after install |  |  |
@@ -58,14 +58,20 @@ Chat and completions; many read images too. 43 models.
 | `Bienenelfe 1.1` | Aleph Alpha Bienenelfe 1.1, 75B-A3.44B MoE, 256K context | `kolibri1` | after install |  |  |
 | `Kolibri 1.1` | Aleph Alpha Kolibri 1.1, 75B-A3.44B MoE, 256K context | `kolibri1` | after install |  |  |
 | `d1-omni-2b` | d1-Omni 2B, images | `lfm3` | 2.5 GB |  |  |
-| `lfm3-1.7b` | LFM3 1.7B | `lfm3` | 1.8 GB |  |  |
-| `lfm3-vl-2b` | LFM3-VL 2B, images | `lfm3` | 2.2 GB |  |  |
+| `lfm3-1.7b` | LFM3 1.7B | `lfm3` | 2.2 GB |  |  |
+| `lfm3-vl-2b` | LFM3-VL 2B, images | `lfm3` | 2.6 GB |  |  |
 | `Ling 3.2 Air` | inclusionAI Ling 3.2 Air, 124B-A5.1B, images, tools and reasoning | `ling32air` | after install |  |  |
 | `medgemma-2-26B-A4B-it` | Google MedGemma 2 26B-A4B, text and images, BF16 | `medgemma` | after install |  |  |
 | `medgemma-2-26B-A4B-it-Q8_0` | Google MedGemma 2 26B-A4B, text and images, Q8_0 | `medgemma` | after install |  |  |
-| `muse-glimmer-30b` | Meta Muse-Glimmer-30B, BF16 | `muse_glimmer` | 59.6 GB |  |  |
-| `muse-glimmer-30b-ud-q4-k-xl` | Meta Muse-Glimmer-30B, UD-Q4_K_XL, DFlash drafting, images | `muse_glimmer` | 18.9 GB |  |  |
-| `muse-glimmer-30b-ud-q6-k-xl` | Meta Muse-Glimmer-30B, UD-Q6_K_XL, DFlash drafting, images | `muse_glimmer` | 29.3 GB |  |  |
+| `Muse-Glimmer-1.5-30B-INT4` | Meta Muse Glimmer 1.5 30B, Meta's INT4 or Unsloth GGUF, DFlash2 drafting, images | `muse_glimmer` | after install |  |  |
+| `muse-glimmer-1.5-30b` | Meta Muse Glimmer 1.5 30B, BF16, images | `muse_legacy` | 59.6 GB |  |  |
+| `muse-glimmer-1.5-30b-int4-q4-k` | Meta Muse Glimmer 1.5 30B, INT4 Q4_K, DFlash2 drafting, images | `muse_legacy` | 19.3 GB |  |  |
+| `muse-glimmer-1.5-30b-q8-0` | Meta Muse Glimmer 1.5 30B, Q8_0, DFlash2 drafting, images | `muse_legacy` | 34.7 GB |  |  |
+| `muse-glimmer-1.5-30b-ud-q4-k-xl` | Meta Muse Glimmer 1.5 30B, UD-Q4_K_XL, DFlash2 drafting, images | `muse_legacy` | 19.3 GB |  |  |
+| `muse-glimmer-30b` | Meta Muse-Glimmer-30B, BF16 | `muse_legacy` | 59.6 GB |  |  |
+| `muse-glimmer-30b-gguf` | Meta Muse Glimmer 1.0 and 1.5 GGUF profiles kept from earlier releases | `muse_legacy` | after install |  |  |
+| `muse-glimmer-30b-ud-q4-k-xl` | Meta Muse-Glimmer-30B, UD-Q4_K_XL, DFlash drafting, images | `muse_legacy` | 18.9 GB |  |  |
+| `muse-glimmer-30b-ud-q6-k-xl` | Meta Muse-Glimmer-30B, UD-Q6_K_XL, DFlash drafting, images | `muse_legacy` | 29.3 GB |  |  |
 | `nemotron-3.5-bolt` | NVIDIA Nemotron 3.5 Bolt 74B-A9B, LiLiCorr drafting, images | `nemotron` | 24.8 GB |  |  |
 | `nemotron-3.5-bolt-e4b` | NVIDIA Nemotron 3.5 Bolt E4B, text and images | `nemotron_e4b` | after install |  |  |
 | `flash-next-exl3-2bpw` | Qwen3.8 Flash-Next, EXL3 2.05 bpw | `qwen38_flash_next_exl3` | 63.6 GB |  |  |
@@ -111,7 +117,7 @@ Speech to text. 6 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `qwen3-asr` | Qwen3-ASR 1.7B | built in | 4.7 GB | 6 GiB | `transcribe` |
+| `qwen3-asr` | Qwen3-ASR 1.7B | built in | 4.7 GB | 8 GiB | `transcribe` |
 | `nemotron-3.5-transcribe` | NVIDIA Nemotron 3.5 Transcribe 30B-A4B: speakers, word times, overlapping speech | `call_diarization` | 22.0 GB |  |  |
 | `cohere-transcribe-2` | Cohere Transcribe 2 (2B), 14 languages, on the NPU | `cohere_transcribe` | 4.3 GB |  |  |
 | `lfm3-audio-2b` | LFM3-Audio 2B: transcription and speech in one model | `lfm3` | 2.4 GB |  |  |
@@ -120,11 +126,12 @@ Speech to text. 6 models.
 
 ## Speech
 
-Text to speech. 4 models.
+Text to speech. 5 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 7 GiB | `speech-clone` |
+| `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 9 GiB | `speech-clone` |
+| `fish-drama-3` | Fish Audio Drama-3, 35B MoE (3B active), speech and voice cloning | `fish_drama3` | after install |  |  |
 | `omnivoice` | k2-fsa OmniVoice: multilingual, voice design and cloning | `omnivoice` | 3.3 GB |  |  |
 | `voxcpm2` | OpenBMB VoxCPM2: multilingual 48 kHz speech, voice design and cloning | `voxcpm` | 5.0 GB |  |  |
 | `voxcpm2-q8` | OpenBMB VoxCPM2, Q8_0 GGUF | `voxcpm` | 3.0 GB |  |  |
@@ -140,7 +147,7 @@ Generation and edits. 11 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `qwen-image-2.1` | Qwen-Image 2.1: generation and edits | built in | 33.1 GB | 36 GiB | `image-full` |
+| `qwen-image-2.1` | Qwen-Image 2.1: generation and edits | built in | 33.1 GB | 37 GiB | `image-full` |
 | `qwen-image-2.1-turbo` | Qwen-Image 2.1 Turbo: generation and edits, fewer steps | built in | 32.5 GB | 36 GiB | `image` |
 | `flux-2-klein-4b` | FLUX.2 Klein 4B, text-to-image, img2img and multi-reference edits | `flux_klein` | after install |  |  |
 | `flux-2-klein-9b` | FLUX.2 Klein 9B | `flux_klein` | after install |  |  |
@@ -158,7 +165,7 @@ Video generation. 1 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `minimax-h3` | MiniMax H3: video from text or an image, with sound | built in | 144.1 GB | 44 GiB | `minimax-h3` |
+| `minimax-h3` | MiniMax H3: video from text or an image, with sound | built in | 144.1 GB | 52 GiB | `minimax-h3` |
 
 ## Music
 
@@ -177,7 +184,7 @@ Verdicts, classifications, and readouts of a model's internals. 17 models.
 | --- | --- | --- | --- | --- | --- |
 | `gemma-scope-2-270m-it` | Gemma 3 270M IT with Gemma Scope 2 sparse autoencoders (test size) | `gemmascope` | 0.7 GB |  |  |
 | `gemma-scope-2-27b-it` | Gemma 3 27B IT with Gemma Scope 2 sparse autoencoders | `gemmascope` | 56.3 GB |  |  |
-| `muse-glimmer-30b-jlens` | Jacobian lens of Meta Muse-Glimmer-30B: the tokens each layer is poised to say | `muse_glimmer` | 64.1 GB |  |  |
+| `muse-glimmer-30b-jlens` | Jacobian lens of Meta Muse-Glimmer-30B: the tokens each layer is poised to say | `muse_legacy` | 64.1 GB |  |  |
 | `pplx-decider-flash-v1.3` | Perplexity pplx-decider-flash v1.3: yes/no, choice and score questions | `pplx_decider` | 7.0 GB |  |  |
 | `pplx-decider-v1.3` | Perplexity pplx-decider v1.3 (27B): yes/no, choice and score questions | `pplx_decider` | 32.6 GB |  |  |
 | `privacy-filter` | OpenAI Privacy Filter: finds and redacts personal data and secrets | `privacy_filter` | 2.8 GB |  |  |
@@ -195,13 +202,14 @@ Verdicts, classifications, and readouts of a model's internals. 17 models.
 
 ## Not yet for this Gufo
 
-These extensions have no reviewed release for Gufo 0.44.0's extension API, so their models
+These extensions have no reviewed release for Gufo 0.45.0's extension API, so their models
 aren't listed above. Two would add kinds no model above serves: upscaling and 3D.
 
 | Extension | What it serves |
 | --- | --- |
 | `ace_step` | ACE-Step 1.5 XL music generation |
 | `clef2` | Cloudflare's Clef-2 decision model |
-| `gufo3d` | Image to 3D: TripoSG, TRELLIS.2 and Hunyuan3D-2.1 |
+| `ming_image` | inclusionAI Ming-Image-0.2-Design text to image |
+| `nemochonk_exl3` | NemoChonk Nano 95B-A7B in EXL3 (2.18 to 3.16 bpw), MTP, vision and LoRAs |
 | `upscale` | Real-ESRGAN x2 and x4 image and video upscaling |
 | `vibevoice_asr` | Microsoft VibeVoice-ASR: speaker-attributed, timestamped transcription |

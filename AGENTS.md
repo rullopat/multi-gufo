@@ -77,7 +77,8 @@ checksums. Move that version with the stack's llama-swap.
 ## What we know about Gufo
 
 Read in Gufo's source at main `481dc4a`, just after v0.43.0, on 2026-12-18, and checked again
-against v0.44.0 on 2026-12-20 (MG-012). Check again when the stack's image changes.
+against v0.44.0 on 2026-12-20 (MG-012) and v0.45.0 on 2026-12-24 (MG-016). Check again when the
+stack's image changes.
 
 - `gufo serve [server options] <modality> [model options]` serves one model per process.
   multi-gufo puts `--host` and `--port` before the modality and everything else after, as
@@ -111,7 +112,8 @@ against v0.44.0 on 2026-12-20 (MG-012). Check again when the stack's image chang
   35B-A3B, Inkling, DeepSeek and Mistral 5 Nano, 262,144 for the Qwen3.8 models. Each session
   reserves its full context (about 23 GiB per 1M-token session for Qwen4, 32 for Inkling), so
   set `--sessions` with it. DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
-  with a 1M context, 84 GiB keeps it inside the 112 GiB budget (MG-011). Mistral 5 Nano
+  with a 1M context, 84 GiB kept it inside the 112 GiB budget (MG-011) and 82 GiB does on
+  0.45.0, which uses about 2 GiB more (MG-016). Mistral 5 Nano
   (Gufo's `nemochonk-nano-95b-a7b-q4`, an extension built into Gufo since 0.44.0) maps its K/V
   as the context fills instead; Gufo announces the rest at load as `state_outstanding_mib`
   (10.7 GiB for 1M tokens), which `measure` counts, and a 1,039,426-token prompt took 11.2 GiB
@@ -127,9 +129,12 @@ against v0.44.0 on 2026-12-20 (MG-012). Check again when the stack's image chang
 - Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until
   the job ends only on the experimental media routes (music, sound effects, upscaling,
   interpolation, 3D); `POST /v1/videos` answers 202 at once whatever it is sent (seen
-  2026-12-19). Clients poll `GET /v1/videos/{id}`, then fetch `/content`; through llama-swap
-  each poll counts as a request and restarts the model's `ttl`. `X-Gufo-Job-ID` (24 lowercase
-  hex digits) lets the client follow or cancel a job.
+  2026-12-19). Clients poll `GET /v1/videos/{id}`, then fetch `/content`; through llama-swap's
+  `/upstream/` each poll counts as a request and restarts the model's `ttl`. `X-Gufo-Job-ID` (24
+  lowercase hex digits) lets the client follow or cancel a job. Since 0.45.0 the servers that run
+  jobs (`video`, `audio-generation`, `frame-postprocess`, `object-generation`) add `jobs_queued`
+  and `jobs_running` to `/ready` and `/health` (gufo#2291); a deleted job counts as running until
+  its work returns.
 - Qwen3-TTS: Gufo serves the CustomVoice (nine built-in voices), VoiceDesign (`instructions`)
   and Base (cloning) checkpoints, but `gufo model install` offers only Base (`qwen3-tts`); the
   others are downloaded and given to the stack as a path. Base clones per request too:
@@ -145,8 +150,8 @@ against v0.44.0 on 2026-12-20 (MG-012). Check again when the stack's image chang
 
 ## What we know about llama-swap
 
-Read in v284, released 2026-12-17; the stack runs v285 (2026-12-20) since 0.1.2, whose changes touch
-none of the keys multi-gufo writes (authentication and UI sessions only).
+Read in v284, released 2026-12-17; the stack runs v286 (2026-12-23) since 0.3.0. v285 touched none
+of the keys multi-gufo writes (authentication and UI sessions only); v286 added `/v1/videos`.
 
 - The capacity router: `routing.router.use: capacity`, pools under
   `routing.router.settings.capacity.pools`, and `capacities` and `evict_cost` per model. It keeps
@@ -157,10 +162,17 @@ none of the keys multi-gufo writes (authentication and UI sessions only).
   progress changes.
 - It routes by the request's `model` for chat, responses, completions, messages, embeddings,
   rerank, speech, transcriptions, voices, image generation and edits, and `/v1/systemone`, and
-  `/v1/realtime` by query. It doesn't route `/v1/videos`
-  ([#990](https://github.com/mostlygeek/llama-swap/issues/990)), Gufo's experimental media
-  routes ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)) or Gufo's TTS stream
+  `/v1/realtime` by query. It doesn't route Gufo's experimental media routes
+  ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)) or Gufo's TTS stream
   WebSocket: reach those through `/upstream/<model>/<path>`.
+- Since v286 it routes `/v1/videos` by the `POST`'s `model`, and the job's other requests by its
+  ID. It polls each job every 2 s and keeps the model from being swapped out or unloaded by its
+  `ttl` until the job fails, is cancelled, or completes and is downloaded; `models.*.async.wait`
+  (60 s by default, 0 without limit) bounds the wait for the download while another model waits.
+  It follows only jobs created through `/v1/videos`, not through `/upstream/`, and reads only the
+  job's `status` (`queued`, `in_progress`, `completed`, `failed`, …) and `progress`. Other media
+  jobs still look idle: `busyCheck`
+  ([#1253](https://github.com/mostlygeek/llama-swap/pull/1253)) would read Gufo's `jobs_*`.
 - It already knows Gufo: a capability prober and a usage reader for draft rounds. The prober
   runs when a model becomes ready, isn't kept across restarts, and found only text input for
   Qwen4 (no images, tools or reasoning), so `gen` declares each model's `capabilities`: values

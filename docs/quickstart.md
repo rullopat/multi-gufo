@@ -54,7 +54,7 @@ Install the release multi-gufo is tested with (CI checks every change against it
 checksum:
 
 ```sh
-v=285
+v=286
 cd "$(mktemp -d)"
 curl -fsSLO "https://github.com/mostlygeek/llama-swap/releases/download/v$v/llama-swap_${v}_linux_amd64.tar.gz"
 curl -fsSLO "https://github.com/mostlygeek/llama-swap/releases/download/v$v/llama-swap_${v}_checksums.txt"
@@ -80,10 +80,10 @@ Its default models, one of each kind:
 | `chat` | Qwen4 35B-A3B, text and images, 1,048,576-token context | 37.4 GB | 67 GiB |
 | `embed` | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | `rerank` | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 2 GiB |
-| `transcribe` | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 6 GiB |
-| `speech` | Qwen3-TTS CustomVoice, text to speech, nine named voices | 4.5 GB | 7 GiB |
+| `transcribe` | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 8 GiB |
+| `speech` | Qwen3-TTS CustomVoice, text to speech, nine named voices | 4.5 GB | 8 GiB |
 | `image` | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 36 GiB |
-| `minimax-h3` | MiniMax H3, video | 144.1 GB | 44 GiB |
+| `minimax-h3` | MiniMax H3, video | 144.1 GB | 52 GiB |
 
 They take about 226 GB of disk, and the example lists twelve more models (step 4). You
 don't need all of them: the stack can list models you never install. Only installed models are served (step 5), so leave the file as it is and
@@ -108,12 +108,12 @@ The example's models come in three groups (`groups` in the stack):
 | --- | --- | --- | --- |
 | `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 1,048,576-token context | 18.6 GB | 69 GiB |
 | `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 53 GiB |
-| `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 1,048,576-token context | 60.3 GB | 83 GiB |
-| `flash-next` | Qwen3.8 Flash-Next, the largest Qwen, text and images, 262,144-token context | 112.6 GB | 108 GiB |
+| `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 1,048,576-token context | 60.3 GB | 84 GiB |
+| `flash-next` | Qwen3.8 Flash-Next, the largest Qwen, text and images, 262,144-token context | 112.6 GB | 109 GiB |
 | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 1,048,576-token context | 306.4 GB | 111 GiB |
-| `speech-design` | Qwen3-TTS VoiceDesign, a voice described in the request's `instructions` | 4.5 GB | 7 GiB |
-| `speech-clone` | Qwen3-TTS Base, a voice cloned from a recording sent with each request | 4.5 GB | 7 GiB |
-| `image-full` | Qwen-Image 2.1, 40 steps: slower than `image` and finer | 33.1 GB | 36 GiB |
+| `speech-design` | Qwen3-TTS VoiceDesign, a voice described in the request's `instructions` | 4.5 GB | 9 GiB |
+| `speech-clone` | Qwen3-TTS Base, a voice cloned from a recording sent with each request | 4.5 GB | 9 GiB |
+| `image-full` | Qwen-Image 2.1, 40 steps: slower than `image` and finer | 33.1 GB | 37 GiB |
 | `music` | YuE2 3B, songs from a style and lyrics | 7.8 GB | 12 GiB |
 | `guard` | Qwen3Guard-Gen 4B, safety verdicts on prompts and replies | 8.8 GB | 10 GiB |
 

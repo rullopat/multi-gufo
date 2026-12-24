@@ -201,14 +201,17 @@ Each entry under `models` is a name clients send:
   `memory_gib` and `gpu_queues` say and measures nothing: run `multi-gufo
   measure -write` after pulling, and again after changing a model's context,
   sessions or cache. The example's figures are one machine's.
-- **Video and Gufo's experimental media routes aren't routed by model** in
-  llama-swap yet ([#990](https://github.com/mostlygeek/llama-swap/issues/990),
-  [#1458](https://github.com/mostlygeek/llama-swap/issues/1458)). Use
-  `/upstream/<name>/v1/videos`.
-- **An async job looks idle to llama-swap**, which may unload a model mid-render.
-  Poll the job through `/upstream/` while it runs: each poll restarts the model's
-  `ttl`. `Prefer: wait` holds the request open only on Gufo's experimental media
-  routes, not on `/v1/videos`.
+- **Gufo's experimental media routes aren't routed by model** in llama-swap yet
+  ([#1458](https://github.com/mostlygeek/llama-swap/issues/1458)): music, sound
+  effects, upscaling, interpolation and 3D go through `/upstream/<name>/...`.
+  Video goes through `/v1/videos`, which llama-swap routes since v286.
+- **A media job looks idle to llama-swap**, which may unload the model mid-job.
+  llama-swap follows video jobs created through `/v1/videos` and keeps their model
+  loaded, but not the other media jobs. Gufo reports its queued and running jobs in
+  `/ready` since 0.45.0, which llama-swap doesn't read yet
+  ([#1252](https://github.com/mostlygeek/llama-swap/issues/1252)): send `Prefer:
+  wait` to hold the request open, or poll the job while it runs, since each poll
+  restarts the model's `ttl`.
 
 ## Next
 

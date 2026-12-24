@@ -3,7 +3,7 @@
 One story per file, `MG-NNN-short-slug.md`, in `todo/` (ready), `draft/` (an idea that needs
 research or a decision) or `done/`. Move the file when its state changes; IDs are never reused.
 
-## Where things stand (2026-12-21)
+## Where things stand (2026-12-25)
 
 [MG-001](done/MG-001-first-run-on-strix-halo.md) is done: the example stack, plus Qwen3-TTS's
 CustomVoice and VoiceDesign served by path, ran end to end on the Strix Halo through one
@@ -32,22 +32,21 @@ models come from; Qwen3Guard-Gen-4B is the stack's first decision model, 19 in a
 list more than you pull; [the quick start](../quickstart.md) walks through every step.
 [MG-015](done/MG-015-groups-of-models.md): `groups` in the stack; the example's `default` is one
 model of each kind, and `extended` adds the other text, speech, image, music and safety models.
+[MG-016](done/MG-016-gufo-0.45-and-llama-swap-v286.md) moved the stack to Gufo 0.45.0 and
+llama-swap v286, which keeps a video model loaded while its job runs: video goes through
+`/v1/videos`.
 
 ## Next actions, in order
 
 1. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
    endpoints by model. [#1469](https://github.com/mostlygeek/llama-swap/pull/1469), by the
    issue's author, works here (tested 2026-12-21); it waits for the maintainers.
-2. [MG-008](todo/MG-008-job-aware-unloading.md) **Don't unload a model mid-job**: seen
-   happening on 2026-12-21. Needs Gufo to report its jobs in `/ready` and llama-swap to wait on
-   it ([gufo#2291](https://github.com/gufo-org/gufo/issues/2291),
-   [llama-swap#1252](https://github.com/mostlygeek/llama-swap/issues/1252)); both asked
-   2026-12-21.
+2. [MG-008](todo/MG-008-job-aware-unloading.md) **Don't unload a model mid-job**: done for
+   video by llama-swap v286. Gufo 0.45.0 reports its jobs in `/ready`; music, sound effects,
+   upscaling and 3D wait for llama-swap to read them
+   ([llama-swap#1252](https://github.com/mostlygeek/llama-swap/issues/1252)).
 
-Drafts, for after those:
-
-- [MG-007](draft/MG-007-llama-swap-videos.md) `/v1/videos` in llama-swap
-  ([#990](https://github.com/mostlygeek/llama-swap/issues/990)).
+[MG-007](done/MG-007-llama-swap-videos.md), `/v1/videos` in llama-swap, was done upstream in v286.
 
 ## Story format
 

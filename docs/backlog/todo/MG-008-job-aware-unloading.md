@@ -1,7 +1,7 @@
 # Don't unload a model while its job runs
 
 **Code:** MG-008
-**Status:** Todo: waiting on Gufo and llama-swap
+**Status:** Todo: video done; the other media jobs wait on llama-swap
 
 ## Story
 
@@ -38,5 +38,18 @@ job ends, so that another request can't unload it mid-render.
   ([gufo-org/gufo#2291](https://github.com/gufo-org/gufo/issues/2291)), and told llama-swap
   that Gufo fits `busyCheck: {endpoint: /ready, fields: [jobs_queued, jobs_running]}`
   ([comment on #1252](https://github.com/mostlygeek/llama-swap/issues/1252#issuecomment-7906921267)).
-- Next, once both land: `gen` writes `busyCheck` for video and media models, and the README's
-  known gap about async jobs goes.
+
+## Progress (2026-12-25)
+
+- Gufo 0.45.0 has the counts (gufo-org/gufo#2299): `/ready` and `/health` on the video,
+  audio-generation, frame-postprocess and object-generation servers add `jobs_queued` and
+  `jobs_running`.
+- llama-swap v286 follows video jobs itself (#1545): a job created through `/v1/videos` keeps
+  its model loaded until the video is downloaded, or `async.wait` (60 s) after it completes with
+  another model waiting. Tested in MG-016: a music request waited for an 11-minute render. The
+  stack routes video through `/v1/videos` since 0.3.0.
+- The other media jobs are still lost: v286 doesn't read Gufo's counts, and evicted a music job
+  6 s after a video request while `/ready` said `jobs_running: 1` (MG-016). `busyCheck` (#1253)
+  is still open, unchanged since 2026-11-29.
+- Next, once llama-swap reads a busy signal: `gen` writes it for the audio-generation,
+  frame-postprocess and object-generation models, and the README's known gap goes.
