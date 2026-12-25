@@ -261,10 +261,12 @@ func ServeCommand(st *stack.Stack, store *gufo.Store, name string) (gufo.Command
 		Env:           m.Env,
 		Args:          m.Args,
 	}
-	// Gufo's video server keeps its own model names: the name a request sends
-	// selects a speed preset.
-	if m.Serve != "video" {
-		spec.ServedNames = append([]string{name}, m.Aliases...)
+	for _, served := range append([]string{name}, m.Aliases...) {
+		// Gufo's video server answers to its own names, some of which select
+		// a speed preset; given as a served name, one would lose its preset.
+		if m.Serve != "video" || !strings.HasPrefix(served, "minimax-h3") {
+			spec.ServedNames = append(spec.ServedNames, served)
+		}
 	}
 	if m.Cache != nil {
 		spec.CacheRAMBytes = gibToBytes(m.Cache.RAMGiB)

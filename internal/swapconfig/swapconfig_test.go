@@ -47,7 +47,7 @@ func TestGenerate_Example(t *testing.T) {
 		t.Fatalf("%d models, want %d", len(cfg.Models), len(st.Models))
 	}
 
-	chat := cfg.Models["chat"]
+	chat := cfg.Models["qwen4-35b"]
 	if chat.Capacities[PoolMemory] != 56*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
 		t.Errorf("chat capacities = %v", chat.Capacities)
 	}
@@ -69,7 +69,7 @@ func TestGenerate_Example(t *testing.T) {
 	// MG-001's failing set: chat, embed, rerank and transcribe overran the
 	// GPU's 8 queues, so together they must not fit the pool.
 	queues := 0
-	for _, name := range []string{"chat", "embed", "rerank", "transcribe"} {
+	for _, name := range []string{"qwen4-35b", "embeddinggemma-2", "qwen3-reranker-0.6b", "qwen3-asr"} {
 		queues += cfg.Models[name].Capacities[PoolQueues]
 	}
 	if queues <= pools[PoolQueues] {
@@ -77,8 +77,8 @@ func TestGenerate_Example(t *testing.T) {
 	}
 
 	video := cfg.Models["minimax-h3"]
-	if strings.Contains(video.Cmd, "--served-model-name") {
-		t.Errorf("video keeps Gufo's own names:\n%s", video.Cmd)
+	if !strings.Contains(video.Cmd, "--served-model-name video") || strings.Contains(video.Cmd, "--served-model-name minimax-h3") {
+		t.Errorf("video is served by its aliases, and keeps Gufo's own names:\n%s", video.Cmd)
 	}
 	if !strings.Contains(video.Cmd, "--root /data/jobs") {
 		t.Errorf("video cmd lacks its job root:\n%s", video.Cmd)
@@ -87,7 +87,7 @@ func TestGenerate_Example(t *testing.T) {
 		t.Errorf("video ttl = %v", video.TTL)
 	}
 
-	if cfg.Hooks == nil || strings.Join(cfg.Hooks.OnStartup.Preload, ",") != "chat" {
+	if cfg.Hooks == nil || strings.Join(cfg.Hooks.OnStartup.Preload, ",") != "qwen4-35b" {
 		t.Errorf("hooks = %+v", cfg.Hooks)
 	}
 }
@@ -144,7 +144,7 @@ func TestMarshal_ReadsBackAsLlamaSwapConfig(t *testing.T) {
 	if err := yaml.Unmarshal(data, &back); err != nil {
 		t.Fatalf("the output is not YAML: %v", err)
 	}
-	if back.Models["chat"].Cmd != cfg.Models["chat"].Cmd {
+	if back.Models["qwen4-35b"].Cmd != cfg.Models["qwen4-35b"].Cmd {
 		t.Errorf("cmd changed in the round trip")
 	}
 	// llama-swap's own keys, as its config.example.yaml spells them.
@@ -157,7 +157,7 @@ func TestMarshal_ReadsBackAsLlamaSwapConfig(t *testing.T) {
 			t.Errorf("top-level key %s missing", key)
 		}
 	}
-	chat := raw["models"].(map[string]any)["chat"].(map[string]any)
+	chat := raw["models"].(map[string]any)["qwen4-35b"].(map[string]any)
 	for _, key := range []string{"cmd", "cmdStop", "checkEndpoint", "aliases", "capacities", "evict_cost", "capabilities", "metadata"} {
 		if _, ok := chat[key]; !ok {
 			t.Errorf("model key %s missing", key)
@@ -170,7 +170,7 @@ func TestMarshal_ReadsBackAsLlamaSwapConfig(t *testing.T) {
 			t.Errorf("capabilities key %s missing: %v", key, caps)
 		}
 	}
-	speech := raw["models"].(map[string]any)["speech"].(map[string]any)
+	speech := raw["models"].(map[string]any)["qwen3-tts-customvoice"].(map[string]any)
 	if voices := speech["capabilities"].(map[string]any)["voices"]; voices == nil {
 		t.Errorf("speech capabilities lack voices: %v", speech["capabilities"])
 	}
@@ -184,19 +184,19 @@ func TestGenerate_Capabilities(t *testing.T) {
 	}
 	for name, want := range map[string]Capabilities{
 		// The example's chat has its projector, so it reads images.
-		"chat": {In: []string{"text", "image"}, Out: []string{"text"}, Tools: true, Context: 524288,
+		"qwen4-35b": {In: []string{"text", "image"}, Out: []string{"text"}, Tools: true, Context: 524288,
 			ReasoningEfforts: []string{"none", "low", "high", "xhigh"}},
-		"embed":      {In: []string{"text"}, Embeddings: true},
-		"rerank":     {In: []string{"text"}, Reranker: true},
-		"transcribe": {In: []string{"audio"}, Out: []string{"text"}},
-		"speech": {In: []string{"text"}, Out: []string{"audio"},
+		"embeddinggemma-2":    {In: []string{"text"}, Embeddings: true},
+		"qwen3-reranker-0.6b": {In: []string{"text"}, Reranker: true},
+		"qwen3-asr":           {In: []string{"audio"}, Out: []string{"text"}},
+		"qwen3-tts-customvoice": {In: []string{"text"}, Out: []string{"audio"},
 			Voices: []string{"aiden", "dylan", "eric", "ono_anna", "ryan", "serena", "sohee", "uncle_fu", "vivian"}},
-		"speech-clone": {In: []string{"text"}, Out: []string{"audio"}, Voices: []string{"voice-clone"}},
+		"qwen3-tts-base": {In: []string{"text"}, Out: []string{"audio"}, Voices: []string{"voice-clone"}},
 		// Music takes no input llama-swap knows: text in and audio out reads as speech.
-		"music":      {Out: []string{"audio"}},
-		"guard":      {Out: []string{"decisions"}},
-		"image":      {In: []string{"text", "image"}, Out: []string{"image"}},
-		"minimax-h3": {In: []string{"text", "image"}, Out: []string{"video"}},
+		"yue2-3b":              {Out: []string{"audio"}},
+		"qwen3guard-gen-4b":    {Out: []string{"decisions"}},
+		"qwen-image-2.1-turbo": {In: []string{"text", "image"}, Out: []string{"image"}},
+		"minimax-h3":           {In: []string{"text", "image"}, Out: []string{"video"}},
 	} {
 		got := cfg.Models[name].Capabilities
 		if got == nil || !reflect.DeepEqual(*got, want) {
@@ -205,13 +205,13 @@ func TestGenerate_Capabilities(t *testing.T) {
 	}
 
 	for name, want := range map[string]Listing{
-		"chat": {Modality: "llm", Kind: "Chat", Route: "/v1/chat/completions",
+		"qwen4-35b": {Modality: "llm", Kind: "Chat", Route: "/v1/chat/completions",
 			Also: []string{"/v1/responses", "/v1/messages", "/v1/completions"}},
-		"speech": {Modality: "tts", Kind: "Text to speech", Route: "/v1/audio/speech",
-			Also:   []string{"/v1/audio/voices?model=speech"},
+		"qwen3-tts-customvoice": {Modality: "tts", Kind: "Text to speech", Route: "/v1/audio/speech",
+			Also:   []string{"/v1/audio/voices?model=qwen3-tts-customvoice"},
 			Voices: []string{"aiden", "dylan", "eric", "ono_anna", "ryan", "serena", "sohee", "uncle_fu", "vivian"}},
-		"music": {Modality: "audio-generation", Kind: "Music and sound", Route: "/upstream/music/v1/audio/music",
-			Also: []string{"/upstream/music/v1/audio/sound-effects"}},
+		"yue2-3b": {Modality: "audio-generation", Kind: "Music and sound", Route: "/upstream/yue2-3b/v1/audio/music",
+			Also: []string{"/upstream/yue2-3b/v1/audio/sound-effects"}},
 		"minimax-h3": {Modality: "video", Kind: "Video", Route: "/v1/videos"},
 	} {
 		got := cfg.Models[name].Metadata
@@ -248,12 +248,12 @@ func TestCapabilities_ByModality(t *testing.T) {
 func TestDataDirs(t *testing.T) {
 	st, _ := example(t)
 	dirs := strings.Join(DataDirs(st), "\n")
-	for _, want := range []string{"/srv/data/chat\n/srv/data/chat/cache", "/srv/data/minimax-h3"} {
+	for _, want := range []string{"/srv/data/qwen4-35b\n/srv/data/qwen4-35b/cache", "/srv/data/minimax-h3"} {
 		if !strings.Contains(dirs, want) {
 			t.Errorf("dirs lack %s:\n%s", want, dirs)
 		}
 	}
-	if strings.Contains(dirs, "/srv/data/speech/cache") {
+	if strings.Contains(dirs, "/srv/data/qwen3-tts-customvoice/cache") {
 		t.Errorf("only models with a disk cache get a cache directory:\n%s", dirs)
 	}
 }

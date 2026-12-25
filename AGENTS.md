@@ -95,8 +95,9 @@ stack's image changes.
   `--component ROLE`, it installs the required ones and those named (plus any already
   installed), not the defaults. Models resolved from a repository (`owner/name`) refuse
   `--component`.
-- `--served-model-name` repeats for aliases on every modality but `video`, whose fixed names
-  (`minimax-h3`) select a speed preset.
+- `--served-model-name` repeats for aliases on every modality. On `video` (checked on 0.45.0) a
+  served name means plain `minimax-h3`, so `gen` leaves out names that start with it: some of
+  Gufo's own select a speed preset.
 - While loading, every route answers 503; `/ready` returns 200 once requests can run. Text
   models put `progress` and `message` in the 503 body, which llama-swap shows.
 - A GPU reset makes Gufo exit with status 75 (`device_lost`), for a supervisor to restart it.

@@ -347,7 +347,7 @@ func TestRun_Sets(t *testing.T) {
 	if code := run([]string{"sets", "-f", example, "-all", "-n", "2"}, &stdout, &stderr); code != exitOK {
 		t.Fatalf("exit %d: %s", code, stderr.String())
 	}
-	for _, want := range []string{"1 GiB *  111 GiB", "more (-n 0 lists them all)", "Never loaded together", "  chat "} {
+	for _, want := range []string{"1 GiB *  111 GiB", "more (-n 0 lists them all)", "Never loaded together", "  qwen4-35b "} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("example: stdout lacks %q:\n%s", want, stdout.String())
 		}

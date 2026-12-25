@@ -42,7 +42,7 @@ func TestStack_ExampleIsValid(t *testing.T) {
 			t.Errorf("warning for the example: %s", w)
 		}
 	}
-	chat := st.Models["chat"]
+	chat := st.Models["qwen4-35b"]
 	want := []string{"--speculative", "dflash2", "--context", "524288", "--sessions", "1"}
 	if strings.Join(chat.Args, " ") != strings.Join(want, " ") {
 		t.Errorf("args = %q, want %q: numbers must read as strings", chat.Args, want)
@@ -353,6 +353,7 @@ models:
   speech:
     model: qwen3-tts
     serve: tts
+    aliases: [voice]
     memory_gib: 7
 groups:
   default: [chat, speech]
@@ -372,6 +373,7 @@ func TestStack_Expand(t *testing.T) {
 		{[]string{"extended"}, "chat,speech,big"},
 		{[]string{"big", "default", "chat"}, "big,chat,speech"},
 		{[]string{"speech"}, "speech"},
+		{[]string{"voice", "speech"}, "speech"},
 	} {
 		got, err := st.Expand(c.names)
 		if err != nil || strings.Join(got, ",") != c.want {

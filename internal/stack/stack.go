@@ -591,10 +591,11 @@ func (st *Stack) groupCycle(name string, path []string) []string {
 	return nil
 }
 
-// Expand turns model and group names into model names, each once, in the
-// order given, a group's in the order it lists them. Without names it
+// Expand turns model names, aliases and group names into model names, each
+// once, in the order given, a group's in the order it lists them. A group
+// wins over an alias of the same name. Without names it
 // expands the default group, or every model when the stack has none. A
-// name that is neither a model nor a group is an error. Validate first: a
+// name that is none of them is an error. Validate first: a
 // cycle of groups is cut short here, not reported.
 func (st *Stack) Expand(names []string) ([]string, error) {
 	if len(names) == 0 {
@@ -602,6 +603,12 @@ func (st *Stack) Expand(names []string) ([]string, error) {
 			return st.ModelNames(), nil
 		}
 		names = []string{DefaultGroup}
+	}
+	owner := map[string]string{} // each alias's model
+	for name, m := range st.Models {
+		for _, alias := range m.Aliases {
+			owner[alias] = name
+		}
 	}
 	var models, unknown []string
 	seen := map[string]bool{}
@@ -617,6 +624,8 @@ func (st *Stack) Expand(names []string) ([]string, error) {
 			for _, member := range members {
 				add(member)
 			}
+		} else if model, ok := owner[name]; ok {
+			add(model)
 		} else {
 			unknown = append(unknown, name)
 		}

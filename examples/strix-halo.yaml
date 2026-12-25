@@ -1,6 +1,6 @@
 # A multi-gufo stack for one Strix Halo machine with 128 GiB: chat, embeddings,
 # reranking, speech in and out, images and video, behind one llama-swap URL;
-# and more to pull: text models for when chat isn't enough, other voices,
+# and more to pull: text models for when qwen4-35b isn't enough, other voices,
 # full-quality images, music and safety verdicts.
 #
 #   multi-gufo validate -f examples/strix-halo.yaml
@@ -38,17 +38,20 @@ machine:
 llama_swap:
   health_check_timeout: 600 # seconds without load progress before giving up
   start_port: 10001
-  preload: [chat]
+  preload: [qwen4-35b]
 
 models:
-  # The main text model. Requests name it "chat" or one of its aliases.
-  chat:
+  # Each model is named after itself, with what it is for as an alias: clients
+  # that ask for "chat" or "image" keep working when another model takes over.
+
+  # The main text model. Requests may also name it "chat" or "qwen4".
+  qwen4-35b:
     model: qwen4-35b-a3b-q4
     description: Qwen4 35B-A3B, Q4, MoE, with the DFlash2 drafter
     components: [dflash2, mmproj] # the drafter, and the projector for images
-    aliases: [qwen4]
+    aliases: [chat, qwen4]
     # Half its context, one conversation at a time, so that it fits beside a
-    # video; chat-1m has all of it. Measured: 37.9 GiB at load, and up to
+    # video; qwen4-35b-1m has all of it. Measured: 37.9 GiB at load, and up to
     # 5.6 GiB more as a conversation fills the context, plus the RAM cache
     # below. 3 GiB more than measure proposed, since Gufo's estimate of what
     # the context takes moves by that much between loads.
@@ -61,10 +64,11 @@ models:
     # Qwen4's own levels; Gufo maps the other reasoning_effort values onto them.
     capabilities: {reasoning_efforts: [none, low, high, xhigh]}
 
-  chat-1m:
+  qwen4-35b-1m:
     model: qwen4-35b-a3b-q4
     description: Qwen4 35B-A3B, Q4, MoE, with the DFlash2 drafter, 1M context
     components: [dflash2, mmproj] # the drafter, and the projector for images
+    aliases: [chat-1m]
     # Its full 1,048,576-token context, one conversation at a time. Measured:
     # 38.4 GiB at load, and up to 20 GiB more as a conversation fills the
     # context (Gufo's estimate ranged from 15.1 to 20.0 GiB over four loads;
@@ -79,7 +83,7 @@ models:
     capabilities: {reasoning_efforts: [none, low, high, xhigh]}
 
   # The newest release of each of Gufo's other text models, at Q4 where it
-  # also offers Q8: smaller and larger than chat, for when a task needs more.
+  # also offers Q8: smaller and larger than qwen4-35b, for when a task needs more.
   # Each runs one conversation at a time. The larger ones fill most of memory,
   # so llama-swap unloads the others to load them. Those with a 1M-token
   # context come twice: with half of it, which leaves room for other models,
@@ -180,7 +184,7 @@ models:
     cache: {ram_gib: 2}
     args: [--stream-experts, --expert-cache-bytes, 88046829568, --context, 1048576, --sessions, 1, --speculative, dspark]
 
-  # Q8 variants of chat and qwen3.8-27b: a little better, about half as
+  # Q8 variants of qwen4-35b and qwen3.8-27b: a little better, about half as
   # fast, and heavier. Only in the extended-q8 group.
 
   # 63.4 GB to pull.
@@ -216,44 +220,47 @@ models:
     cache: {ram_gib: 2}
     args: [--speculative, dflash2, --context, 262144, --sessions, 1]
 
-  embed:
+  embeddinggemma-2:
     model: embeddinggemma-2
+    aliases: [embed]
     serve: embedding
     memory_gib: 2
     evict_cost: 5
     ttl: 1800
 
-  rerank:
+  qwen3-reranker-0.6b:
     model: qwen3-reranker-0.6b
+    aliases: [rerank]
     serve: rerank
     memory_gib: 2
     ttl: 900
 
-  transcribe:
+  qwen3-asr:
     model: qwen3-asr
+    aliases: [transcribe, whisper-1]
     serve: asr
-    aliases: [whisper-1]
     memory_gib: 8
     ttl: 300 # loads in seconds, so free its GPU process soon
 
   # Qwen3-TTS comes in three checkpoints. gufo model install offers only Base
-  # (speech-clone below); the other two are downloaded from their pinned
+  # (qwen3-tts-base below); the other two are downloaded from their pinned
   # Hugging Face source by multi-gufo pull, into the path given, 4.5 GB each.
   # llama-swap lists each one's voices without loading it.
-  speech:
+  qwen3-tts-customvoice:
     model: ~/models/Qwen3-TTS-12Hz-1.7B-CustomVoice
+    aliases: [speech, tts-1]
     source: Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice@0c0e3051f131929182e2c023b9537f8b1c68adfe
     description: Qwen3-TTS CustomVoice, nine built-in voices
     serve: tts
-    aliases: [tts-1]
     memory_gib: 8
     ttl: 300
     capabilities:
       voices: [aiden, dylan, eric, ono_anna, ryan, serena, sohee, uncle_fu, vivian]
 
   # A voice described in words, in the request's instructions.
-  speech-design:
+  qwen3-tts-voicedesign:
     model: ~/models/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+    aliases: [speech-design]
     source: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign@5ecdb67327fd37bb2e042aab12ff7391903235d3
     description: Qwen3-TTS VoiceDesign, a voice described in instructions
     serve: tts
@@ -263,8 +270,9 @@ models:
 
   # Base clones the voice of the recording each request sends, as a data: URL
   # in reference_audio, with its words in reference_text.
-  speech-clone:
+  qwen3-tts-base:
     model: qwen3-tts
+    aliases: [speech-clone]
     description: Qwen3-TTS Base, clones reference_audio
     serve: tts
     memory_gib: 9
@@ -272,30 +280,30 @@ models:
     capabilities: {voices: [voice-clone]}
 
   # Non-commercial weights (Qwen Research License).
-  image:
+  qwen-image-2.1-turbo:
     model: qwen-image-2.1-turbo
+    aliases: [image]
     serve: image
     memory_gib: 36
     ttl: 600
 
   # The full checkpoint: 40 steps by default, slower than Turbo and finer.
-  image-full:
+  qwen-image-2.1:
     model: qwen-image-2.1
+    aliases: [image-full]
     description: Qwen-Image 2.1, 40 steps (non-commercial)
     serve: image
     memory_gib: 37
     ttl: 600
 
   # 144 GB to pull. HF_TOKEN, if set, raises Hugging Face's rate limits.
-  # Gufo's video server keeps its own model names, so this one is named as
-  # requests name it. llama-swap does not route /v1/videos by model yet:
-  # use /upstream/minimax-h3/v1/videos. It answers 202 with a job at once
-  # (Gufo ignores Prefer: wait here): poll /upstream/minimax-h3/v1/videos/{id}
-  # until it completes, which also keeps ttl from unloading the model, then
-  # fetch {id}/content. A 5 s 512x512 clip took 17 minutes on the first host,
-  # using 39 GiB.
+  # Requests go to /v1/videos, which answers 202 with a job at once (Gufo
+  # ignores Prefer: wait here): poll /v1/videos/{id} until it completes, then
+  # fetch {id}/content. llama-swap keeps the model loaded until then. A 5 s
+  # 512x512 clip takes about 11 minutes.
   minimax-h3:
     model: minimax-h3
+    aliases: [video]
     serve: video
     memory_gib: 52
     evict_cost: 20
@@ -303,10 +311,11 @@ models:
     args: [--root, "{data}/jobs", --ttl, 3600]
 
   # Songs from a style and lyrics (CC BY-NC). llama-swap doesn't route Gufo's
-  # media endpoints by model yet: use /upstream/music/v1/audio/music, where
+  # media endpoints by model yet: use /upstream/yue2-3b/v1/audio/music, where
   # Prefer: wait holds the request until the song is done.
-  music:
+  yue2-3b:
     model: yue2-3b
+    aliases: [music]
     description: YuE2 3B, songs from a style and lyrics (CC BY-NC)
     serve: audio-generation
     memory_gib: 12
@@ -317,11 +326,11 @@ models:
   # Safety verdicts on prompts and replies (POST /v1/systemone): Safe, Unsafe
   # or Controversial, with categories. From Gufo's qwen3_guard extension,
   # which multi-gufo pull installs first.
-  guard:
+  qwen3guard-gen-4b:
     model: qwen3guard-gen-4b
+    aliases: [guard, moderation]
     description: Qwen3Guard-Gen 4B, safety verdicts on prompts and replies
     serve: decision
-    aliases: [moderation]
     memory_gib: 10
     gpu_queues: 3 # measured with requests running; decision defaults to 5
     ttl: 900
@@ -330,10 +339,10 @@ models:
 # another group. pull with no names takes default.
 groups:
   # One model of each kind: about 226 GB.
-  default: [chat, embed, rerank, transcribe, speech, image, minimax-h3]
+  default: [qwen4-35b, embeddinggemma-2, qwen3-reranker-0.6b, qwen3-asr, qwen3-tts-customvoice, qwen-image-2.1-turbo, minimax-h3]
   # default, the other text models, and the other speech, image, music and
   # safety models: about 803 GB.
   extended: [default, inkling-2-mini, qwen3.8-27b, mistral5-nano, flash-next, deepseek-v4.1-flash,
-    chat-1m, inkling-2-mini-1m, mistral5-nano-1m, deepseek-v4.1-flash-1m, speech-design, speech-clone, image-full, music, guard]
+    qwen4-35b-1m, inkling-2-mini-1m, mistral5-nano-1m, deepseek-v4.1-flash-1m, qwen3-tts-voicedesign, qwen3-tts-base, qwen-image-2.1, yue2-3b, qwen3guard-gen-4b]
   # extended and the Q8 variants of its text models: about 900 GB.
   extended-q8: [extended, qwen4-35b-q8, qwen4-35b-q8-1m, qwen3.8-27b-q8]

@@ -35,3 +35,10 @@ still possible.
 - Each name has its own prompt cache. A conversation that moves is read again from the start,
   and `chat` and `chat-1m` don't fit together, so moving also loads a model.
 - Not tested: a conversation near 524,288 tokens during a render.
+
+## Names (0.4.1)
+
+Every model in the example is named after itself, with what it is for as an alias: `chat` is now
+`qwen4-35b`, `image` is `qwen-image-2.1-turbo`, and `minimax-h3` also answers to `video`. The
+names above are the old ones, which still work. `gen` now passes a video model's aliases to
+Gufo, which refused `video` before, and `pull` and `measure` take aliases.
