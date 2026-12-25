@@ -87,6 +87,16 @@ func (h Host) Read() (Reading, error) {
 	return r, err
 }
 
+// Busy is how busy the GPU is now, in percent.
+func (h Host) Busy() (int, error) {
+	card, err := h.card()
+	if err != nil {
+		return 0, err
+	}
+	n, err := readUint(filepath.Join(card, "gpu_busy_percent"))
+	return int(n), err
+}
+
 // card is the device directory of the first AMD GPU with memory counters.
 func (h Host) card() (string, error) {
 	devices, _ := filepath.Glob(filepath.Join(h.Root, "sys/class/drm/card*/device"))

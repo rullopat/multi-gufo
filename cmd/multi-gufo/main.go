@@ -43,6 +43,7 @@ Commands:
   gen              write the llama-swap configuration
   measure [name...]
                    load each model alone and measure its memory and GPU queues
+  sets             list the sets of models llama-swap may keep loaded together
   service          print or install the systemd user unit that runs llama-swap
   clients          write a guide for clients: the URL, model names and routes
   version          print the version
@@ -78,6 +79,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = runGen(rest, stdout, stderr)
 	case "measure":
 		err = runMeasure(rest, stdout, stderr)
+	case "sets":
+		err = runSets(rest, stdout, stderr)
 	case "service":
 		err = runService(rest, stdout, stderr)
 	case "clients":
@@ -362,15 +365,29 @@ func runGen(args []string, stdout, stderr io.Writer) error {
 }
 
 func runMeasure(args []string, stdout, stderr io.Writer) error {
-	flags, stackPath := newFlags("measure", "measure [-f stack.yaml] [-load-only] [-write] [model or group...]", stderr)
+	flags, stackPath := newFlags("measure", "measure [-f stack.yaml] [-load-only] [-write] [model or group...]\n       multi-gufo measure -sets [-f stack.yaml] [-load-only] [-n count]", stderr)
 	loadOnly := flags.Bool("load-only", false, "send no request: faster, but misses what requests add (video's weights load only for a render)")
 	write := flags.Bool("write", false, "write the proposed memory_gib and gpu_queues into the stack file")
+	setsMode := flags.Bool("sets", false, "load together each set of models that multi-gufo sets lists, instead of each model alone")
+	count := flags.Int("n", 0, "with -sets, measure at most this many sets, tightest first; 0 measures them all")
 	if err := parse(flags, args); err != nil {
 		return err
+	}
+	if *count < 0 {
+		return usageError{fmt.Errorf("-n must be 0 or more")}
+	}
+	if *setsMode && (*write || flags.NArg() > 0) {
+		return usageError{fmt.Errorf("-sets takes no -write and no names: it checks the stack's figures together")}
+	}
+	if !*setsMode && *count > 0 {
+		return usageError{fmt.Errorf("-n goes with -sets")}
 	}
 	st, err := load(*stackPath, stderr)
 	if err != nil {
 		return err
+	}
+	if *setsMode {
+		return measureSets(st, *loadOnly, *count, stdout, stderr)
 	}
 	var names []string
 	if flags.NArg() > 0 {

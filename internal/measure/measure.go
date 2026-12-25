@@ -97,6 +97,9 @@ type Options struct {
 	Progress io.Writer
 	// Interval is how often memory is read.
 	Interval time.Duration
+	// Settle is how long a loaded set is left idle before, and while, the
+	// GPU's busy level is read (RunSets).
+	Settle time.Duration
 }
 
 // Run measures the named models, or every model, one at a time. It refuses
@@ -169,77 +172,110 @@ func idle(h Host, wait time.Duration) error {
 
 func measureOne(ctx context.Context, st *stack.Stack, store *gufo.Store, name string, opts Options) Result {
 	r := Result{Name: name}
-	m := st.Models[name]
-	cmd, err := swapconfig.ServeCommand(st, store, name)
-	if err != nil {
-		r.Err = err
-		return r
-	}
-	port, err := freePort()
-	if err != nil {
-		r.Err = err
-		return r
-	}
 	base, err := opts.Host.Read()
 	if err != nil {
 		r.Err = err
 		return r
 	}
-
-	logPath := filepath.Join(gufo.NewRuntime(st.Gufo).HostDataDir(name), "measure.log")
-	logFile, err := os.Create(logPath)
+	sampler := newSampler(opts.Host, base, opts.Interval)
+	defer sampler.stop()
+	srv, err := startServer(ctx, st, store, name)
+	if srv != nil {
+		defer srv.stop()
+	}
 	if err != nil {
 		r.Err = err
 		return r
 	}
-	defer logFile.Close()
-	args := argv(cmd, port)
-	proc := exec.Command(args[0], args[1:]...)
-	proc.Env = append(os.Environ(), cmd.Env...)
-	proc.Stdout, proc.Stderr = logFile, logFile
-	start := time.Now()
-	if err := proc.Start(); err != nil {
-		r.Err = err
-		return r
-	}
-	exited := make(chan error, 1)
-	go func() { exited <- proc.Wait() }()
-
-	sampler := newSampler(opts.Host, base, opts.Interval)
-	defer sampler.stop()
-	defer stopServer(cmd, proc, exited)
-
-	url := "http://127.0.0.1:" + strconv.Itoa(port)
-	timeout := time.Duration(st.LlamaSwap.HealthCheckTimeout) * time.Second
-	if err := waitReady(ctx, url, timeout, exited); err != nil {
-		r.Err = fmt.Errorf("%w (server output in %s)", err, logPath)
-		return r
-	}
-	r.Load = time.Since(start)
+	r.Load = srv.load
+	r.Outstanding = srv.outstanding
 	fmt.Fprintf(opts.Progress, "  ready in %s\n", r.Load.Round(100*time.Millisecond))
-	if log, err := os.ReadFile(logPath); err == nil {
-		r.Outstanding = outstanding(log)
-	}
-
-	exercise, ok := Exercises[m.Serve]
-	switch {
-	case opts.LoadOnly:
-		r.Note = "loaded only"
-	case !ok:
-		r.Note = "no request for serve: " + m.Serve + ": loaded only"
-	default:
-		client := &http.Client{Timeout: 2 * time.Hour}
-		note, err := exercise(ctx, client, url)
-		if err != nil {
-			r.Err = fmt.Errorf("request: %w", err)
-		}
-		r.Note = note
-	}
+	r.Note, r.Err = srv.exercise(ctx, opts.LoadOnly)
 	// Let memory freed after the request settle into the last reading.
 	time.Sleep(time.Second)
 	sampler.stop()
 	r.PeakGPU, r.PeakMemDrop, r.PeakProcVRAM, r.Queues = sampler.peaks()
 	return r
+}
+
+// server is one model's Gufo server, started as llama-swap would start it.
+type server struct {
+	name    string
+	serve   string
+	cmd     gufo.Command
+	proc    *exec.Cmd
+	exited  chan error
+	url     string
+	logPath string
+	logFile *os.File
+	// load is the time from start to /ready; outstanding the prompt state
+	// it announced, in bytes.
+	load        time.Duration
+	outstanding uint64
+}
+
+// startServer starts the model's server on a free port, writing its output
+// to measure.log in its data directory, and waits until it is ready. On an
+// error after the start, the returned server must still be stopped.
+func startServer(ctx context.Context, st *stack.Stack, store *gufo.Store, name string) (*server, error) {
+	cmd, err := swapconfig.ServeCommand(st, store, name)
+	if err != nil {
+		return nil, err
+	}
+	port, err := freePort()
+	if err != nil {
+		return nil, err
+	}
+	s := &server{name: name, serve: st.Models[name].Serve, cmd: cmd, url: "http://127.0.0.1:" + strconv.Itoa(port),
+		logPath: filepath.Join(gufo.NewRuntime(st.Gufo).HostDataDir(name), "measure.log")}
+	if s.logFile, err = os.Create(s.logPath); err != nil {
+		return nil, err
+	}
+	args := argv(cmd, port)
+	s.proc = exec.Command(args[0], args[1:]...)
+	s.proc.Env = append(os.Environ(), cmd.Env...)
+	s.proc.Stdout, s.proc.Stderr = s.logFile, s.logFile
+	start := time.Now()
+	if err := s.proc.Start(); err != nil {
+		s.logFile.Close()
+		return nil, err
+	}
+	s.exited = make(chan error, 1)
+	go func() { s.exited <- s.proc.Wait() }()
+
+	timeout := time.Duration(st.LlamaSwap.HealthCheckTimeout) * time.Second
+	if err := waitReady(ctx, s.url, timeout, s.exited); err != nil {
+		return s, fmt.Errorf("%w (server output in %s)", err, s.logPath)
+	}
+	s.load = time.Since(start)
+	if log, err := os.ReadFile(s.logPath); err == nil {
+		s.outstanding = outstanding(log)
+	}
+	return s, nil
+}
+
+// exercise sends the server its modality's request, unless loadOnly, and
+// returns the note to show and the request's error.
+func (s *server) exercise(ctx context.Context, loadOnly bool) (string, error) {
+	exercise, ok := Exercises[s.serve]
+	switch {
+	case loadOnly:
+		return "loaded only", nil
+	case !ok:
+		return "no request for serve: " + s.serve + ": loaded only", nil
+	}
+	client := &http.Client{Timeout: 2 * time.Hour}
+	note, err := exercise(ctx, client, s.url)
+	if err != nil {
+		err = fmt.Errorf("request: %w", err)
+	}
+	return note, err
+}
+
+// stop stops the server and closes its log.
+func (s *server) stop() {
+	stopServer(s.cmd, s.proc, s.exited)
+	s.logFile.Close()
 }
 
 // argv is the command as one argument list, on a fixed port.

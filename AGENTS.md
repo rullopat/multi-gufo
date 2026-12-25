@@ -34,20 +34,23 @@ checksums. Move that version with the stack's llama-swap.
 
 ## Layout
 
-- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `service`, `clients`, `version`. Exit status 0 done, 1 failed,
+- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `sets`, `service`, `clients`, `version`. Exit status 0 done, 1 failed,
   2 a usage error.
 - `internal/stack`: the stack file: types, defaults, and `Validate`, which reports every problem
   at once plus warnings. Unknown fields are errors.
 - `internal/gufo`: Gufo's model store (`installed.json`) and the command lines that install and
   serve a model, natively or in the gufo-runtime container.
 - `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
+- `internal/sets`: the sets of models the capacity router may keep loaded together, from
+  `swapconfig.Pools` and `Capacities`, which `gen` writes too.
 - `internal/pull`: plans and runs `gufo extension install` and `gufo model install`.
 - `internal/hub`: downloads a Hugging Face repository at one commit, checking each file's hash,
   for models given as a path with a `source`.
 - `internal/clients`: the guide for clients, with each modality's route (`Routes`).
 - `internal/service`: the systemd user unit (`multi-gufo.service`) that runs llama-swap.
 - `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's
-  per-process queues; `--write` edits the stack through yaml.v3 nodes.
+  per-process queues; `--write` edits the stack through yaml.v3 nodes; `RunSets` loads sets
+  together (`measure -sets`).
 - `internal/gufo/testdata/store/installed.json`: a store in Gufo's real format (schema 1).
 - `examples/strix-halo.yaml`: a test loads it, so keep it valid and free of warnings.
 - `scripts/strix-halo-host.sh`: host setup (`apply`: memlock, groups) and `check`, for Strix

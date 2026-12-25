@@ -121,12 +121,8 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 		StartPort:          st.LlamaSwap.StartPort,
 		Models:             map[string]Model{},
 		Routing: Routing{Router: Router{
-			Use: "capacity",
-			Settings: RouterSettings{Capacity: Capacity{Pools: map[string]int{
-				PoolMemory: int(math.Floor(st.Machine.MemoryGiB * 1024)),
-				PoolGPU:    st.Machine.GPUProcesses,
-				PoolQueues: st.Machine.GPUQueues,
-			}}},
+			Use:      "capacity",
+			Settings: RouterSettings{Capacity: Capacity{Pools: Pools(st)}},
 		}},
 	}
 	if len(st.LlamaSwap.Preload) > 0 {
@@ -148,13 +144,9 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 			CheckEndpoint: "/ready",
 			Aliases:       m.Aliases,
 			TTL:           m.TTL,
-			Capacities: map[string]int{
-				PoolMemory: int(math.Ceil(m.MemoryGiB * 1024)),
-				PoolGPU:    1,
-				PoolQueues: m.GPUQueues,
-			},
-			EvictCost:    m.EvictCost,
-			Capabilities: capabilities(m),
+			Capacities:    Capacities(m),
+			EvictCost:     m.EvictCost,
+			Capabilities:  capabilities(m),
 		}
 		kind, path, also := clients.ModelRoutes(m.Serve, name)
 		model.Metadata = &Metadata{MultiGufo: Listing{Modality: m.Serve, Kind: kind, Route: path, Also: also}}
@@ -170,6 +162,26 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 		return nil, fmt.Errorf("  %s", strings.Join(problems, "\n  "))
 	}
 	return cfg, nil
+}
+
+// Pools are what the stack's machine lets models use together: memory in
+// MiB, rounded down, GPU processes and GPU queues.
+func Pools(st *stack.Stack) map[string]int {
+	return map[string]int{
+		PoolMemory: int(math.Floor(st.Machine.MemoryGiB * 1024)),
+		PoolGPU:    st.Machine.GPUProcesses,
+		PoolQueues: st.Machine.GPUQueues,
+	}
+}
+
+// Capacities are what one model takes from the Pools: its memory in MiB,
+// rounded up, one GPU process and its GPU queues.
+func Capacities(m stack.Model) map[string]int {
+	return map[string]int{
+		PoolMemory: int(math.Ceil(m.MemoryGiB * 1024)),
+		PoolGPU:    1,
+		PoolQueues: m.GPUQueues,
+	}
 }
 
 // capabilities derives what a model reads and makes from its modality, then

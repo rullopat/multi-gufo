@@ -324,3 +324,50 @@ func TestRun_ExitStatuses(t *testing.T) {
 		}
 	}
 }
+
+func TestRun_Sets(t *testing.T) {
+	path, _ := writeStack(t)
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"sets", "-f", path}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	for _, want := range []string{
+		"Of 3 models, 7 sets fit what may be loaded at once (112 GiB, 4 GPU processes, 8 GPU queues);",
+		"1 of them take no other model.",
+		"20 GiB  92 GiB  3          7       chat, speech, voices",
+		"Every two models fit together.",
+	} {
+		if !strings.Contains(stdout.String(), want) {
+			t.Errorf("stdout lacks %q:\n%s", want, stdout.String())
+		}
+	}
+
+	stdout.Reset()
+	example := filepath.Join("..", "..", "examples", "strix-halo.yaml")
+	if code := run([]string{"sets", "-f", example, "-all", "-n", "2"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("exit %d: %s", code, stderr.String())
+	}
+	for _, want := range []string{"1 GiB *  111 GiB", "more (-n 0 lists them all)", "Never loaded together", "  chat "} {
+		if !strings.Contains(stdout.String(), want) {
+			t.Errorf("example: stdout lacks %q:\n%s", want, stdout.String())
+		}
+	}
+	if code := run([]string{"sets", "-f", path, "extra"}, &stdout, &stderr); code != exitUsage {
+		t.Errorf("sets with an argument: exit %d", code)
+	}
+}
+
+func TestRun_MeasureSetsFlags(t *testing.T) {
+	path, _ := writeStack(t)
+	for _, args := range [][]string{
+		{"-sets", "-write"},
+		{"-sets", "chat"},
+		{"-n", "3"},
+		{"-sets", "-n", "-1"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if code := run(append([]string{"measure", "-f", path}, args...), &stdout, &stderr); code != exitUsage {
+			t.Errorf("measure %v: exit %d, want a usage error: %s", args, code, stderr.String())
+		}
+	}
+}

@@ -25,6 +25,8 @@ machine:
   cache sizes, and the memory and GPU budgets;
 - `multi-gufo measure` loads each model alone and measures what it takes, so
   those budgets are this machine's.
+- `multi-gufo sets` lists the sets of models those budgets let llama-swap keep
+  loaded together, and `measure -sets` loads the tightest of them to check.
 
 ## Build
 
@@ -77,6 +79,7 @@ multi-gufo validate                # checks the stack, shows what each model use
 multi-gufo pull                    # downloads the default group: one model of each kind
 multi-gufo pull extended           # or a larger group; models by name work too
 multi-gufo measure -write         # measures each model, writes its budgets
+multi-gufo sets                    # which models may be loaded together
 multi-gufo gen                     # writes llama-swap.yaml
 multi-gufo service -install        # a systemd user unit that runs llama-swap
 systemctl --user start multi-gufo
@@ -152,6 +155,19 @@ queues seen; `-write` puts both into the stack file, keeping its comments. A
 video model only shows its memory while rendering, so measuring it takes
 about as long as one 5 s clip (a music model makes a 10 s instrumental); `-load-only` sends no request at all. Each
 server's output goes to `measure.log` in its data directory.
+
+llama-swap adds up the declared budgets, so a set of models whose figures fit is
+one it may keep loaded together. `sets` lists the sets no other model fits
+beside, tightest first, with what each takes from the pools, and the models
+that are never loaded together: llama-swap unloads one to load the other. It
+reads the installed models, as `gen` does; `-all` takes the whole stack. Loading
+models together isn't always additive: a text model's prompt state fills after
+`/ready`, the RAM prompt cache takes part of the memory free at load, and the GPU
+can stay busy at idle. `measure -sets` loads each set of two or more models
+together, tightest first (`-n` how many), sends each its request, and reports a
+set that took more memory or queues than the pools, left the GPU at least 50%
+busy at idle, or made Gufo log `queue_budget_exceeded`, `ram_cache_refused`,
+`host_pressure_release` or `state_reclaim_failed`.
 
 ## The stack file
 

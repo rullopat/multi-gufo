@@ -170,6 +170,10 @@ multi-gufo measure -write   # loads each installed model alone; writes memory_gi
 multi-gufo gen
 ```
 
+`multi-gufo sets` shows which of your models llama-swap may keep loaded together and which
+never are, from those numbers. `multi-gufo measure -sets -n 10` loads the ten tightest sets
+together and reports any that take more than the machine allows.
+
 ## 6. Run it as a service
 
 ```sh
