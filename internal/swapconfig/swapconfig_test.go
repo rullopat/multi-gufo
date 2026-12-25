@@ -48,7 +48,7 @@ func TestGenerate_Example(t *testing.T) {
 	}
 
 	chat := cfg.Models["chat"]
-	if chat.Capacities[PoolMemory] != 67*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
+	if chat.Capacities[PoolMemory] != 56*1024 || chat.Capacities[PoolGPU] != 1 || chat.Capacities[PoolQueues] != 3 {
 		t.Errorf("chat capacities = %v", chat.Capacities)
 	}
 	if chat.EvictCost != 5 || chat.CheckEndpoint != "/ready" || chat.TTL != nil {
@@ -184,7 +184,7 @@ func TestGenerate_Capabilities(t *testing.T) {
 	}
 	for name, want := range map[string]Capabilities{
 		// The example's chat has its projector, so it reads images.
-		"chat": {In: []string{"text", "image"}, Out: []string{"text"}, Tools: true, Context: 1048576,
+		"chat": {In: []string{"text", "image"}, Out: []string{"text"}, Tools: true, Context: 524288,
 			ReasoningEfforts: []string{"none", "low", "high", "xhigh"}},
 		"embed":      {In: []string{"text"}, Embeddings: true},
 		"rerank":     {In: []string{"text"}, Reranker: true},

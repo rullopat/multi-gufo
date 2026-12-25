@@ -37,6 +37,8 @@ llama-swap v286, which keeps a video model loaded while its job runs: video goes
 `/v1/videos`.
 [MG-017](done/MG-017-sets-of-models.md): `sets` lists the models llama-swap may keep loaded
 together, and `measure -sets` checks them: the 40 tightest sets fit.
+[MG-019](done/MG-019-two-contexts-per-model.md): the 1M-context models come with half their
+context and, as `<name>-1m`, with all of it; `chat` now answers while a video renders.
 
 ## Next actions, in order
 

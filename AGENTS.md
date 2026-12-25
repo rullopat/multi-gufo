@@ -114,7 +114,8 @@ stack's image changes.
 - Without `--context` a text model gets its native context: 1,048,576 tokens for Qwen4
   35B-A3B, Inkling, DeepSeek and Mistral 5 Nano, 262,144 for the Qwen3.8 models. Each session
   reserves its full context (about 23 GiB per 1M-token session for Qwen4, 32 for Inkling), so
-  set `--sessions` with it. DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
+  set `--sessions` with it. The example lists each 1M model twice, at 524,288 tokens and as
+  `<name>-1m`, so that `chat` fits beside video (MG-019). DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
   with a 1M context, 84 GiB kept it inside the 112 GiB budget (MG-011) and 82 GiB does on
   0.45.0, which uses about 2 GiB more (MG-016). Mistral 5 Nano
   (Gufo's `nemochonk-nano-95b-a7b-q4`, an extension built into Gufo since 0.44.0) maps its K/V

@@ -77,7 +77,7 @@ Its default models, one of each kind:
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `chat` | Qwen4 35B-A3B, text and images, 1,048,576-token context | 37.4 GB | 67 GiB |
+| `chat` | Qwen4 35B-A3B, text and images, 524,288-token context | 37.4 GB | 56 GiB |
 | `embed` | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | `rerank` | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 2 GiB |
 | `transcribe` | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 8 GiB |
@@ -85,7 +85,7 @@ Its default models, one of each kind:
 | `image` | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 36 GiB |
 | `minimax-h3` | MiniMax H3, video | 144.1 GB | 52 GiB |
 
-They take about 226 GB of disk, and the example lists twelve more models (step 4). You
+They take about 226 GB of disk, and the example lists more (step 4). You
 don't need all of them: the stack can list models you never install. Only installed models are served (step 5), so leave the file as it is and
 choose in the next step. Delete a model from the file only if you want it gone for good.
 
@@ -106,11 +106,11 @@ The example's models come in three groups (`groups` in the stack):
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 1,048,576-token context | 18.6 GB | 69 GiB |
+| `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 524,288-token context | 18.6 GB | 52 GiB |
 | `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 53 GiB |
-| `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 1,048,576-token context | 60.3 GB | 84 GiB |
+| `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 524,288-token context | 60.3 GB | 74 GiB |
 | `flash-next` | Qwen3.8 Flash-Next, the largest Qwen, text and images, 262,144-token context | 112.6 GB | 109 GiB |
-| `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 1,048,576-token context | 306.4 GB | 111 GiB |
+| `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 524,288-token context | 306.4 GB | 109 GiB |
 | `speech-design` | Qwen3-TTS VoiceDesign, a voice described in the request's `instructions` | 4.5 GB | 9 GiB |
 | `speech-clone` | Qwen3-TTS Base, a voice cloned from a recording sent with each request | 4.5 GB | 9 GiB |
 | `image-full` | Qwen-Image 2.1, 40 steps: slower than `image` and finer | 33.1 GB | 37 GiB |
@@ -125,8 +125,15 @@ their next request.
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `qwen4-35b-q8` | Qwen4 35B-A3B, Q8: a little better than `chat`, about half as fast | 63.4 GB | 80 GiB |
+| `qwen4-35b-q8` | Qwen4 35B-A3B, Q8: a little better than `chat`, about half as fast, 524,288-token context | 63.4 GB | 69 GiB |
 | `qwen3.8-27b-q8` | Qwen3.8 27B, Q8 | 33.5 GB | 65 GiB |
+
+The five models with a 1,048,576-token context are in the example twice: under the names
+above with half of it, which leaves room for other models (`chat` fits beside a video), and
+with all of it as `chat-1m` (67 GiB), `inkling-2-mini-1m` (69), `mistral5-nano-1m` (84),
+`deepseek-v4.1-flash-1m` (111) and `qwen4-35b-q8-1m` (80). Both use the same download. The
+client chooses by name, and a conversation that moves to the other name is read again from the
+start, so start a very long one in the `-1m` model.
 
 Pull a group, or models by name:
 
@@ -156,7 +163,7 @@ multi-gufo gen
 It writes `llama-swap.yaml` with the models you've installed, and names the ones it left out:
 
 ```text
-multi-gufo: 2 of 19 models are installed; left out until pulled: deepseek-v4.1-flash, flash-next, guard, image, image-full, inkling-2-mini, minimax-h3, mistral5-nano, music, qwen3.8-27b, qwen3.8-27b-q8, qwen4-35b-q8, rerank, speech, speech-clone, speech-design, transcribe
+multi-gufo: 3 of 24 models are installed; left out until pulled: deepseek-v4.1-flash, deepseek-v4.1-flash-1m, flash-next, guard, image, image-full, inkling-2-mini, inkling-2-mini-1m, minimax-h3, mistral5-nano, mistral5-nano-1m, music, qwen3.8-27b, qwen3.8-27b-q8, qwen4-35b-q8, qwen4-35b-q8-1m, rerank, speech, speech-clone, speech-design, transcribe
 ```
 
 `llama_swap.preload` in the stack loads `chat` at startup; a preload that isn't installed is

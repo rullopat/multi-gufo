@@ -109,7 +109,7 @@ func TestNew_Example(t *testing.T) {
 			}
 		}
 	}
-	if len(p.Maximal) == 0 || len(p.Apart["deepseek-v4.1-flash"]) != len(st.Models)-1 {
-		t.Errorf("deepseek-v4.1-flash is apart from %v: it runs alone", p.Apart["deepseek-v4.1-flash"])
+	if len(p.Maximal) == 0 || len(p.Apart["deepseek-v4.1-flash-1m"]) != len(st.Models)-1 {
+		t.Errorf("deepseek-v4.1-flash-1m is apart from %v: it runs alone", p.Apart["deepseek-v4.1-flash-1m"])
 	}
 }

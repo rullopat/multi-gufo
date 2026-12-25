@@ -47,6 +47,24 @@ models:
     description: Qwen4 35B-A3B, Q4, MoE, with the DFlash2 drafter
     components: [dflash2, mmproj] # the drafter, and the projector for images
     aliases: [qwen4]
+    # Half its context, one conversation at a time, so that it fits beside a
+    # video; chat-1m has all of it. Measured: 37.9 GiB at load, and up to
+    # 5.6 GiB more as a conversation fills the context, plus the RAM cache
+    # below. 3 GiB more than measure proposed, since Gufo's estimate of what
+    # the context takes moves by that much between loads.
+    memory_gib: 56
+    evict_cost: 5
+    cache:
+      ram_gib: 4
+      disk_gib: 32 # survives unloads: a conversation comes back in seconds
+    args: [--speculative, dflash2, --context, 524288, --sessions, 1]
+    # Qwen4's own levels; Gufo maps the other reasoning_effort values onto them.
+    capabilities: {reasoning_efforts: [none, low, high, xhigh]}
+
+  chat-1m:
+    model: qwen4-35b-a3b-q4
+    description: Qwen4 35B-A3B, Q4, MoE, with the DFlash2 drafter, 1M context
+    components: [dflash2, mmproj] # the drafter, and the projector for images
     # Its full 1,048,576-token context, one conversation at a time. Measured:
     # 38.4 GiB at load, and up to 20 GiB more as a conversation fills the
     # context (Gufo's estimate ranged from 15.1 to 20.0 GiB over four loads;
@@ -62,8 +80,11 @@ models:
 
   # The newest release of each of Gufo's other text models, at Q4 where it
   # also offers Q8: smaller and larger than chat, for when a task needs more.
-  # Each runs one conversation at a time at its full context. The larger ones
-  # fill most of memory, so llama-swap unloads the others to load them.
+  # Each runs one conversation at a time. The larger ones fill most of memory,
+  # so llama-swap unloads the others to load them. Those with a 1M-token
+  # context come twice: with half of it, which leaves room for other models,
+  # and as <name>-1m with all of it. Both use the same weights, but not the
+  # same prompt cache: a conversation that moves is read again from the start.
 
   # 18.6 GB to pull.
   inkling-2-mini:
@@ -71,6 +92,17 @@ models:
     description: Inkling 2 Mini, 26B MoE, with the DFlash2 drafter
     components: [dflash2, mmproj] # the drafter, and the projector for images
     aliases: [inkling]
+    # Measured: 33.3 GiB at load, and up to 12.5 GiB more as a conversation
+    # fills its 524,288-token context, plus the RAM cache below.
+    memory_gib: 52
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, dflash2, --context, 524288, --sessions, 1]
+
+  inkling-2-mini-1m:
+    model: inkling-2-mini
+    description: Inkling 2 Mini, 26B MoE, with the DFlash2 drafter, 1M context
+    components: [dflash2, mmproj] # the drafter, and the projector for images
     # Measured: 33.3 GiB at load, and up to 28.4 GiB more as a conversation
     # fills its 1,048,576-token context, plus the RAM cache below.
     memory_gib: 69
@@ -94,6 +126,16 @@ models:
     model: nemochonk-nano-95b-a7b-q4
     description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting
     components: [mtp, mmproj] # the MTP layer, and the projector for images
+    memory_gib: 74 # 66.1 GiB at load, up to 1.0 more as its 524,288 tokens fill
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, mtp, --context, 524288, --sessions, 1]
+    capabilities: {reasoning_efforts: [low, high, max]}
+
+  mistral5-nano-1m:
+    model: nemochonk-nano-95b-a7b-q4
+    description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting, 1M context
+    components: [mtp, mmproj] # the MTP layer, and the projector for images
     memory_gib: 84 # 66.3 GiB at load, up to 10.7 more as its 1,048,576 tokens fill
     ttl: 1800
     cache: {ram_gib: 2}
@@ -116,12 +158,22 @@ models:
     args: [--speculative, dflash2, --context, 262144, --sessions, 1]
 
   # 306.4 GB to pull. DeepSeek V4.1 Flash 1214 streams its experts from the
-  # SSD into a cache in memory, 82 GiB here, so it runs alone.
+  # SSD into a cache in memory, 82 GiB here, so it runs almost alone.
   deepseek-v4.1-flash:
     model: deepseek41
     description: DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed from the SSD
     components: [dspark, mmproj] # the drafter, and the projector for images
     aliases: [deepseek]
+    memory_gib: 109 # 100.8 GiB loaded with its expert cache and 524,288 tokens
+    evict_cost: 20 # its expert cache takes minutes to warm
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--stream-experts, --expert-cache-bytes, 88046829568, --context, 524288, --sessions, 1, --speculative, dspark]
+
+  deepseek-v4.1-flash-1m:
+    model: deepseek41
+    description: DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed from the SSD, 1M context
+    components: [dspark, mmproj] # the drafter, and the projector for images
     memory_gib: 111 # 101.2 GiB loaded with its expert cache and 1,048,576 tokens
     evict_cost: 20 # its expert cache takes minutes to warm
     ttl: 1800
@@ -135,6 +187,17 @@ models:
   qwen4-35b-q8:
     model: qwen4-35b-a3b-q8
     description: Qwen4 35B-A3B, Q8, MoE, with the DFlash2 drafter
+    components: [dflash2, mmproj] # the drafter, and the projector for images
+    memory_gib: 69 # 53.3 GiB at load, up to 7.4 more as its 524,288 tokens fill
+    evict_cost: 5
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, dflash2, --context, 524288, --sessions, 1]
+    capabilities: {reasoning_efforts: [none, low, high, xhigh]}
+
+  qwen4-35b-q8-1m:
+    model: qwen4-35b-a3b-q8
+    description: Qwen4 35B-A3B, Q8, MoE, with the DFlash2 drafter, 1M context
     components: [dflash2, mmproj] # the drafter, and the projector for images
     memory_gib: 80 # 53.6 GiB at load, up to 18.3 more as its 1,048,576 tokens fill
     evict_cost: 5
@@ -260,6 +323,7 @@ models:
     serve: decision
     aliases: [moderation]
     memory_gib: 10
+    gpu_queues: 3 # measured with requests running; decision defaults to 5
     ttl: 900
 
 # Sets of models for multi-gufo pull and measure: a member is a model or
@@ -270,6 +334,6 @@ groups:
   # default, the other text models, and the other speech, image, music and
   # safety models: about 803 GB.
   extended: [default, inkling-2-mini, qwen3.8-27b, mistral5-nano, flash-next, deepseek-v4.1-flash,
-    speech-design, speech-clone, image-full, music, guard]
+    chat-1m, inkling-2-mini-1m, mistral5-nano-1m, deepseek-v4.1-flash-1m, speech-design, speech-clone, image-full, music, guard]
   # extended and the Q8 variants of its text models: about 900 GB.
-  extended-q8: [extended, qwen4-35b-q8, qwen3.8-27b-q8]
+  extended-q8: [extended, qwen4-35b-q8, qwen4-35b-q8-1m, qwen3.8-27b-q8]
