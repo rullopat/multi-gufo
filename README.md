@@ -28,6 +28,42 @@ machine:
 - `multi-gufo sets` lists the sets of models those budgets let llama-swap keep
   loaded together, and `measure -sets` loads the tightest of them to check.
 
+## Models
+
+The [example stack](examples/strix-halo.yaml) has 19 models. Install the ones you want: the
+seven marked **default** cover one of each kind, about 226 GB of disk; all 19 take about 900 GB.
+
+| Name | What it does | Download | Memory loaded |
+| --- | --- | ---: | ---: |
+| **Text** (all read images too) | | | |
+| `chat` (**default**) | Qwen4 35B-A3B, the everyday model | 37.4 GB | 56 GiB |
+| `inkling-2-mini` | Inkling 2 Mini 26B, the smallest download | 18.6 GB | 52 GiB |
+| `qwen3.8-27b` | Qwen3.8 27B, dense, so slower per token | 19.7 GB | 53 GiB |
+| `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview; always thinks before it answers | 60.3 GB | 74 GiB |
+| `flash-next` | Qwen3.8 Flash-Next, the largest Qwen | 112.6 GB | 109 GiB |
+| `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, read from the SSD as it runs | 306.4 GB | 109 GiB |
+| `qwen4-35b-q8` | `chat` at higher precision: a little better, about half as fast | 63.4 GB | 69 GiB |
+| `qwen3.8-27b-q8` | `qwen3.8-27b` at higher precision | 33.5 GB | 65 GiB |
+| **Images, video and music** | | | |
+| `image` (**default**) | Qwen-Image 2.1 Turbo, makes and edits images | 32.5 GB | 36 GiB |
+| `image-full` | Qwen-Image 2.1, slower and finer | 33.1 GB | 37 GiB |
+| `minimax-h3` (**default**) | MiniMax H3, video from text or an image | 144.1 GB | 52 GiB |
+| `music` | YuE2 3B, songs from a style and lyrics | 7.8 GB | 12 GiB |
+| **Speech** | | | |
+| `speech` (**default**) | Qwen3-TTS, text to speech with nine voices | 4.5 GB | 8 GiB |
+| `speech-design` | Qwen3-TTS, a voice you describe in words | 4.5 GB | 9 GiB |
+| `speech-clone` | Qwen3-TTS, a voice cloned from a recording | 4.5 GB | 9 GiB |
+| `transcribe` (**default**) | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 8 GiB |
+| **Search and safety** | | | |
+| `embed` (**default**) | EmbeddingGemma 2, embeddings for search by meaning | 1.5 GB | 2 GiB |
+| `rerank` (**default**) | Qwen3-Reranker 0.6B, sorts search results by relevance | 1.2 GB | 2 GiB |
+| `guard` | Qwen3Guard-Gen 4B, flags unsafe prompts and replies | 8.8 GB | 10 GiB |
+
+The Qwen3.8 models have a 262,144-token context. The other five text models have 524,288 tokens,
+and 1,048,576 under a second name, `<name>-1m`, from the same download and with more memory.
+Up to 112 GiB of models stay loaded together. Check each model's license before you use it:
+the image models and `music`, for example, are for non-commercial use.
+
 ## Build
 
 Go 1.26 or later:
