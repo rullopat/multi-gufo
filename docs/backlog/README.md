@@ -35,6 +35,8 @@ model of each kind, and `extended` adds the other text, speech, image, music and
 [MG-016](done/MG-016-gufo-0.45-and-llama-swap-v286.md) moved the stack to Gufo 0.45.0 and
 llama-swap v286, which keeps a video model loaded while its job runs: video goes through
 `/v1/videos`.
+[MG-017](done/MG-017-sets-of-models.md): `sets` lists the models llama-swap may keep loaded
+together, and `measure -sets` checks them: the 40 tightest sets fit.
 
 ## Next actions, in order
 
@@ -47,6 +49,13 @@ llama-swap v286, which keeps a video model loaded while its job runs: video goes
    ([llama-swap#1252](https://github.com/mostlygeek/llama-swap/issues/1252)).
 
 [MG-007](done/MG-007-llama-swap-videos.md), `/v1/videos` in llama-swap, was done upstream in v286.
+
+Drafts:
+
+- [MG-018](draft/MG-018-two-machines.md) **Two machines through one llama-swap**
+  ([#2](https://github.com/rullopat/multi-gufo/issues/2)): proposed in
+  [ADR-0002](../decisions/ADR-0002-two-machines-through-one-llama-swap.md); waits for a second
+  machine to test on.
 
 ## Story format
 
