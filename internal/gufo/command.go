@@ -140,6 +140,12 @@ func (r Runtime) Serve(spec ServeSpec) Command {
 	if r.Container() {
 		gufo = "gufo"
 		env["GUFO_MODELS_DIR"] = ContainerModelsDir
+		// With a disk cache Gufo hashes the model's files at load (150 GiB take
+		// two minutes) and keeps the hashes in the user's cache directory,
+		// which would go with the container.
+		if _, set := env["XDG_CACHE_HOME"]; !set && spec.CacheDiskBytes > 0 {
+			env["XDG_CACHE_HOME"] = r.DataPath(spec.Name) + "/xdg-cache"
+		}
 		cmd.Lines = r.containerRun(spec.Name, env, spec.Model)
 		cmd.Stop = []string{r.cfg.Runtime, "stop", "-t", "10", ContainerName(spec.Name)}
 	} else {

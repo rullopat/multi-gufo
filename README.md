@@ -229,7 +229,7 @@ errors, so a misspelt one doesn't go unnoticed.
 | `gufo.image` | `…/gufo-runtime:latest` | The gufo-runtime image. Pin a version. |
 | `gufo.binary` | `gufo` | The executable, with `native`. |
 | `gufo.models_dir` | `~/.local/share/gufo/models` | Gufo's model store (`GUFO_MODELS_DIR`). |
-| `gufo.data_dir` | `~/.local/share/multi-gufo` | One writable directory per model: disk cache, video jobs. |
+| `gufo.data_dir` | `~/.local/share/multi-gufo` | One writable directory per model: its disk cache, Gufo's hashes of the model files, video jobs. |
 | `gufo.npu` | `true` | Pass the XDNA NPU into containers. |
 | `gufo.selinux` | `false` | Relabel mounts (`:z`), for Fedora. |
 | `gufo.gpu_groups` | | With `docker`: the GIDs owning `/dev/kfd` and the render node. |

@@ -126,7 +126,7 @@ func TestRuntime_ServePodman(t *testing.T) {
 --userns=keep-id:uid=1000,gid=1000 --group-add keep-groups
 --device /dev/kfd --device /dev/dri --device /dev/accel/accel0
 --ulimit memlock=-1
--e GPU_MAX_HW_QUEUES=2 -e GUFO_MODELS_DIR=/models
+-e GPU_MAX_HW_QUEUES=2 -e GUFO_MODELS_DIR=/models -e XDG_CACHE_HOME=/data/xdg-cache
 -v /srv/models:/models:ro
 -v /srv/data/chat:/data
 -v gufo-extensions:/home/gufo/.local/share/gufo/extensions

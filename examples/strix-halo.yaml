@@ -171,7 +171,7 @@ models:
     memory_gib: 109 # 100.8 GiB loaded with its expert cache and 524,288 tokens
     evict_cost: 20 # its expert cache takes minutes to warm
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 2, disk_gib: 16} # on disk, a conversation survives unloads
     args: [--stream-experts, --expert-cache-bytes, 88046829568, --context, 524288, --sessions, 1, --speculative, dspark]
 
   deepseek-v4.1-flash-1m:
@@ -181,7 +181,7 @@ models:
     memory_gib: 111 # 101.2 GiB loaded with its expert cache and 1,048,576 tokens
     evict_cost: 20 # its expert cache takes minutes to warm
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 2, disk_gib: 16} # on disk, a conversation survives unloads
     args: [--stream-experts, --expert-cache-bytes, 88046829568, --context, 1048576, --sessions, 1, --speculative, dspark]
 
   # Q8 variants of qwen4-35b and qwen3.8-27b: a little better, about half as
