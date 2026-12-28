@@ -53,3 +53,14 @@ job ends, so that another request can't unload it mid-render.
   is still open, unchanged since 2026-11-29.
 - Next, once llama-swap reads a busy signal: `gen` writes it for the audio-generation,
   frame-postprocess and object-generation models, and the README's known gap goes.
+
+## Progress (2026-12-28)
+
+- Opened [llama-swap#1569](https://github.com/mostlygeek/llama-swap/pull/1569): music, sound
+  effect and 3D jobs created through their own routes are followed like `/v1/videos` jobs.
+  Tested here: an embedding request that needed YuE2's GPU queues waited 28 s, through a 16 s
+  music job and until its WAV was downloaded; `DELETE` released the model at once.
+- It does not read Gufo's `jobs_*` counts: a job created through `/upstream/` is still lost,
+  and so are video upscaling and interpolation jobs, which the PR can't route.
+- Once a release has it: `clients` and the README send music, sound effects and 3D to their own
+  routes, and this story closes for those three.

@@ -45,10 +45,13 @@ context and, as `<name>-1m`, with all of it; `chat` now answers while a video re
 1. [MG-005](todo/MG-005-llama-swap-media-routes.md) **llama-swap PR**: route Gufo's media
    endpoints by model. [#1469](https://github.com/mostlygeek/llama-swap/pull/1469), by the
    issue's author, works here (tested 2026-12-21); it waits for the maintainers.
+   [#1569](https://github.com/mostlygeek/llama-swap/pull/1569) (2026-12-28) routes the same
+   routes through v286's job tracker and waits for review.
 2. [MG-008](todo/MG-008-job-aware-unloading.md) **Don't unload a model mid-job**: done for
    video by llama-swap v286. Gufo 0.45.0 reports its jobs in `/ready`; music, sound effects,
    upscaling and 3D wait for llama-swap to read them
-   ([llama-swap#1252](https://github.com/mostlygeek/llama-swap/issues/1252)).
+   ([llama-swap#1252](https://github.com/mostlygeek/llama-swap/issues/1252)), or for #1569,
+   which follows music, sound effect and 3D jobs.
 
 [MG-007](done/MG-007-llama-swap-videos.md), `/v1/videos` in llama-swap, was done upstream in v286.
 
