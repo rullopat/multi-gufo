@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -206,7 +207,7 @@ func TestGenerate_Capabilities(t *testing.T) {
 
 	for name, want := range map[string]Listing{
 		"qwen4-35b": {Modality: "llm", Kind: "Chat", Route: "/v1/chat/completions",
-			Also: []string{"/v1/responses", "/v1/messages", "/v1/completions"}},
+			Also: []string{"/v1/responses", "/v1/messages", "/v1/completions"}, ReasoningDefault: "high"},
 		"qwen3-tts-customvoice": {Modality: "tts", Kind: "Text to speech", Route: "/v1/audio/speech",
 			Also:   []string{"/v1/audio/voices?model=qwen3-tts-customvoice"},
 			Voices: []string{"aiden", "dylan", "eric", "ono_anna", "ryan", "serena", "sohee", "uncle_fu", "vivian"}},
@@ -217,6 +218,64 @@ func TestGenerate_Capabilities(t *testing.T) {
 		got := cfg.Models[name].Metadata
 		if got == nil || !reflect.DeepEqual(got.MultiGufo, want) {
 			t.Errorf("%s metadata = %+v, want %+v", name, got, want)
+		}
+	}
+}
+
+// Each of the example's text models says which of its levels a request gets
+// when it names none, and lists no level Gufo maps onto another.
+func TestGenerate_ReasoningDefault(t *testing.T) {
+	st, store := example(t)
+	cfg, err := Generate(st, store)
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	want := map[string]string{
+		"qwen4-35b": "high", "qwen4-35b-1m": "high", "qwen4-35b-q8": "high", "qwen4-35b-q8-1m": "high",
+		"qwen3.8-27b": "xhigh", "qwen3.8-27b-q8": "xhigh", "flash-next": "xhigh",
+		"inkling-2-mini": "high", "inkling-2-mini-1m": "high",
+		"mistral5-nano": "high", "mistral5-nano-1m": "high",
+		"deepseek-v4.1-flash": "high", "deepseek-v4.1-flash-1m": "high",
+	}
+	for name, model := range cfg.Models {
+		got := model.Metadata.MultiGufo.ReasoningDefault
+		switch effort, text := want[name], st.Models[name].Serve == "llm"; {
+		case text && effort == "":
+			t.Errorf("%s: the test doesn't say this text model's default", name)
+		case got != effort:
+			t.Errorf("%s: reasoning_default = %q, want %q", name, got, effort)
+		case text && !slices.Contains(model.Capabilities.ReasoningEfforts, got):
+			t.Errorf("%s: reasoning_default %s is not in its efforts %v", name, got, model.Capabilities.ReasoningEfforts)
+		case text && len(model.Capabilities.ReasoningEfforts) == len(stack.ReasoningEfforts):
+			t.Errorf("%s lists every effort; no Gufo model has them all as levels of its own", name)
+		}
+	}
+
+	// The server's own options decide before the capabilities do, and a
+	// default that isn't one of the listed levels is left out.
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{nil, "high"},
+		{[]string{"--think", "off"}, "none"},
+		{[]string{"--reasoning-effort", "xhigh"}, "xhigh"},
+		{[]string{"--reasoning-effort", "medium"}, ""},
+	} {
+		st, store := example(t)
+		m := st.Models["qwen4-35b"]
+		m.Args = append(append([]string{}, m.Args...), c.args...)
+		m.Capabilities = &stack.Capabilities{ReasoningEfforts: m.Capabilities.ReasoningEfforts}
+		if c.args == nil {
+			m.Capabilities.ReasoningDefault = "high"
+		}
+		st.Models["qwen4-35b"] = m
+		cfg, err := Generate(st, store)
+		if err != nil {
+			t.Fatalf("Generate with %v: %v", c.args, err)
+		}
+		if got := cfg.Models["qwen4-35b"].Metadata.MultiGufo.ReasoningDefault; got != c.want {
+			t.Errorf("args %v: reasoning_default = %q, want %q", c.args, got, c.want)
 		}
 	}
 }

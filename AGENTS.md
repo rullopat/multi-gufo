@@ -131,6 +131,14 @@ stack's image changes.
   update` rebuilds it, since a module matches one Gufo build (MG-009).
 - Drafter roles differ by model: `dflash2` (Qwen4, Inkling), `dflash` (Qwen3.8), `dspark`
   (DeepSeek), `mtp` (Mistral 5 Nano, `--speculative mtp`); `installed.json` has them.
+- Reasoning (v0.45.0's source, read 2026-12-28): `reasoning_effort` is `none`, `minimal`, `low`,
+  `medium`, `high`, `xhigh` or `max`, and each model maps them onto its own levels. Qwen4: none,
+  low, high, xhigh; default high. Qwen3.8 27B and Flash-Next: none, low, medium, xhigh (high and
+  max are xhigh); default xhigh. DeepSeek V4.1 Flash: none, low, high, max (medium and xhigh are
+  high); default high. Inkling: none to xhigh, max being xhigh and none still thinking a little;
+  default high. Mistral 5 Nano: low, high, max, never off; default high. `--think on|off|auto`
+  and `--reasoning-effort` change a server's default. The example's `capabilities` say all this
+  (MG-020): check them when the image changes.
 - Media jobs (video, music, 3D) run after the POST returns. `Prefer: wait` holds the POST until
   the job ends only on the experimental media routes (music, sound effects, upscaling,
   interpolation, 3D); `POST /v1/videos` answers 202 at once whatever it is sent (seen
@@ -183,7 +191,9 @@ of the keys multi-gufo writes (authentication and UI sessions only); v286 added 
   Qwen4 (no images, tools or reasoning), so `gen` declares each model's `capabilities`: values
   configured win field by field over discovered ones. `/v1/models` renders them as
   `architecture`, flags (text in and audio out is `audio_speech`, so music declares no input),
-  `context_window` and `meta.n_ctx`; the model's `metadata` goes under `meta.llamaswap`.
+  `context_window` and `meta.n_ctx`; the model's `metadata` goes under `meta.llamaswap`. Its
+  `reasoning` block has only `supported_efforts` and `mandatory`, false for every configured
+  model, so a text model's default effort goes in `meta.llamaswap.multi_gufo.reasoning_default`.
   `capabilities.voices` answers `GET /v1/audio/voices` as `{"voices": [...], "model": ...}`
   without loading the model, Gufo's `data` objects left out (MG-013).
 - `-validate` checks a config without starting; `-watch-config` reloads it on change, which is

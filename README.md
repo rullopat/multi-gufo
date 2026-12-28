@@ -178,7 +178,9 @@ capabilities in llama-swap's configuration, from its modality and the stack's
 `audio_speech`, `context_window` and `meta.n_ctx` for text models, and the
 reasoning levels. `meta.llamaswap.multi_gufo` adds the Gufo modality, the kind,
 the route to send it (`/upstream/<name>/…` for video and music) with the
-model's other routes, and a speech model's voices. Music declares no input, so
+model's other routes, a speech model's voices, and a text model's
+`reasoning_default`: the level a request gets when it names none, which
+llama-swap's listing has no field for. Music declares no input, so
 llama-swap doesn't call it speech; what llama-swap discovers from a loaded
 model fills only what the configuration leaves unset.
 
@@ -262,7 +264,7 @@ Each entry under `models` is a name clients send:
 | `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. |
 | `env` | | Environment for the server. |
 | `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them. |
-| `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `voices` are a speech model's, listed without loading it. |
+| `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `reasoning_default` is the one of them a request gets when it names none, listed only when set here or by `--reasoning-effort` or `--think off` in `args`, which must agree with it; `voices` are a speech model's, listed without loading it. |
 
 ## Known gaps
 

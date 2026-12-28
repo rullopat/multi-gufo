@@ -39,6 +39,8 @@ llama-swap v286, which keeps a video model loaded while its job runs: video goes
 together, and `measure -sets` checks them: the 40 tightest sets fit.
 [MG-019](done/MG-019-two-contexts-per-model.md): the 1M-context models come with half their
 context and, as `<name>-1m`, with all of it; `chat` now answers while a video renders.
+[MG-020](done/MG-020-reasoning-default-in-the-listing.md): `/v1/models` says the reasoning
+effort each text model uses by default, and lists only the levels it really has.
 
 ## Next actions, in order
 

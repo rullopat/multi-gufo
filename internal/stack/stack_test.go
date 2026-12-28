@@ -284,6 +284,79 @@ models:
 	}
 }
 
+func TestStack_ReasoningDefault(t *testing.T) {
+	// One text model, with the capabilities and args a case gives it.
+	stackWith := func(capabilities, args string) *Stack {
+		return parse(t, `
+machine:
+  memory_gib: 100
+models:
+  chat:
+    model: qwen4-35b-a3b-q4
+    memory_gib: 60
+    cache: {ram_gib: 2}
+    capabilities: `+capabilities+`
+    args: `+args+`
+  speech:
+    model: qwen3-tts
+    serve: tts
+    memory_gib: 7
+`)
+	}
+	for _, c := range []struct {
+		name, capabilities, args string
+		want                     string // what ReasoningDefault returns
+		problem, warning         string
+	}{
+		{name: "unset", capabilities: "{}", args: "[]"},
+		{name: "declared", capabilities: "{reasoning_efforts: [none, low, high, xhigh], reasoning_default: high}", args: "[]", want: "high"},
+		{name: "declared, of every effort", capabilities: "{reasoning_default: medium}", args: "[]", want: "medium"},
+		{name: "not one of the model's efforts", capabilities: "{reasoning_efforts: [low, high, max], reasoning_default: none}", args: "[]",
+			problem: `models.chat.capabilities.reasoning_default: "none" is not one of the model's reasoning efforts (low, high, max)`},
+		{name: "not an effort", capabilities: "{reasoning_default: extreme}", args: "[]",
+			problem: `models.chat.capabilities.reasoning_default: "extreme" is not one of the model's reasoning efforts`},
+		{name: "args set it", capabilities: "{reasoning_efforts: [none, low, high, xhigh]}", args: "[--reasoning-effort, low]", want: "low"},
+		{name: "args turn thinking off", capabilities: "{}", args: "[--think=off, --reasoning-effort, high]", want: "none"},
+		{name: "args leave it to the model", capabilities: "{reasoning_default: high}", args: "[--think, auto, --reasoning-effort, auto]", want: "high"},
+		{name: "args and capabilities agree", capabilities: "{reasoning_default: low}", args: "[--reasoning-effort, low]", want: "low"},
+		{name: "args and capabilities differ", capabilities: "{reasoning_default: high}", args: "[--think, \"off\"]",
+			problem: "models.chat.capabilities.reasoning_default: args set --think off, so the default is none, not high"},
+		{name: "args name a level the model lacks", capabilities: "{reasoning_efforts: [none, low, high, xhigh]}", args: "[--reasoning-effort, medium]",
+			want: "medium", warning: "models.chat.args: --reasoning-effort medium makes medium the default, which is not one of the model's reasoning_efforts (none, low, high, xhigh)"},
+	} {
+		st := stackWith(c.capabilities, c.args)
+		warnings, err := st.Validate()
+		switch {
+		case c.problem == "" && err != nil:
+			t.Errorf("%s: Validate: %v", c.name, err)
+			continue
+		case c.problem != "" && (err == nil || !strings.Contains(err.Error(), c.problem)):
+			t.Errorf("%s: problems lack %q:\n%v", c.name, c.problem, err)
+			continue
+		case c.problem != "":
+			continue
+		}
+		var reasoning []string // the stack's other warnings aren't this test's
+		for _, w := range warnings {
+			if strings.Contains(w, "reasoning") {
+				reasoning = append(reasoning, w)
+			}
+		}
+		if joined := strings.Join(reasoning, "\n"); (c.warning == "") != (joined == "") || !strings.Contains(joined, c.warning) {
+			t.Errorf("%s: warnings = %q, want %q", c.name, joined, c.warning)
+		}
+		if got := st.Models["chat"].ReasoningDefault(); got != c.want {
+			t.Errorf("%s: ReasoningDefault = %q, want %q", c.name, got, c.want)
+		}
+	}
+
+	// Only text models reason.
+	st := parse(t, strings.Replace(minimal, "cache: {ram_gib: 8}", "serve: tts\n    capabilities: {reasoning_default: high}", 1))
+	if _, err := st.Validate(); err == nil || !strings.Contains(err.Error(), "models.chat.capabilities.reasoning_default: only text models") {
+		t.Errorf("a speech model with a reasoning default passed: %v", err)
+	}
+}
+
 func TestStack_ImageTag(t *testing.T) {
 	cases := map[string]string{
 		"ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0":    "0.43.0",

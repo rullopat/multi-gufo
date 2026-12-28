@@ -80,6 +80,10 @@ type Listing struct {
 	Route    string   `yaml:"route"`
 	Also     []string `yaml:"also,omitempty"`
 	Voices   []string `yaml:"voices,omitempty"`
+	// ReasoningDefault is the reasoning effort a text model gives a request
+	// that names none: one of its capabilities' reasoning_efforts. llama-swap's
+	// own listing has no place for it.
+	ReasoningDefault string `yaml:"reasoning_default,omitempty"`
 }
 
 // Hooks are llama-swap's startup actions.
@@ -150,8 +154,11 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 		}
 		kind, path, also := clients.ModelRoutes(m.Serve, name)
 		model.Metadata = &Metadata{MultiGufo: Listing{Modality: m.Serve, Kind: kind, Route: path, Also: also}}
-		if model.Capabilities != nil {
-			model.Metadata.MultiGufo.Voices = model.Capabilities.Voices
+		if c := model.Capabilities; c != nil {
+			model.Metadata.MultiGufo.Voices = c.Voices
+			if effort := m.ReasoningDefault(); slices.Contains(c.ReasoningEfforts, effort) {
+				model.Metadata.MultiGufo.ReasoningDefault = effort
+			}
 		}
 		if cmd.Stop != nil {
 			model.CmdStop = gufo.Render([][]string{cmd.Stop})

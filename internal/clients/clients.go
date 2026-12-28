@@ -32,7 +32,7 @@ var Routes = map[string]Route{
 		Kind: "Chat", Path: "/v1/chat/completions",
 		Also:    []string{"/v1/responses", "/v1/messages", "/v1/completions"},
 		Example: `-H 'Content-Type: application/json' -d '{"model":"{model}","messages":[{"role":"user","content":"Hello"}]}'`,
-		Notes:   "Thinking is on by default: `reasoning_effort` (`none` to `max`) changes it per request, and the reasoning comes back as `reasoning_content`.",
+		Notes:   "Thinking is on by default: `reasoning_effort` (`none` to `max`) changes it per request, and the reasoning comes back as `reasoning_content`. `/v1/models` lists each model's own levels in `reasoning.supported_efforts`, and the one a request without `reasoning_effort` gets in `meta.llamaswap.multi_gufo.reasoning_default`.",
 	},
 	"embedding": {
 		Kind: "Embeddings", Path: "/v1/embeddings",

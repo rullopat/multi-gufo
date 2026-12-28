@@ -190,6 +190,8 @@ type Capabilities struct {
 	Out []string `yaml:"out"`
 	// ReasoningEfforts are a text model's own levels, from ReasoningEfforts.
 	ReasoningEfforts []string `yaml:"reasoning_efforts"`
+	// ReasoningDefault is the level a request gets when it names none.
+	ReasoningDefault string `yaml:"reasoning_default"`
 	// Voices are a speech model's voices: llama-swap lists them without
 	// loading the model.
 	Voices []string `yaml:"voices"`
@@ -207,6 +209,31 @@ func (m Model) Arg(option string) string {
 		}
 	}
 	return ""
+}
+
+// ReasoningDefault is the reasoning effort a text model gives a request that
+// names none, when the stack says: the one Args set for the server, else the
+// capabilities' reasoning_default. It is "" when neither does.
+func (m Model) ReasoningDefault() string {
+	if effort, _ := m.argsReasoningDefault(); effort != "" {
+		return effort
+	}
+	if m.Capabilities != nil {
+		return m.Capabilities.ReasoningDefault
+	}
+	return ""
+}
+
+// argsReasoningDefault is the reasoning effort Args make the server's
+// default, with the option that does: `--think off` is none.
+func (m Model) argsReasoningDefault() (effort, option string) {
+	if m.Arg("--think") == "off" {
+		return "none", "--think off"
+	}
+	if e := m.Arg("--reasoning-effort"); e != "" && e != "auto" {
+		return e, "--reasoning-effort " + e
+	}
+	return "", ""
 }
 
 // Cache sizes a text model's prompt cache.
@@ -525,8 +552,29 @@ func (st *Stack) Validate() ([]string, error) {
 			if len(c.ReasoningEfforts) > 0 && m.Serve != "llm" {
 				fail(field+".reasoning_efforts", "only text models (serve: llm) reason")
 			}
+			if c.ReasoningDefault != "" && m.Serve != "llm" {
+				fail(field+".reasoning_default", "only text models (serve: llm) reason")
+			}
 			if len(c.Voices) > 0 && m.Serve != "tts" {
 				fail(field+".voices", "only speech models (serve: tts) have voices")
+			}
+		}
+		if m.Serve == "llm" {
+			efforts, declared := ReasoningEfforts, ""
+			if c := m.Capabilities; c != nil {
+				if len(c.ReasoningEfforts) > 0 {
+					efforts = c.ReasoningEfforts
+				}
+				declared = c.ReasoningDefault
+			}
+			fromArgs, option := m.argsReasoningDefault()
+			switch {
+			case declared != "" && !contains(efforts, declared):
+				fail(field+".capabilities.reasoning_default", "%q is not one of the model's reasoning efforts (%s)", declared, strings.Join(efforts, ", "))
+			case declared != "" && fromArgs != "" && fromArgs != declared:
+				fail(field+".capabilities.reasoning_default", "args set %s, so the default is %s, not %s", option, fromArgs, declared)
+			case fromArgs != "" && !contains(efforts, fromArgs):
+				warn(field+".args", "%s makes %s the default, which is not one of the model's reasoning_efforts (%s), so /v1/models won't say its default", option, fromArgs, strings.Join(efforts, ", "))
 			}
 		}
 	}
