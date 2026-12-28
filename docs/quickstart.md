@@ -205,6 +205,9 @@ curl -s 127.0.0.1:9931/v1/chat/completions -H 'Content-Type: application/json' \
 The first request loads the model, which takes from a few seconds to a minute; the request
 waits for it.
 
+llama-swap's web UI is at `http://127.0.0.1:9931/ui/`: it shows what is loaded, unloads models,
+has a playground to try them, and lists the latest requests and the logs.
+
 ## 8. Connect your apps
 
 ```sh
@@ -226,6 +229,6 @@ before listening anywhere else.
 | Add a model | `multi-gufo pull NAME`, then `multi-gufo gen` |
 | Stop serving a model | Delete it from the stack, then `multi-gufo gen`; its files stay in the store |
 | Move to a new Gufo release | Change `gufo.image` in the stack, then `multi-gufo pull -update` and `multi-gufo gen` |
-| See what's loaded | `curl 127.0.0.1:9931/running` |
+| See what's loaded | `curl 127.0.0.1:9931/running`, or open `http://127.0.0.1:9931/ui/` |
 | Unload everything | `curl 127.0.0.1:9931/unload` |
 | Find out why a model won't load | `journalctl --user -u multi-gufo -e` |

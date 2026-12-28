@@ -138,6 +138,11 @@ multi-gufo clients -o clients.md   # a guide for clients: URL, names, routes
 `127.0.0.1:9931` is the default address; `service -listen` changes it.
 Gufo has no authentication; keep llama-swap on localhost, or set its `apiKeys` before listening anywhere else.
 
+llama-swap's web UI is at `http://127.0.0.1:9931/ui/`: every model and whether it is loaded,
+buttons to unload them, a playground to try the models, the logs, and the latest requests
+with what they sent and received. It shows those requests to whoever can open it, one more
+reason to keep the port on localhost.
+
 Every command reads the stack from `-f`, else `$MULTI_GUFO_STACK`, else
 `multi-gufo.yaml`. `pull -n` prints the commands without running them.
 `gen -o -` writes to standard output. Exit status: 0 done, 1 failed, 2 a usage
