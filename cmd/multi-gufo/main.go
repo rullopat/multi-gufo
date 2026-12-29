@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -40,6 +41,7 @@ Usage:
 Commands:
   validate         check the stack file and show what each model uses
   pull [name...]   install models or groups with gufo model install
+  keep name...     delete the installed models that aren't these models or groups
   gen              write the llama-swap configuration
   measure [name...]
                    load each model alone and measure its memory and GPU queues
@@ -75,6 +77,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = runValidate(rest, stdout, stderr)
 	case "pull":
 		err = runPull(rest, stdout, stderr)
+	case "keep":
+		err = runKeep(rest, stdout, stderr)
 	case "gen":
 		err = runGen(rest, stdout, stderr)
 	case "measure":
@@ -230,6 +234,73 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 	return pull.Run(steps, execAttached, func(src stack.Source, dir string) error {
 		return fetchModel(src, dir, stdout)
 	}, stdout, *dryRun)
+}
+
+// runKeep deletes the stack's installed models that aren't named: what a
+// machine holds after trying more models than it serves.
+func runKeep(args []string, stdout, stderr io.Writer) error {
+	flags, stackPath := newFlags("keep", "keep [-f stack.yaml] [-n] [-y] <model or group>...", stderr)
+	dryRun := flags.Bool("n", false, "list what would be deleted, and delete nothing")
+	yes := flags.Bool("y", false, "delete without asking")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	// Never the default group: a command that deletes takes no default.
+	if flags.NArg() == 0 {
+		return usageError{errors.New("keep needs the models or groups to keep: multi-gufo keep NAME...")}
+	}
+	st, err := load(*stackPath, stderr)
+	if err != nil {
+		return err
+	}
+	names, err := st.Expand(flags.Args())
+	if err != nil {
+		return usageError{err}
+	}
+	store, err := gufo.ReadStore(st.Gufo.ModelsDir)
+	if err != nil {
+		return err
+	}
+	plan, err := pull.PlanKeep(st, names, store)
+	if err != nil {
+		return err
+	}
+	plan.Describe(stdout)
+	if len(plan.Remove) == 0 || *dryRun {
+		return nil
+	}
+	if !*yes {
+		ok, err := confirm(fmt.Sprintf("Delete these %d? [y/N] ", len(plan.Remove)), stdout)
+		if err != nil {
+			return fmt.Errorf("keep asks before it deletes, and %w", err)
+		}
+		if !ok {
+			fmt.Fprintln(stdout, "Nothing deleted.")
+			return nil
+		}
+	}
+	err = pull.RunKeep(plan, removeModel, stdout)
+	fmt.Fprintln(stdout, "Run multi-gufo gen next: llama-swap offers a deleted model until its configuration is written again.")
+	return err
+}
+
+// removeModel runs a command that removes a Gufo model. A variable, so tests
+// can answer without Gufo.
+var removeModel pull.Exec = execAttached
+
+var errNoTerminal = errors.New("there is no terminal to ask on: -y deletes without asking, -n only lists")
+
+// confirm asks a yes or no question on the terminal; anything but y or yes
+// is no. Without a terminal there is nobody to ask,
+// which is an error. A variable, so tests can answer.
+var confirm = func(question string, out io.Writer) (bool, error) {
+	if !isTerminal(os.Stdin) {
+		return false, errNoTerminal
+	}
+	fmt.Fprint(out, question)
+	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+	answer := strings.ToLower(strings.TrimSpace(line))
+	return answer == "y" || answer == "yes", nil
 }
 
 // fetchModel downloads one Hugging Face source of a model given as a path

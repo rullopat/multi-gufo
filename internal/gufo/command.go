@@ -252,6 +252,12 @@ func (r Runtime) Update(id string, interactive bool) []string {
 	return r.modelCommand([]string{"model", "update", id}, interactive)
 }
 
+// Remove returns the command that removes an installed model, and the files
+// no other installed model uses, with `gufo model remove`. It asks nothing.
+func (r Runtime) Remove(id string) []string {
+	return r.modelCommand([]string{"model", "remove", id}, false)
+}
+
 // ModelList returns the command that lists Gufo's models as JSON, those of
 // the registry's extensions included, with the extension behind each.
 func (r Runtime) ModelList() []string {

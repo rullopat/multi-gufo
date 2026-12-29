@@ -468,3 +468,110 @@ func TestRun_MeasureSetsFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestRun_Keep(t *testing.T) {
+	path, _ := writeStack(t)
+	data, _ := os.ReadFile(path)
+	data = append(data, []byte(`
+  fetched:
+    model: ./weights/fetched
+    source: Some/Voice@5ecdb67327fd37bb2e042aab12ff7391903235d3
+    serve: tts
+    memory_gib: 6
+groups:
+  default: [chat]
+`)...)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	weights := filepath.Join(filepath.Dir(path), "weights")
+	fetched := filepath.Join(weights, "fetched")
+	if err := os.MkdirAll(fetched, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fetched, "model.safetensors"), []byte("weights"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	realRemove, realConfirm := removeModel, confirm
+	defer func() { removeModel, confirm = realRemove, realConfirm }()
+	var removed []string
+	removeModel = func(argv, env []string) error {
+		removed = append(removed, strings.Join(argv[len(argv)-3:], " "))
+		return nil
+	}
+	asked, answer := 0, false
+	confirm = func(question string, out io.Writer) (bool, error) {
+		asked++
+		return answer, nil
+	}
+	exists := func(dir string) bool {
+		_, err := os.Stat(dir)
+		return err == nil
+	}
+
+	// It deletes, so it takes no default group and no unknown name.
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"keep", "-f", path}, &stdout, &stderr); code != exitUsage || !strings.Contains(stderr.String(), "keep needs the models or groups to keep") {
+		t.Errorf("keep without names: exit %d: %s", code, stderr.String())
+	}
+	if code := run([]string{"keep", "-f", path, "nobody"}, &stdout, &stderr); code != exitUsage {
+		t.Errorf("keep with an unknown name: exit %d: %s", code, stderr.String())
+	}
+
+	// -n lists and deletes nothing; a group names what to keep.
+	stdout.Reset()
+	if code := run([]string{"keep", "-n", "-f", path, "default"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("keep -n: exit %d: %s", code, stderr.String())
+	}
+	for _, want := range []string{
+		"Keeping 1 installed models: chat.",
+		"no source to download it from again: voices.",
+		" gufo model remove qwen3-tts",
+		"the folder " + fetched,
+	} {
+		if !strings.Contains(stdout.String(), want) {
+			t.Errorf("keep -n lacks %q:\n%s", want, stdout.String())
+		}
+	}
+	if removed != nil || asked != 0 || !exists(fetched) {
+		t.Errorf("keep -n removed %v, asked %d times, folder there: %v", removed, asked, exists(fetched))
+	}
+
+	// It asks first, and a no deletes nothing.
+	stdout.Reset()
+	if code := run([]string{"keep", "-f", path, "chat"}, &stdout, &stderr); code != exitOK || !strings.Contains(stdout.String(), "Nothing deleted.") {
+		t.Errorf("keep, answered no: exit %d:\n%s", code, stdout.String())
+	}
+	if removed != nil || asked != 1 || !exists(fetched) {
+		t.Errorf("answered no: removed %v, asked %d times, folder there: %v", removed, asked, exists(fetched))
+	}
+
+	// A yes removes the Gufo model with Gufo and deletes the pulled folder,
+	// and leaves the folder that has no source.
+	answer = true
+	stdout.Reset()
+	if code := run([]string{"keep", "-f", path, "chat"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("keep: exit %d: %s%s", code, stdout.String(), stderr.String())
+	}
+	if strings.Join(removed, ",") != "model remove qwen3-tts" || exists(fetched) || !exists(filepath.Join(weights, "voices")) {
+		t.Errorf("removed %v; fetched there: %v; voices there: %v", removed, exists(fetched), exists(filepath.Join(weights, "voices")))
+	}
+	if !strings.Contains(stdout.String(), "Run multi-gufo gen next") {
+		t.Errorf("keep doesn't say to run gen:\n%s", stdout.String())
+	}
+
+	// -y doesn't ask.
+	if code := run([]string{"keep", "-y", "-f", path, "chat"}, &stdout, &stderr); code != exitOK || asked != 2 || len(removed) != 2 {
+		t.Errorf("keep -y: exit %d, asked %d times, removed %v", code, asked, removed)
+	}
+
+	// With nobody to ask and no -y, it refuses.
+	if !isTerminal(os.Stdin) {
+		confirm = realConfirm
+		stderr.Reset()
+		if code := run([]string{"keep", "-f", path, "chat"}, &stdout, &stderr); code != exitError || !strings.Contains(stderr.String(), "no terminal to ask on") || len(removed) != 2 {
+			t.Errorf("keep without a terminal: exit %d, removed %v: %s", code, removed, stderr.String())
+		}
+	}
+}

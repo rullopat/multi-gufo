@@ -45,6 +45,8 @@ effort each text model uses by default, and lists only the levels it really has.
 extensions, measured on the Strix Halo, twelve of them downloaded through `pull`'s new
 `sources`. The example's groups are named for their purpose: `default` (one model of each of
 Gufo's types), `recommended`, `fine-tuning`, `all`.
+[MG-022](done/MG-022-keep-only-some-models.md): `multi-gufo keep NAME...` deletes the installed
+models outside the models or groups named, after listing them and asking.
 
 ## Next actions, in order
 

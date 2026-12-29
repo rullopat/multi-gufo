@@ -219,6 +219,17 @@ extension first.
 
 Add another model any time: `multi-gufo pull image`, then step 5 again.
 
+To go back to a smaller set after trying more, `keep` deletes the installed models that aren't
+the ones you name, after listing them with their sizes and asking:
+
+```sh
+multi-gufo keep -n default      # lists what would be deleted, and deletes nothing
+multi-gufo keep default         # deletes it once you answer y; then step 5 again
+```
+
+It deletes only what `pull` installed and can install again: a model you gave as a path with
+no `source` stays, and so do models in Gufo's store that the stack doesn't list.
+
 ## 5. Generate llama-swap's configuration
 
 ```sh

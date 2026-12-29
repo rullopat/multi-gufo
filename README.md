@@ -169,6 +169,7 @@ multi-gufo service -install        # a systemd user unit that runs llama-swap
 systemctl --user start multi-gufo
 loginctl enable-linger             # start it at boot, with nobody logged in
 multi-gufo clients -o clients.md   # a guide for clients: URL, names, routes
+multi-gufo keep recommended        # later: delete the installed models outside a group
 ```
 
 `127.0.0.1:9931` is the default address; `service -listen` changes it.
@@ -192,6 +193,23 @@ take only the installed ones (a model given as a path counts when its directory,
 or its `entry`, exists), name the others in a warning, and drop a preload that isn't installed;
 `gen` fails only when none is, or when an installed model lacks a component it
 names. `gen` creates each served model's data directory.
+
+`keep` is for after you tried more models than you serve: `multi-gufo keep NAME...` deletes
+the stack's installed models that aren't the models or groups named, and `pull` followed by
+`keep` of the same group leaves exactly that group. It removes a model Gufo installed with
+`gufo model remove`, which also frees the files no other model uses, and deletes the folder of
+a model given as a path that `pull` downloaded. It lists what would go with its size and asks
+first: `-n` only lists, `-y` doesn't ask, and without a terminal it refuses unless given one
+of them. It leaves alone:
+
+- a model served from the same download as a kept one (`qwen4-35b-1m` beside `qwen4-35b`);
+- a model given as a path with no `source`, since `pull` couldn't download it again;
+- models in Gufo's store that the stack doesn't list;
+- each model's data directory, with its prompt cache and logs.
+
+It deletes nothing at all when a folder it would delete holds something that must stay:
+another model's folder, the model store, the data directory, your home or the directory you
+run it from. Run `gen` afterwards, so llama-swap stops offering what was deleted.
 
 `service` prints a systemd user unit that runs `llama-swap -config
 llama-swap.yaml -watch-config -listen 127.0.0.1:9931` (`-config`, `-listen` and

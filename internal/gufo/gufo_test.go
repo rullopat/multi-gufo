@@ -383,3 +383,15 @@ func TestStore_Has(t *testing.T) {
 		}
 	}
 }
+
+func TestRuntime_Remove(t *testing.T) {
+	podman := NewRuntime(config(stack.RuntimePodman))
+	got := strings.Join(podman.Remove("qwen3-asr"), " ")
+	if !strings.HasSuffix(got, " gufo model remove qwen3-asr") || !strings.Contains(got, "-v /srv/models:/models ") || strings.Contains(got, "-it") {
+		t.Errorf("podman: %s", got)
+	}
+	native := NewRuntime(config(stack.RuntimeNative))
+	if got := strings.Join(native.Remove("qwen3-asr"), " "); got != "/usr/bin/gufo model remove qwen3-asr" {
+		t.Errorf("native: %s", got)
+	}
+}
