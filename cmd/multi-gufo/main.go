@@ -31,7 +31,7 @@ import (
 	"github.com/rullopat/multi-gufo/internal/swapconfig"
 )
 
-var version = "0.6.0"
+var version = "0.7.0-dev"
 
 const usage = `multi-gufo serves several Gufo models behind one llama-swap address.
 
