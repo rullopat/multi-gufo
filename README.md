@@ -170,6 +170,7 @@ systemctl --user start multi-gufo
 loginctl enable-linger             # start it at boot, with nobody logged in
 multi-gufo clients -o clients.md   # a guide for clients: URL, names, routes
 multi-gufo keep recommended        # later: delete the installed models outside a group
+multi-gufo clear -unused           # and the prompt caches the deleted models left on disk
 ```
 
 `127.0.0.1:9931` is the default address; `service -listen` changes it.
@@ -205,11 +206,21 @@ of them. It leaves alone:
 - a model served from the same download as a kept one (`qwen4-35b-1m` beside `qwen4-35b`);
 - a model given as a path with no `source`, since `pull` couldn't download it again;
 - models in Gufo's store that the stack doesn't list;
-- each model's data directory, with its prompt cache and logs.
+- each model's data directory, with its prompt cache and logs: `clear` is for those.
 
 It deletes nothing at all when a folder it would delete holds something that must stay:
 another model's folder, the model store, the data directory, your home or the directory you
 run it from. Run `gen` afterwards, so llama-swap stops offering what was deleted.
+
+`clear` deletes prompt caches on disk, which a text model with `cache.disk_gib` fills up to
+that size and keeps when it is unloaded: `multi-gufo clear NAME...` those of the models or
+groups named, and `multi-gufo clear -unused` those in the data directory that no installed
+model of the stack owns, so a model's that `keep` deleted, or one left under a name the stack
+no longer has. Like `keep` it lists them with their sizes and asks: `-n` only lists, `-y`
+doesn't ask. A cache in use by a running server is left and named, and the exit status is 1:
+unload the model first. A cleared cache costs time, not answers: the next request of a long
+conversation reads its prompt from the start, about 50 seconds for 25,000 tokens instead of
+two. It leaves a model's other files (logs, compiled kernels, video and music jobs).
 
 `service` prints a systemd user unit that runs `llama-swap -config
 llama-swap.yaml -watch-config -listen 127.0.0.1:9931` (`-config`, `-listen` and

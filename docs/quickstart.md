@@ -230,6 +230,15 @@ multi-gufo keep default         # deletes it once you answer y; then step 5 agai
 It deletes only what `pull` installed and can install again: a model you gave as a path with
 no `source` stays, and so do models in Gufo's store that the stack doesn't list.
 
+A text model's prompt cache on disk (`cache.disk_gib`, 32 GB for `qwen4-35b` here) stays when
+its model is deleted. `clear` deletes those, or the caches of the models you name:
+
+```sh
+multi-gufo clear -n -unused     # caches no installed model owns: lists them, deletes nothing
+multi-gufo clear -unused        # deletes them once you answer y
+multi-gufo clear flash-next     # or one model's cache; unload the model first
+```
+
 ## 5. Generate llama-swap's configuration
 
 ```sh

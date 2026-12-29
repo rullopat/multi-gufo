@@ -47,6 +47,8 @@ extensions, measured on the Strix Halo, twelve of them downloaded through `pull`
 Gufo's types), `recommended`, `fine-tuning`, `all`.
 [MG-022](done/MG-022-keep-only-some-models.md): `multi-gufo keep NAME...` deletes the installed
 models outside the models or groups named, after listing them and asking.
+[MG-023](done/MG-023-clear-prompt-caches.md): `multi-gufo clear` deletes prompt caches on disk,
+those of the models named or those no installed model owns.
 
 ## Next actions, in order
 

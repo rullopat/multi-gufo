@@ -41,4 +41,6 @@ each model's files myself.
   so less may be freed.
 - It doesn't tell llama-swap: run `gen` afterwards. A model that is loaded keeps serving until
   it is unloaded.
-- A model's data directory (prompt cache, logs) isn't deleted.
+- A model's data directory (prompt cache, logs) isn't deleted: `keep` says how large the
+  caches it leaves are, and `clear -unused` deletes them
+  ([MG-023](MG-023-clear-prompt-caches.md)).

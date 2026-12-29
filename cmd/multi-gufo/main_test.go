@@ -575,3 +575,97 @@ groups:
 		}
 	}
 }
+
+func TestRun_Clear(t *testing.T) {
+	path, dataDir := writeStack(t)
+	cache := func(name string, bytes int) string {
+		dir := filepath.Join(dataDir, name, "cache")
+		if err := os.MkdirAll(filepath.Join(dir, "v2"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "LOCK"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "v2", "state"), make([]byte, bytes), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+	chat, gone := cache("chat", 5000), cache("a-model-deleted", 3000)
+	size := func(dir string) (n int64) {
+		filepath.Walk(dir, func(_ string, info os.FileInfo, err error) error {
+			if err == nil && info.Mode().IsRegular() {
+				n += info.Size()
+			}
+			return nil
+		})
+		return n
+	}
+
+	realConfirm := confirm
+	defer func() { confirm = realConfirm }()
+	asked, answer := 0, false
+	confirm = func(question string, out io.Writer) (bool, error) {
+		asked++
+		return answer, nil
+	}
+
+	// It deletes, so it takes no default and no unknown name.
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"clear", "-f", path}, &stdout, &stderr); code != exitUsage || !strings.Contains(stderr.String(), "clear needs the models or groups") {
+		t.Errorf("clear without names: exit %d: %s", code, stderr.String())
+	}
+	if code := run([]string{"clear", "-f", path, "nobody"}, &stdout, &stderr); code != exitUsage {
+		t.Errorf("clear with an unknown name: exit %d: %s", code, stderr.String())
+	}
+
+	// -n lists and deletes nothing.
+	stdout.Reset()
+	if code := run([]string{"clear", "-n", "-unused", "-f", path, "chat", "speech"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("clear -n: exit %d: %s", code, stderr.String())
+	}
+	for _, want := range []string{
+		"Nothing cached on disk for: speech.",
+		"Prompt caches to delete, about 0.0 GB:",
+		chat,
+		gone + "  (not in the stack)",
+	} {
+		if !strings.Contains(stdout.String(), want) {
+			t.Errorf("clear -n lacks %q:\n%s", want, stdout.String())
+		}
+	}
+	if asked != 0 || size(chat) != 5000 || size(gone) != 3000 {
+		t.Errorf("clear -n asked %d times; chat %d, gone %d bytes", asked, size(chat), size(gone))
+	}
+
+	// It asks first, and a no deletes nothing.
+	stdout.Reset()
+	if code := run([]string{"clear", "-f", path, "chat"}, &stdout, &stderr); code != exitOK || !strings.Contains(stdout.String(), "Nothing deleted.") || size(chat) != 5000 {
+		t.Errorf("clear, answered no: exit %d, chat %d bytes:\n%s", code, size(chat), stdout.String())
+	}
+
+	// A yes empties the cache named and no other.
+	answer = true
+	if code := run([]string{"clear", "-f", path, "chat"}, &stdout, &stderr); code != exitOK || size(chat) != 0 || size(gone) != 3000 {
+		t.Errorf("clear chat: exit %d, chat %d, gone %d bytes: %s", code, size(chat), size(gone), stderr.String())
+	}
+	if _, err := os.Stat(filepath.Join(chat, "LOCK")); err != nil {
+		t.Errorf("the lock file should stay: %v", err)
+	}
+
+	// -unused takes the cache no model of the stack owns; -y doesn't ask.
+	before := asked
+	if code := run([]string{"clear", "-y", "-unused", "-f", path}, &stdout, &stderr); code != exitOK || size(gone) != 0 || asked != before {
+		t.Errorf("clear -y -unused: exit %d, gone %d bytes, asked %d more times: %s", code, size(gone), asked-before, stderr.String())
+	}
+
+	// With nobody to ask and no -y, it refuses.
+	if !isTerminal(os.Stdin) {
+		cache("chat", 100)
+		confirm = realConfirm
+		stderr.Reset()
+		if code := run([]string{"clear", "-f", path, "chat"}, &stdout, &stderr); code != exitError || !strings.Contains(stderr.String(), "clear asks before it deletes, and there is no terminal to ask on") || size(chat) != 100 {
+			t.Errorf("clear without a terminal: exit %d, chat %d bytes: %s", code, size(chat), stderr.String())
+		}
+	}
+}

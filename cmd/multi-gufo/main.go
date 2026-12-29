@@ -42,6 +42,7 @@ Commands:
   validate         check the stack file and show what each model uses
   pull [name...]   install models or groups with gufo model install
   keep name...     delete the installed models that aren't these models or groups
+  clear name...    delete the prompt caches on disk of these models or groups
   gen              write the llama-swap configuration
   measure [name...]
                    load each model alone and measure its memory and GPU queues
@@ -79,6 +80,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = runPull(rest, stdout, stderr)
 	case "keep":
 		err = runKeep(rest, stdout, stderr)
+	case "clear":
+		err = runClear(rest, stdout, stderr)
 	case "gen":
 		err = runGen(rest, stdout, stderr)
 	case "measure":
@@ -284,14 +287,74 @@ func runKeep(args []string, stdout, stderr io.Writer) error {
 	return err
 }
 
+// runClear deletes prompt caches on disk: those of the models named, and
+// with -unused those no installed model of the stack owns.
+func runClear(args []string, stdout, stderr io.Writer) error {
+	flags, stackPath := newFlags("clear", "clear [-f stack.yaml] [-n] [-y] [-unused] [model or group]...", stderr)
+	dryRun := flags.Bool("n", false, "list what would be deleted, and delete nothing")
+	yes := flags.Bool("y", false, "delete without asking")
+	unused := flags.Bool("unused", false, "the caches no installed model of the stack owns: a deleted model's, or one under a name the stack no longer has")
+	if err := parse(flags, args); err != nil {
+		return err
+	}
+	// Never the default group: a command that deletes takes no default.
+	if flags.NArg() == 0 && !*unused {
+		return usageError{errors.New("clear needs the models or groups whose prompt caches to delete, or -unused: multi-gufo clear NAME...")}
+	}
+	st, err := load(*stackPath, stderr)
+	if err != nil {
+		return err
+	}
+	var names []string
+	if flags.NArg() > 0 {
+		if names, err = st.Expand(flags.Args()); err != nil {
+			return usageError{err}
+		}
+	}
+	store, err := gufo.ReadStore(st.Gufo.ModelsDir)
+	if err != nil {
+		return err
+	}
+	plan, err := pull.PlanClear(st, names, *unused, store)
+	if err != nil {
+		return err
+	}
+	plan.Describe(stdout)
+	if *dryRun {
+		return nil
+	}
+	// A cache in use is work clear was asked for and didn't do.
+	var busy error
+	if len(plan.Busy) > 0 {
+		busy = fmt.Errorf("%d prompt caches are in use by a running server and were left", len(plan.Busy))
+	}
+	if len(plan.Clear) == 0 {
+		return busy
+	}
+	if !*yes {
+		ok, err := confirm(fmt.Sprintf("Delete these %d? [y/N] ", len(plan.Clear)), stdout)
+		if err != nil {
+			return fmt.Errorf("clear asks before it deletes, and %w", err)
+		}
+		if !ok {
+			fmt.Fprintln(stdout, "Nothing deleted.")
+			return nil
+		}
+	}
+	if err := pull.RunClear(plan, stdout); err != nil {
+		return err
+	}
+	return busy
+}
+
 // removeModel runs a command that removes a Gufo model. A variable, so tests
 // can answer without Gufo.
 var removeModel pull.Exec = execAttached
 
 var errNoTerminal = errors.New("there is no terminal to ask on: -y deletes without asking, -n only lists")
 
-// confirm asks a yes or no question on the terminal; anything but y or yes
-// is no. Without a terminal there is nobody to ask,
+// confirm asks a yes or no question on the terminal, for keep and clear;
+// anything but y or yes is no. Without a terminal there is nobody to ask,
 // which is an error. A variable, so tests can answer.
 var confirm = func(question string, out io.Writer) (bool, error) {
 	if !isTerminal(os.Stdin) {

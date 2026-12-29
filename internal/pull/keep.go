@@ -46,6 +46,9 @@ type KeepPlan struct {
 	// Foreign are the IDs of models in Gufo's store that the stack doesn't
 	// list: keep leaves them.
 	Foreign []string
+	// Caches is the size of the prompt caches on disk of the models to
+	// delete: keep leaves them, and clear -unused deletes them afterwards.
+	Caches int64
 }
 
 // PlanKeep says what to delete so that, of the stack's models, only keep
@@ -110,6 +113,13 @@ func PlanKeep(st *stack.Stack, keep []string, store *gufo.Store) (KeepPlan, erro
 	for _, m := range store.Models {
 		if !listed[m.ID] {
 			plan.Foreign = append(plan.Foreign, m.ID)
+		}
+	}
+	for _, r := range plan.Remove {
+		for _, name := range r.Names {
+			if dir := filepath.Join(st.Gufo.DataDir, name, "cache"); isCache(dir) {
+				plan.Caches += dirSize(dir)
+			}
 		}
 	}
 	sort.Strings(plan.Foreign)
@@ -244,6 +254,9 @@ func (p KeepPlan) Describe(out io.Writer) {
 			how = "the folder " + r.Model
 		}
 		fmt.Fprintf(out, "  %-28s %9s  %s\n", strings.Join(r.Names, ", "), gigabytes(r.Bytes), how)
+	}
+	if p.Caches > 0 {
+		fmt.Fprintf(out, "Their prompt caches on disk stay, %s: multi-gufo clear -unused deletes them afterwards.\n", gigabytes(p.Caches))
 	}
 }
 

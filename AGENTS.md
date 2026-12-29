@@ -34,8 +34,8 @@ checksums. Move that version with the stack's llama-swap.
 
 ## Layout
 
-- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `keep`, `gen`, `measure`, `sets`, `service`,
-  `clients`, `version`. Exit status 0 done, 1 failed, 2 a usage error.
+- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `keep`, `clear`, `gen`, `measure`, `sets`,
+  `service`, `clients`, `version`. Exit status 0 done, 1 failed, 2 a usage error.
 - `internal/stack`: the stack file: types, defaults, and `Validate`, which reports every problem
   at once plus warnings. Unknown fields are errors.
 - `internal/gufo`: Gufo's model store (`installed.json`) and the command lines that install and
@@ -44,8 +44,9 @@ checksums. Move that version with the stack's llama-swap.
 - `internal/sets`: the sets of models the capacity router may keep loaded together, from
   `swapconfig.Pools` and `Capacities`, which `gen` writes too.
 - `internal/pull`: plans and runs `gufo extension install` and `gufo model install`, and the
-  downloads of a model given as a path; and `keep`'s deletions (`keep.go`): `gufo model
-  remove`, or the folder of a path model that has a source.
+  downloads of a model given as a path; `keep`'s deletions (`keep.go`): `gufo model remove`,
+  or the folder of a path model that has a source; and `clear`'s (`clear.go`): the prompt
+  caches on disk, each under the lock its server would hold.
 - `internal/hub`: downloads a Hugging Face repository at one commit, or the files of it that
   patterns select, checking each file's hash, for models given as a path with a `source` or
   `sources`.
@@ -112,6 +113,11 @@ stack's image changes.
   uses, and asks nothing; a running server keeps its files until it exits. `gufo model clean
   --keep ID... --delete` deletes every other installed model, those the stack doesn't list
   too, so `keep` runs `remove` once per model instead.
+- A server owns its `--cache-disk` folder through an exclusive `flock` on the file `LOCK` in
+  it, taken without waiting: a second server on the folder exits with "cache directory
+  ownership unavailable". It creates `LOCK` and the folder `v2` when they are missing
+  (`runtime/cache/disk.cpp`, 0.45.0), so `clear` takes the same lock, deletes everything but
+  `LOCK`, and leaves the folder as a first start finds it.
 - `--served-model-name` repeats for aliases on every modality. On `video` (checked on 0.45.0) a
   served name means plain `minimax-h3`, so `gen` leaves out names that start with it: some of
   Gufo's own select a speed preset.
