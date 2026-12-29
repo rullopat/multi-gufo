@@ -91,8 +91,9 @@ func (s *Store) Model(id string) (*InstalledModel, bool) {
 	return nil, false
 }
 
-// Has reports whether a stack model's weights are on this machine: a Gufo
-// model ID installed in the store, or a path (stack.IsPath) that exists.
+// Has reports whether a stack model's weights (stack.Model.Weights) are on
+// this machine: a Gufo model ID installed in the store, or a path
+// (stack.IsPath) that exists.
 func (s *Store) Has(model string) bool {
 	if stack.IsPath(model) {
 		_, err := os.Stat(model)

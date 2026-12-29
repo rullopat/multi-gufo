@@ -80,8 +80,18 @@ type File struct {
 // beside their final name and renamed once checked, so an interrupted
 // download leaves no wrong file behind.
 func (c Client) Download(ctx context.Context, src Source, dir string) (int64, error) {
+	return c.DownloadFiles(ctx, src, nil, dir)
+}
+
+// DownloadFiles is Download for the files of src that patterns select (see
+// Selects), or all of them without patterns. A pattern that selects nothing
+// is an error: the repository isn't what the pattern was written for.
+func (c Client) DownloadFiles(ctx context.Context, src Source, patterns []string, dir string) (int64, error) {
 	files, err := c.List(ctx, src)
 	if err != nil {
+		return 0, err
+	}
+	if files, err = selectFiles(src, files, patterns); err != nil {
 		return 0, err
 	}
 	var total int64
@@ -103,6 +113,57 @@ func (c Client) Download(ctx context.Context, src Source, dir string) (int64, er
 		total += f.Size
 	}
 	return total, nil
+}
+
+// Selects reports whether pattern takes a repository's file: it matches the
+// file's path, or a directory above it, the way path.Match does, so `*`
+// stays within one name. `vae` takes everything under vae/, `*.json` the
+// JSON files at the top.
+func Selects(pattern, file string) bool {
+	pattern = strings.TrimSuffix(pattern, "/")
+	for p := file; p != "." && p != "/"; p = path.Dir(p) {
+		if ok, _ := path.Match(pattern, p); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// CheckPattern refuses a pattern path.Match can't read.
+func CheckPattern(pattern string) error {
+	if strings.TrimSuffix(pattern, "/") == "" {
+		return errors.New("an empty pattern")
+	}
+	if _, err := path.Match(pattern, ""); err != nil {
+		return fmt.Errorf("%q isn't a pattern: %w", pattern, err)
+	}
+	return nil
+}
+
+// selectFiles keeps the files a pattern takes, in the listing's order.
+func selectFiles(src Source, files []File, patterns []string) ([]File, error) {
+	if len(patterns) == 0 {
+		return files, nil
+	}
+	used := make([]bool, len(patterns))
+	var kept []File
+	for _, f := range files {
+		keep := false
+		for i, pattern := range patterns {
+			if Selects(pattern, f.Path) {
+				keep, used[i] = true, true
+			}
+		}
+		if keep {
+			kept = append(kept, f)
+		}
+	}
+	for i, pattern := range patterns {
+		if !used[i] {
+			return nil, fmt.Errorf("%s has no file that %q selects", src, pattern)
+		}
+	}
+	return kept, nil
 }
 
 // List returns the files of src, following the listing's pages.

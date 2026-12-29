@@ -3,10 +3,14 @@ package measure
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"io"
 	"math"
 	"mime/multipart"
@@ -39,11 +43,7 @@ var Exercises = map[string]Exercise{
 			return map[string]any{"model": model, "query": "cat", "documents": []string{"a cat", "a car"}}
 		}, nil)
 	},
-	"image": func(ctx context.Context, c *http.Client, base string) (string, error) {
-		return "", postJSON(ctx, c, base, "/v1/images/generations", func(model string) any {
-			return map[string]any{"model": model, "prompt": "a red fox in snow"}
-		}, nil)
-	},
+	"image": exerciseImage,
 	"tts":   exerciseSpeech,
 	"asr":   exerciseTranscription,
 	"video": exerciseVideo,
@@ -58,9 +58,93 @@ var Exercises = map[string]Exercise{
 	},
 }
 
-// exerciseSpeech speaks a sentence in the server's first voice. A Base
-// checkpoint, whose only voice is voice-clone, needs a reference recording
-// and is only loaded.
+// exerciseImage makes an image, then has the model edit it: an edit holds
+// the picture it starts from beside the new one, so it takes more memory
+// (FLUX.2 Klein 9B-KV: 41 GiB against 36). A model that refuses the edit, as
+// Krea 2 does with a 400, has only made the image.
+func exerciseImage(ctx context.Context, c *http.Client, base string) (string, error) {
+	var made struct {
+		Data []struct {
+			B64 string `json:"b64_json"`
+		} `json:"data"`
+	}
+	err := postJSON(ctx, c, base, "/v1/images/generations", func(model string) any {
+		return map[string]any{"model": model, "prompt": "a red fox in snow"}
+	}, &made)
+	if err != nil {
+		return "", err
+	}
+	if len(made.Data) == 0 || made.Data[0].B64 == "" {
+		return "the answer held no image to edit: made one only", nil
+	}
+	picture, err := base64.StdEncoding.DecodeString(made.Data[0].B64)
+	if err != nil {
+		return "", fmt.Errorf("the image made: %w", err)
+	}
+	model, err := servedModel(ctx, c, base)
+	if err != nil {
+		return "", err
+	}
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	for field, value := range map[string]string{"model": model, "prompt": "the same fox at night, under a full moon"} {
+		if err := form.WriteField(field, value); err != nil {
+			return "", err
+		}
+	}
+	part, err := form.CreateFormFile("image", "image.png")
+	if err != nil {
+		return "", err
+	}
+	if _, err := part.Write(picture); err != nil {
+		return "", err
+	}
+	if err := form.Close(); err != nil {
+		return "", err
+	}
+	err = post(ctx, c, base+"/v1/images/edits", form.FormDataContentType(), body.Bytes(), nil)
+	var refused *statusError
+	if errors.As(err, &refused) && refused.code/100 == 4 {
+		return "made an image; the edit was refused (" + refused.status + ")", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return "made an image and edited it", nil
+}
+
+// exercisePicture sends a text model that reads only pictures a drawing and
+// nothing else, with a short answer: enough to run the model.
+func exercisePicture(ctx context.Context, c *http.Client, base string) (string, error) {
+	picture := "data:image/png;base64," + base64.StdEncoding.EncodeToString(discPNG(256))
+	return "", postJSON(ctx, c, base, "/v1/chat/completions", func(model string) any {
+		return map[string]any{"model": model, "max_tokens": 256,
+			"messages": []map[string]any{{"role": "user", "content": []map[string]any{
+				{"type": "image_url", "image_url": map[string]string{"url": picture}}}}}}
+	}, nil)
+}
+
+// discPNG draws a red disc on white, size pixels square.
+func discPNG(size int) []byte {
+	img := image.NewRGBA(image.Rect(0, 0, size, size))
+	center, radius := size/2, size*5/16
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			px := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+			if (x-center)*(x-center)+(y-center)*(y-center) <= radius*radius {
+				px = color.RGBA{R: 220, G: 30, B: 30, A: 255}
+			}
+			img.SetRGBA(x, y, px)
+		}
+	}
+	var out bytes.Buffer
+	png.Encode(&out, img) // an in-memory RGBA image always encodes
+	return out.Bytes()
+}
+
+// exerciseSpeech speaks a sentence in the server's first voice. A model that
+// only clones (its one voice is voice-clone, or it lists none without a
+// preset) needs a reference recording and is only loaded.
 func exerciseSpeech(ctx context.Context, c *http.Client, base string) (string, error) {
 	var voices struct {
 		Voices []string `json:"voices"`
@@ -68,17 +152,18 @@ func exerciseSpeech(ctx context.Context, c *http.Client, base string) (string, e
 	if err := getJSON(ctx, c, base+"/v1/audio/voices", &voices); err != nil {
 		return "", err
 	}
-	if len(voices.Voices) == 0 {
-		return "", errors.New("the server lists no voices")
+	if len(voices.Voices) == 0 || voices.Voices[0] == "voice-clone" {
+		return "a cloning model needs a reference recording: loaded only", nil
 	}
 	voice := voices.Voices[0]
-	if voice == "voice-clone" {
-		return "a cloning checkpoint needs a reference recording: loaded only", nil
-	}
-	// instructions drive VoiceDesign; the other checkpoints ignore it.
 	return "", postJSON(ctx, c, base, "/v1/audio/speech", func(model string) any {
-		return map[string]any{"model": model, "voice": voice, "input": "Hello from Gufo, measuring this voice.",
-			"instructions": "A calm, clear voice."}
+		body := map[string]any{"model": model, "voice": voice, "input": "Hello from Gufo, measuring this voice."}
+		// Only a designed voice takes a description: other models ignore
+		// instructions, read them as something else, or refuse them.
+		if voice == "voice-design" {
+			body["instructions"] = "A calm, clear voice."
+		}
+		return body
 	}, nil)
 }
 
@@ -201,6 +286,15 @@ func getJSON(ctx context.Context, c *http.Client, url string, out any) error {
 	return do(c, req, out)
 }
 
+// statusError is an answer outside the 200s.
+type statusError struct {
+	code   int
+	status string
+	text   string
+}
+
+func (e *statusError) Error() string { return e.text }
+
 func do(c *http.Client, req *http.Request, out any) error {
 	resp, err := c.Do(req)
 	if err != nil {
@@ -209,7 +303,8 @@ func do(c *http.Client, req *http.Request, out any) error {
 	defer resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
 		detail, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("%s %s: %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(detail))
+		return &statusError{code: resp.StatusCode, status: resp.Status,
+			text: fmt.Sprintf("%s %s: %s: %s", req.Method, req.URL.Path, resp.Status, bytes.TrimSpace(detail))}
 	}
 	if out == nil {
 		_, err = io.Copy(io.Discard, resp.Body)

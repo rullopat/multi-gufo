@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -200,14 +201,16 @@ func measureOne(ctx context.Context, st *stack.Stack, store *gufo.Store, name st
 
 // server is one model's Gufo server, started as llama-swap would start it.
 type server struct {
-	name    string
-	serve   string
-	cmd     gufo.Command
-	proc    *exec.Cmd
-	exited  chan error
-	url     string
-	logPath string
-	logFile *os.File
+	name  string
+	serve string
+	// picturesOnly is a text model that reads pictures and no text.
+	picturesOnly bool
+	cmd          gufo.Command
+	proc         *exec.Cmd
+	exited       chan error
+	url          string
+	logPath      string
+	logFile      *os.File
 	// load is the time from start to /ready; outstanding the prompt state
 	// it announced, in bytes.
 	load        time.Duration
@@ -226,7 +229,8 @@ func startServer(ctx context.Context, st *stack.Stack, store *gufo.Store, name s
 	if err != nil {
 		return nil, err
 	}
-	s := &server{name: name, serve: st.Models[name].Serve, cmd: cmd, url: "http://127.0.0.1:" + strconv.Itoa(port),
+	s := &server{name: name, serve: st.Models[name].Serve, picturesOnly: picturesOnly(st.Models[name]),
+		cmd: cmd, url: "http://127.0.0.1:" + strconv.Itoa(port),
 		logPath: filepath.Join(gufo.NewRuntime(st.Gufo).HostDataDir(name), "measure.log")}
 	if s.logFile, err = os.Create(s.logPath); err != nil {
 		return nil, err
@@ -258,6 +262,9 @@ func startServer(ctx context.Context, st *stack.Stack, store *gufo.Store, name s
 // returns the note to show and the request's error.
 func (s *server) exercise(ctx context.Context, loadOnly bool) (string, error) {
 	exercise, ok := Exercises[s.serve]
+	if s.picturesOnly {
+		exercise = exercisePicture
+	}
 	switch {
 	case loadOnly:
 		return "loaded only", nil
@@ -270,6 +277,16 @@ func (s *server) exercise(ctx context.Context, loadOnly bool) (string, error) {
 		err = fmt.Errorf("request: %w", err)
 	}
 	return note, err
+}
+
+// picturesOnly reports whether m is a text model whose capabilities say it
+// reads pictures and no text, such as one that turns a picture into SVG: it
+// refuses the chat request the others get.
+func picturesOnly(m stack.Model) bool {
+	if m.Serve != "llm" || m.Capabilities == nil || len(m.Capabilities.In) == 0 {
+		return false
+	}
+	return slices.Contains(m.Capabilities.In, "image") && !slices.Contains(m.Capabilities.In, "text")
 }
 
 // stop stops the server and closes its log.

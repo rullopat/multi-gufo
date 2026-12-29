@@ -159,6 +159,115 @@ models:
 	}
 }
 
+func TestStack_PathSourcesEntryAndExtension(t *testing.T) {
+	const rev = "0c0e3051f131929182e2c023b9537f8b1c68adfe"
+	st := parse(t, `
+machine:
+  memory_gib: 100
+models:
+  big:
+    model: ./weights/big
+    entry: big-Q4_K_M-00001-of-00002.gguf
+    extension: hy4flash
+    memory_gib: 90
+    cache: {ram_gib: 1}
+    sources:
+      - repo: Some/Big-GGUF@`+rev+`
+        files: ["big-Q4_K_M-*.gguf", mmproj-big.gguf]
+      - repo: Some/Big@`+rev+`
+        files: [model-00132-of-00132.safetensors]
+        dir: draft
+    args: [--dfly-model, "{weights}/draft"]
+`)
+	big := st.Models["big"]
+	dir := filepath.Join(filepath.Dir(st.Path), "weights", "big")
+	if got, want := big.Weights(), filepath.Join(dir, "big-Q4_K_M-00001-of-00002.gguf"); got != want {
+		t.Errorf("Weights() = %s, want %s", got, want)
+	}
+	if got := big.Downloads(); len(got) != 2 || got[1].Dir != "draft" || len(got[0].Files) != 2 {
+		t.Errorf("Downloads() = %+v", got)
+	}
+	warnings, err := st.Validate()
+	if err != nil {
+		t.Fatalf("Validate: %v", err)
+	}
+	if joined := strings.Join(warnings, "\n"); !strings.Contains(joined, "models.big.model: "+big.Weights()+" doesn't exist on this machine: multi-gufo pull downloads it") {
+		t.Errorf("warnings:\n%s", joined)
+	}
+	// The directory alone isn't the model: its entry must be there.
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if warnings, _ = st.Validate(); !strings.Contains(strings.Join(warnings, "\n"), "models.big.model") {
+		t.Errorf("a directory without its entry should warn: %v", warnings)
+	}
+	if err := os.WriteFile(big.Weights(), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if warnings, _ = st.Validate(); strings.Contains(strings.Join(warnings, "\n"), "models.big.model") {
+		t.Errorf("an existing entry warns: %v", warnings)
+	}
+
+	// A source alone is the one download.
+	one := Model{Model: "/srv/w", Source: "Some/Big@" + rev}
+	if got := one.Downloads(); len(got) != 1 || got[0].Repo != "Some/Big@"+rev || got[0].Dir != "" {
+		t.Errorf("Downloads() = %+v", got)
+	}
+	if got := (Model{Model: "flash-next-q4", Entry: "x"}).Weights(); got != "flash-next-q4" {
+		t.Errorf("Weights() of an ID = %s", got)
+	}
+
+	bad := parse(t, `
+machine:
+  memory_gib: 100
+models:
+  both:
+    model: ./weights/both
+    serve: tts
+    memory_gib: 6
+    source: Some/Big@`+rev+`
+    sources: [{repo: Some/Other@`+rev+`}]
+  wrong:
+    model: ./weights/wrong
+    serve: tts
+    memory_gib: 6
+    entry: ../elsewhere/model.gguf
+    extension: Hy4-Flash
+    sources:
+      - repo: Some/Big@main
+        files: ["[a"]
+        dir: /srv/draft
+  id:
+    model: qwen3-tts
+    serve: tts
+    memory_gib: 6
+    entry: model.gguf
+    extension: qwen3_tts
+    sources: [{repo: Some/Big@`+rev+`}]
+    args: [--voice, "anna={weights}/anna.wav"]
+`)
+	_, err = bad.Validate()
+	if err == nil {
+		t.Fatal("Validate accepted them")
+	}
+	for _, want := range []string{
+		"models.both.sources: give source or sources, not both",
+		"models.wrong.sources[0].repo: ",
+		`models.wrong.sources[0].files: "[a" isn't a pattern`,
+		`models.wrong.sources[0].dir: "/srv/draft" isn't a directory under the model's path`,
+		`models.wrong.entry: "../elsewhere/model.gguf" isn't a file or directory under the model's path`,
+		`models.wrong.extension: "Hy4-Flash" isn't a Gufo extension's name`,
+		"models.id.source: only a model given as a path has a source",
+		"models.id.entry: only a model given as a path has an entry",
+		"models.id.extension: only a model given as a path names its extension",
+		"models.id.args: {weights} is the path of a model given as one",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("errors lack %q:\n%v", want, err)
+		}
+	}
+}
+
 func TestIsPath(t *testing.T) {
 	for model, want := range map[string]bool{
 		"/srv/w": true, "~": true, "~/w": true, "./w": true, "../w": true,

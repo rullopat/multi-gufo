@@ -35,3 +35,29 @@ func ParseModelList(data []byte) (map[string]Listed, error) {
 	}
 	return models, nil
 }
+
+// Extension is one extension of `gufo extension list --json`.
+type Extension struct {
+	Name      string `json:"name"`
+	BuiltIn   bool   `json:"builtin"`
+	Installed bool   `json:"installed"`
+	// Newest is the newest reviewed release this Gufo can build, empty when
+	// the registry has none for it; Reason then says why.
+	Newest string `json:"newest"`
+	Reason string `json:"reason"`
+}
+
+// ParseExtensionList reads `gufo extension list --json`, by extension name.
+func ParseExtensionList(data []byte) (map[string]Extension, error) {
+	var doc struct {
+		Extensions []Extension `json:"extensions"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil, fmt.Errorf("reading gufo extension list: %w", err)
+	}
+	extensions := make(map[string]Extension, len(doc.Extensions))
+	for _, e := range doc.Extensions {
+		extensions[e.Name] = e
+	}
+	return extensions, nil
+}

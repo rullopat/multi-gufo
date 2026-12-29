@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -53,7 +54,15 @@ func (h *fakeHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Link", `</api/models/Qwen/Voices/tree/`+rev+`?recursive=true&cursor=2>; rel="next"`)
 		json.NewEncoder(w).Encode([]File{{Type: "directory", Path: "speech_tokenizer"}, h.entry("config.json")})
 	case r.URL.Path == "/api/models/Qwen/Voices/tree/"+rev:
-		json.NewEncoder(w).Encode([]File{h.entry("speech_tokenizer/model.safetensors")})
+		// The second page: every other file, sorted.
+		var rest []File
+		for p := range h.files {
+			if p != "config.json" {
+				rest = append(rest, h.entry(p))
+			}
+		}
+		sort.Slice(rest, func(i, j int) bool { return rest[i].Path < rest[j].Path })
+		json.NewEncoder(w).Encode(rest)
 	case strings.HasPrefix(r.URL.Path, "/Qwen/Voices/resolve/"+rev+"/"):
 		p := strings.TrimPrefix(r.URL.Path, "/Qwen/Voices/resolve/"+rev+"/")
 		h.downloads = append(h.downloads, p)
@@ -110,6 +119,69 @@ func TestDownload_FetchesChecksAndSkips(t *testing.T) {
 	}
 	if strings.Join(fake.downloads, ",") != "config.json" || !strings.Contains(out.String(), "model.safetensors (23 B): up to date") {
 		t.Errorf("downloads %v\n%s", fake.downloads, out.String())
+	}
+}
+
+func TestDownloadFiles_TakesOnlyWhatThePatternsSelect(t *testing.T) {
+	fake := newHub()
+	fake.files["model-Q4_K_M-00001-of-00002.gguf"] = []byte("first part")
+	fake.files["model-Q4_K_M-00002-of-00002.gguf"] = []byte("second part")
+	fake.files["model-Q8_0.gguf"] = []byte("another quantization")
+	fake.files["speech_tokenizer/config.json"] = []byte(`{}`)
+	server := httptest.NewServer(fake)
+	defer server.Close()
+	c := Client{Endpoint: server.URL}
+	src := Source{Repo: "Qwen/Voices", Revision: rev}
+
+	dir := t.TempDir()
+	if _, err := c.DownloadFiles(context.Background(), src, []string{"model-Q4_K_M-*.gguf", "speech_tokenizer/"}, dir); err != nil {
+		t.Fatalf("DownloadFiles: %v", err)
+	}
+	var got []string
+	filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			rel, _ := filepath.Rel(dir, p)
+			got = append(got, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	want := "model-Q4_K_M-00001-of-00002.gguf,model-Q4_K_M-00002-of-00002.gguf,speech_tokenizer/config.json,speech_tokenizer/model.safetensors"
+	if strings.Join(got, ",") != want {
+		t.Errorf("downloaded %v, want %s", got, want)
+	}
+
+	// A pattern written for another repository is an error, not an empty download.
+	_, err := c.DownloadFiles(context.Background(), src, []string{"*.json", "model-Q5_*.gguf"}, t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), `no file that "model-Q5_*.gguf" selects`) {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestSelects(t *testing.T) {
+	for _, c := range []struct {
+		pattern, file string
+		want          bool
+	}{
+		{"*.json", "config.json", true},
+		{"*.json", "vae/config.json", false},
+		{"vae", "vae/config.json", true},
+		{"vae/", "vae/deep/model.safetensors", true},
+		{"vae/*.json", "vae/config.json", true},
+		{"va", "vae/config.json", false},
+		{"model-00132-of-00132.safetensors", "model-00131-of-00132.safetensors", false},
+		{"*", "vae/config.json", true},
+	} {
+		if got := Selects(c.pattern, c.file); got != c.want {
+			t.Errorf("Selects(%q, %q) = %v", c.pattern, c.file, got)
+		}
+	}
+	for _, bad := range []string{"", "/", "[a"} {
+		if CheckPattern(bad) == nil {
+			t.Errorf("CheckPattern(%q) accepted it", bad)
+		}
+	}
+	if err := CheckPattern("model-*.gguf"); err != nil {
+		t.Errorf("CheckPattern: %v", err)
 	}
 }
 

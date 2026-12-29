@@ -24,7 +24,7 @@ const (
 // ContainerPrefix starts the name of every container multi-gufo runs.
 const ContainerPrefix = "multi-gufo-"
 
-// Placeholders a model's args may use.
+// Placeholders a model's args may use; stack.PlaceholderWeights is the third.
 const (
 	PlaceholderData   = "{data}"
 	PlaceholderModels = "{models}"
@@ -108,6 +108,9 @@ type ServeSpec struct {
 	// Model is the Gufo model ID, or a path on this machine (stack.IsPath),
 	// absolute once the stack's defaults are applied.
 	Model string
+	// Entry is the file or directory under a path that --model gets, when
+	// that isn't the path itself.
+	Entry string
 	// ComponentArgs pass the model's component files, from ComponentArgs.
 	ComponentArgs []string
 	// ServedNames are the names Gufo answers to; empty keeps its own.
@@ -115,7 +118,7 @@ type ServeSpec struct {
 	CacheRAMBytes  int64
 	CacheDiskBytes int64
 	Env            map[string]string
-	// Args may use {data} and {models}.
+	// Args may use {data}, {models} and, for a path, {weights}.
 	Args []string
 }
 
@@ -155,9 +158,13 @@ func (r Runtime) Serve(spec ServeSpec) Command {
 		}
 	}
 
+	entry := ""
+	if stack.IsPath(spec.Model) && spec.Entry != "" {
+		entry = "/" + spec.Entry
+	}
 	cmd.Lines = append(cmd.Lines,
 		[]string{gufo, "serve", "--host", "127.0.0.1", "--port", "${PORT}", spec.Modality},
-		[]string{"--model", r.ModelPath(spec.Model)})
+		[]string{"--model", r.ModelPath(spec.Model) + entry})
 	cmd.Lines = append(cmd.Lines, splitOptions(spec.ComponentArgs)...)
 	if len(spec.ServedNames) > 0 {
 		var names []string
@@ -178,6 +185,9 @@ func (r Runtime) Serve(spec ServeSpec) Command {
 	args := make([]string, len(spec.Args))
 	for i, arg := range spec.Args {
 		arg = strings.ReplaceAll(arg, PlaceholderData, r.DataPath(spec.Name))
+		if stack.IsPath(spec.Model) {
+			arg = strings.ReplaceAll(arg, stack.PlaceholderWeights, r.ModelPath(spec.Model))
+		}
 		args[i] = strings.ReplaceAll(arg, PlaceholderModels, r.ModelsPath())
 	}
 	cmd.Lines = append(cmd.Lines, splitOptions(args)...)
@@ -246,6 +256,12 @@ func (r Runtime) Update(id string, interactive bool) []string {
 // the registry's extensions included, with the extension behind each.
 func (r Runtime) ModelList() []string {
 	return r.modelCommand([]string{"model", "list", "--registry", "--json"}, false)
+}
+
+// ExtensionList returns the command that lists Gufo's extensions as JSON:
+// the built-in ones, those installed, and the registry's others.
+func (r Runtime) ExtensionList() []string {
+	return r.modelCommand([]string{"extension", "list", "--json"}, false)
 }
 
 // ExtensionInstall returns the command that builds and installs an extension

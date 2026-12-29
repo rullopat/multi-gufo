@@ -215,19 +215,27 @@ func runPull(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		fmt.Fprintf(stderr, "multi-gufo: can't tell which Gufo extensions the models need, so none are installed or updated: %v\n", err)
 	}
-	steps, err := pull.Plan(st, names, listed, isTerminal(os.Stdin), *update)
+	// The same for the extension a model given as a path names: Gufo's model
+	// list doesn't have those models.
+	var extensions map[string]gufo.Extension
+	if listed != nil && pull.NeedsExtensions(st, names) {
+		if extensions, err = listExtensions(st); err != nil {
+			fmt.Fprintf(stderr, "multi-gufo: can't tell which Gufo extensions are installed, so those of models given as a path aren't installed or updated: %v\n", err)
+		}
+	}
+	steps, err := pull.Plan(st, names, listed, extensions, isTerminal(os.Stdin), *update)
 	if err != nil {
 		return usageError{err}
 	}
-	return pull.Run(steps, execAttached, func(source, dir string) error {
-		return fetchModel(source, dir, stdout)
+	return pull.Run(steps, execAttached, func(src stack.Source, dir string) error {
+		return fetchModel(src, dir, stdout)
 	}, stdout, *dryRun)
 }
 
-// fetchModel downloads a model given as a path from its Hugging Face source.
-// A variable, so tests can answer without the network.
-var fetchModel = func(source, dir string, out io.Writer) error {
-	src, err := hub.ParseSource(source)
+// fetchModel downloads one Hugging Face source of a model given as a path
+// into dir. A variable, so tests can answer without the network.
+var fetchModel = func(source stack.Source, dir string, out io.Writer) error {
+	src, err := hub.ParseSource(source.Repo)
 	if err != nil {
 		return err
 	}
@@ -235,7 +243,7 @@ var fetchModel = func(source, dir string, out io.Writer) error {
 		return err
 	}
 	c := hub.Client{Endpoint: os.Getenv("HF_ENDPOINT"), Token: hfToken(), Out: out}
-	n, err := c.Download(context.Background(), src, dir)
+	n, err := c.DownloadFiles(context.Background(), src, source.Files, dir)
 	if err == nil {
 		fmt.Fprintf(out, "  %s is at %s (%.1f GiB downloaded)\n", dir, src, float64(n)/(1<<30))
 	}
@@ -271,7 +279,7 @@ func hfToken() string {
 func installedOnly(st *stack.Stack, store *gufo.Store, stderr io.Writer) (*stack.Stack, error) {
 	var have, missing []string
 	for _, name := range st.ModelNames() {
-		if store.Has(st.Models[name].Model) {
+		if store.Has(st.Models[name].Weights()) {
 			have = append(have, name)
 		} else {
 			missing = append(missing, name)
@@ -297,7 +305,27 @@ func installedOnly(st *stack.Stack, store *gufo.Store, stderr io.Writer) (*stack
 // included. A variable, so tests can answer without Gufo.
 var listModels = func(st *stack.Stack) (map[string]gufo.Listed, error) {
 	rt := gufo.NewRuntime(st.Gufo)
-	argv := rt.ModelList()
+	out, err := gufoOutput(rt, rt.ModelList())
+	if err != nil {
+		return nil, fmt.Errorf("gufo model list: %w", err)
+	}
+	return gufo.ParseModelList(out)
+}
+
+// listExtensions asks Gufo for its extensions and which are installed. A
+// variable, so tests can answer without Gufo.
+var listExtensions = func(st *stack.Stack) (map[string]gufo.Extension, error) {
+	rt := gufo.NewRuntime(st.Gufo)
+	out, err := gufoOutput(rt, rt.ExtensionList())
+	if err != nil {
+		return nil, fmt.Errorf("gufo extension list: %w", err)
+	}
+	return gufo.ParseExtensionList(out)
+}
+
+// gufoOutput runs a Gufo command and returns what it printed; a failure
+// carries the last line of its standard error.
+func gufoOutput(rt gufo.Runtime, argv []string) ([]byte, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Env = append(os.Environ(), rt.InstallEnv()...)
 	var stderr bytes.Buffer
@@ -308,9 +336,9 @@ var listModels = func(st *stack.Stack) (map[string]gufo.Listed, error) {
 			lines := strings.Split(msg, "\n")
 			err = fmt.Errorf("%w: %s", err, lines[len(lines)-1])
 		}
-		return nil, fmt.Errorf("gufo model list: %w", err)
+		return nil, err
 	}
-	return gufo.ParseModelList(out)
+	return out, nil
 }
 
 func runGen(args []string, stdout, stderr io.Writer) error {

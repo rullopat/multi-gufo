@@ -3,7 +3,7 @@
 One story per file, `MG-NNN-short-slug.md`, in `todo/` (ready), `draft/` (an idea that needs
 research or a decision) or `done/`. Move the file when its state changes; IDs are never reused.
 
-## Where things stand (2026-12-25)
+## Where things stand (2026-12-29)
 
 [MG-001](done/MG-001-first-run-on-strix-halo.md) is done: the example stack, plus Qwen3-TTS's
 CustomVoice and VoiceDesign served by path, ran end to end on the Strix Halo through one
@@ -41,6 +41,10 @@ together, and `measure -sets` checks them: the 40 tightest sets fit.
 context and, as `<name>-1m`, with all of it; `chat` now answers while a video renders.
 [MG-020](done/MG-020-reasoning-default-in-the-listing.md): `/v1/models` says the reasoning
 effort each text model uses by default, and lists only the levels it really has.
+[MG-021](done/MG-021-more-kinds-of-models.md): 27 more entries in the example, from Gufo's
+extensions, measured on the Strix Halo, twelve of them downloaded through `pull`'s new
+`sources`. The example's groups are named for their purpose: `default` (one model of each of
+Gufo's types), `recommended`, `fine-tuning`, `all`.
 
 ## Next actions, in order
 

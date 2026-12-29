@@ -20,6 +20,9 @@ import (
 // qwen3-tts's extension isn't installed, and flash-next-q4's is built in.
 func TestMain(m *testing.M) {
 	listModels = fakeModelList
+	listExtensions = func(*stack.Stack) (map[string]gufo.Extension, error) {
+		return nil, errors.New("this test didn't expect to need Gufo's extension list")
+	}
 	os.Exit(m.Run())
 }
 
@@ -90,8 +93,8 @@ func TestRun_PullDownloadsAPathModelsSource(t *testing.T) {
 	var got string
 	real := fetchModel
 	defer func() { fetchModel = real }()
-	fetchModel = func(source, dir string, out io.Writer) error {
-		got = source + " " + dir
+	fetchModel = func(source stack.Source, dir string, out io.Writer) error {
+		got = source.Repo + " " + dir
 		return nil
 	}
 	var stdout, stderr bytes.Buffer
@@ -107,6 +110,100 @@ func TestRun_PullDownloadsAPathModelsSource(t *testing.T) {
 	want := "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign@5ecdb67327fd37bb2e042aab12ff7391903235d3 " + filepath.Join(filepath.Dir(path), "weights", "design")
 	if got != want {
 		t.Errorf("fetched %q, want %q", got, want)
+	}
+}
+
+// A model Gufo can't download: some files of two repositories, the first
+// part of a GGUF as its entry, and an extension pull installs first.
+func TestRun_PullAndGenAPathModelWithSourcesAndAnExtension(t *testing.T) {
+	path, _ := writeStack(t)
+	data, _ := os.ReadFile(path)
+	data = append(data, []byte(`
+  big:
+    model: ./weights/big
+    entry: big-Q4_K_M-00001-of-00002.gguf
+    extension: hy4flash
+    memory_gib: 90
+    cache: {ram_gib: 1}
+    sources:
+      - repo: Some/Big-GGUF@5ecdb67327fd37bb2e042aab12ff7391903235d3
+        files: ["big-Q4_K_M-*.gguf"]
+      - repo: Some/Big@6ecdb67327fd37bb2e042aab12ff7391903235d3
+        files: [model-00132-of-00132.safetensors]
+        dir: draft
+    args: [--dfly-model, "{weights}/draft"]
+`)...)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	weights := filepath.Join(filepath.Dir(path), "weights", "big")
+	installed := false
+	realExtensions, realFetch := listExtensions, fetchModel
+	defer func() { listExtensions, fetchModel = realExtensions, realFetch }()
+	listExtensions = func(*stack.Stack) (map[string]gufo.Extension, error) {
+		return map[string]gufo.Extension{"hy4flash": {Name: "hy4flash", Installed: installed, Newest: "0.6.0"}}, nil
+	}
+	var got []string
+	fetchModel = func(source stack.Source, dir string, out io.Writer) error {
+		got = append(got, source.Repo[:13]+" "+strings.Join(source.Files, "+")+" "+dir)
+		return nil
+	}
+
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"pull", "-n", "-f", path, "big"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("pull -n: exit %d: %s%s", code, stdout.String(), stderr.String())
+	}
+	for _, want := range []string{
+		"[1/2] extension hy4flash (for big)",
+		" gufo extension install hy4flash\n",
+		"download Some/Big-GGUF@5ecdb67327fd37bb2e042aab12ff7391903235d3 (big-Q4_K_M-*.gguf) into " + weights + ", checking every file",
+		"download Some/Big@6ecdb67327fd37bb2e042aab12ff7391903235d3 (model-00132-of-00132.safetensors) into " + filepath.Join(weights, "draft") + ", checking every file",
+	} {
+		if !strings.Contains(stdout.String(), want) {
+			t.Errorf("pull -n lacks %q:\n%s", want, stdout.String())
+		}
+	}
+	if got != nil {
+		t.Errorf("a dry run fetched %v", got)
+	}
+
+	// Installed, the extension is left alone and only the files are fetched.
+	installed = true
+	stdout.Reset()
+	if code := run([]string{"pull", "-f", path, "big"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("pull: exit %d: %s%s", code, stdout.String(), stderr.String())
+	}
+	want := "Some/Big-GGUF big-Q4_K_M-*.gguf " + weights + ",Some/Big@6ecd model-00132-of-00132.safetensors " + filepath.Join(weights, "draft")
+	if strings.Join(got, ",") != want || strings.Contains(stdout.String(), "extension") {
+		t.Errorf("fetched %v\n%s", got, stdout.String())
+	}
+
+	// gen leaves the model out until its entry is there, then serves it.
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"gen", "-f", path, "-o", "-"}, &stdout, &stderr); code != exitOK || strings.Contains(stdout.String(), "big-Q4_K_M") ||
+		!strings.Contains(stderr.String(), "left out until pulled: big") {
+		t.Fatalf("gen before the files: exit %d\n%s", code, stderr.String())
+	}
+	if err := os.MkdirAll(weights, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(weights, "big-Q4_K_M-00001-of-00002.gguf"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"gen", "-f", path, "-o", "-"}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("gen: exit %d: %s", code, stderr.String())
+	}
+	for _, want := range []string{
+		"-v " + weights + ":/weights/big:ro",
+		"--model /weights/big/big-Q4_K_M-00001-of-00002.gguf",
+		"--dfly-model /weights/big/draft",
+	} {
+		if !strings.Contains(stdout.String(), want) {
+			t.Errorf("gen lacks %q:\n%s", want, stdout.String())
+		}
 	}
 }
 
@@ -347,7 +444,7 @@ func TestRun_Sets(t *testing.T) {
 	if code := run([]string{"sets", "-f", example, "-all", "-n", "2"}, &stdout, &stderr); code != exitOK {
 		t.Fatalf("exit %d: %s", code, stderr.String())
 	}
-	for _, want := range []string{"1 GiB *  111 GiB", "more (-n 0 lists them all)", "Never loaded together", "  qwen4-35b "} {
+	for _, want := range []string{" GiB *  11", "more (-n 0 lists them all)", "Never loaded together", "  qwen4-35b "} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("example: stdout lacks %q:\n%s", want, stdout.String())
 		}

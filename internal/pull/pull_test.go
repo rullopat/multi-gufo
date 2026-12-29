@@ -47,7 +47,7 @@ models:
 }
 
 func TestPlan_SharesAGufoModel(t *testing.T) {
-	steps, err := Plan(testStack(t), nil, nil, false, false)
+	steps, err := Plan(testStack(t), nil, nil, nil, false, false)
 	if err != nil {
 		t.Fatalf("Plan: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestPlan_SharesAGufoModel(t *testing.T) {
 }
 
 func TestPlan_Update(t *testing.T) {
-	steps, err := Plan(testStack(t), nil, nil, false, true)
+	steps, err := Plan(testStack(t), nil, nil, nil, false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,18 +87,18 @@ func TestPlan_Update(t *testing.T) {
 }
 
 func TestPlan_Names(t *testing.T) {
-	steps, err := Plan(testStack(t), []string{"speech"}, nil, false, false)
+	steps, err := Plan(testStack(t), []string{"speech"}, nil, nil, false, false)
 	if err != nil || len(steps) != 1 || steps[0].Model != "qwen3-tts" {
 		t.Fatalf("steps = %+v, err = %v", steps, err)
 	}
-	_, err = Plan(testStack(t), []string{"speech", "nope"}, nil, false, false)
+	_, err = Plan(testStack(t), []string{"speech", "nope"}, nil, nil, false, false)
 	if err == nil || !strings.Contains(err.Error(), "not in the stack: nope") {
 		t.Errorf("err = %v", err)
 	}
 }
 
 func TestRun_CarriesOnPastFailures(t *testing.T) {
-	steps, _ := Plan(testStack(t), nil, nil, false, false)
+	steps, _ := Plan(testStack(t), nil, nil, nil, false, false)
 	var ran []string
 	exec := func(argv, env []string) error {
 		ran = append(ran, argv[3])
@@ -124,7 +124,7 @@ func TestRun_CarriesOnPastFailures(t *testing.T) {
 }
 
 func TestRun_DryRunRunsNothing(t *testing.T) {
-	steps, _ := Plan(testStack(t), nil, nil, false, false)
+	steps, _ := Plan(testStack(t), nil, nil, nil, false, false)
 	exec := func(argv, env []string) error {
 		t.Fatalf("dry run executed %v", argv)
 		return nil
@@ -143,7 +143,7 @@ func TestPlan_InstallsMissingExtensionsFirst(t *testing.T) {
 		"flash-next-q4": {ID: "flash-next-q4", Extension: "qwen38_flash_next", ExtensionStatus: gufo.ExtensionBuiltIn},
 		"qwen3-tts":     {ID: "qwen3-tts", Extension: "qwen3_tts", ExtensionStatus: gufo.ExtensionNotInstalled},
 	}
-	steps, err := Plan(testStack(t), nil, listed, false, false)
+	steps, err := Plan(testStack(t), nil, listed, nil, false, false)
 	if err != nil {
 		t.Fatalf("Plan: %v", err)
 	}
@@ -167,7 +167,7 @@ func TestPlan_UpdateRebuildsInstalledExtensions(t *testing.T) {
 		"flash-next-q4": {ID: "flash-next-q4", Extension: "qwen38_flash_next", ExtensionStatus: gufo.ExtensionBuiltIn},
 		"qwen3-tts":     {ID: "qwen3-tts", Extension: "qwen3_tts", ExtensionStatus: "needs update"},
 	}
-	steps, err := Plan(testStack(t), nil, listed, false, true)
+	steps, err := Plan(testStack(t), nil, listed, nil, false, true)
 	if err != nil {
 		t.Fatalf("Plan: %v", err)
 	}
@@ -178,9 +178,100 @@ func TestPlan_UpdateRebuildsInstalledExtensions(t *testing.T) {
 		t.Errorf("third step = %s", got)
 	}
 	// Installing takes only the missing ones: this one is there.
-	steps, _ = Plan(testStack(t), nil, listed, false, false)
+	steps, _ = Plan(testStack(t), nil, listed, nil, false, false)
 	if len(steps) != 3 {
 		t.Errorf("%d steps, want only the models: %+v", len(steps), steps)
+	}
+}
+
+func TestPlan_APathModelNamesItsExtension(t *testing.T) {
+	st := testStack(t)
+	voices := st.Models["voices"]
+	voices.Extension = "hy4flash"
+	st.Models["voices"] = voices
+	listed := map[string]gufo.Listed{}
+	extensions := map[string]gufo.Extension{
+		"hy4flash":  {Name: "hy4flash", Newest: "0.6.0"},
+		"qwen3_tts": {Name: "qwen3_tts", BuiltIn: true},
+	}
+	steps, err := Plan(st, []string{"voices"}, listed, extensions, false, false)
+	if err != nil {
+		t.Fatalf("Plan: %v", err)
+	}
+	if len(steps) != 2 || strings.Join(steps[0].Argv, " ") != "gufo extension install hy4flash" || strings.Join(steps[0].Names, ",") != "voices" {
+		t.Fatalf("steps = %+v", steps)
+	}
+	if !NeedsExtensions(st, []string{"voices"}) || !NeedsExtensions(st, nil) || NeedsExtensions(st, []string{"chat", "speech"}) {
+		t.Error("NeedsExtensions is wrong")
+	}
+
+	// Installed: installing leaves it alone (Gufo would build it again), and
+	// updating rebuilds it.
+	extensions["hy4flash"] = gufo.Extension{Name: "hy4flash", Installed: true, Newest: "0.6.0"}
+	if steps, _ = Plan(st, []string{"voices"}, listed, extensions, false, false); len(steps) != 1 {
+		t.Errorf("installed: steps = %+v", steps)
+	}
+	steps, _ = Plan(st, []string{"voices"}, listed, extensions, false, true)
+	if len(steps) != 2 || strings.Join(steps[0].Argv, " ") != "gufo extension update hy4flash" {
+		t.Errorf("update: steps = %+v", steps)
+	}
+
+	// Built in, or Gufo's extensions unknown: no step.
+	voices.Extension = "qwen3_tts"
+	st.Models["voices"] = voices
+	if steps, _ = Plan(st, []string{"voices"}, listed, extensions, false, false); len(steps) != 1 {
+		t.Errorf("built in: steps = %+v", steps)
+	}
+	if steps, err = Plan(st, []string{"voices"}, nil, nil, false, false); err != nil || len(steps) != 1 {
+		t.Errorf("unknown: %v, steps = %+v", err, steps)
+	}
+
+	// A name the registry doesn't have stops the plan.
+	voices.Extension = "hy4flsh"
+	st.Models["voices"] = voices
+	_, err = Plan(st, []string{"voices"}, listed, extensions, false, false)
+	if err == nil || !strings.Contains(err.Error(), "models.voices.extension: Gufo's registry has no extension hy4flsh") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestRun_DownloadsEverySourceOfAPathModel(t *testing.T) {
+	st := testStack(t)
+	voices := st.Models["voices"]
+	voices.Sources = []stack.Source{
+		{Repo: "Qwen/Voices@0c0e3051f131929182e2c023b9537f8b1c68adfe", Files: []string{"model-Q4_K_M-*.gguf", "mmproj-*.gguf"}},
+		{Repo: "Qwen/Drafts@1c0e3051f131929182e2c023b9537f8b1c68adfe", Dir: "draft"},
+	}
+	st.Models["voices"] = voices
+	steps, err := Plan(st, []string{"voices"}, nil, nil, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fetched []string
+	fetch := func(src stack.Source, dir string) error {
+		fetched = append(fetched, src.Repo[:11]+" "+strings.Join(src.Files, "+")+" "+dir)
+		if src.Dir == "draft" {
+			return errors.New("offline")
+		}
+		return nil
+	}
+	var out bytes.Buffer
+	err = Run(steps, func(argv, env []string) error { return nil }, fetch, &out, false)
+	want := "Qwen/Voices model-Q4_K_M-*.gguf+mmproj-*.gguf /srv/weights/CustomVoice,Qwen/Drafts  /srv/weights/CustomVoice/draft"
+	if strings.Join(fetched, ",") != want {
+		t.Errorf("fetched %v", fetched)
+	}
+	// One failed source fails the model's step once.
+	if err == nil || !strings.Contains(err.Error(), "1 of 1 steps failed: /srv/weights/CustomVoice") {
+		t.Errorf("err = %v\n%s", err, out.String())
+	}
+	for _, line := range []string{
+		"download Qwen/Voices@0c0e3051f131929182e2c023b9537f8b1c68adfe (model-Q4_K_M-*.gguf, mmproj-*.gguf) into /srv/weights/CustomVoice, checking every file",
+		"download Qwen/Drafts@1c0e3051f131929182e2c023b9537f8b1c68adfe into /srv/weights/CustomVoice/draft, checking every file",
+	} {
+		if !strings.Contains(out.String(), line) {
+			t.Errorf("output lacks %q:\n%s", line, out.String())
+		}
 	}
 }
 
@@ -189,13 +280,13 @@ func TestRun_DownloadsPathModelsWithASource(t *testing.T) {
 	voices := st.Models["voices"]
 	voices.Source = "Qwen/Voices@0c0e3051f131929182e2c023b9537f8b1c68adfe"
 	st.Models["voices"] = voices
-	steps, err := Plan(st, []string{"voices", "speech"}, nil, false, false)
+	steps, err := Plan(st, []string{"voices", "speech"}, nil, nil, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var fetched []string
-	fetch := func(source, dir string) error {
-		fetched = append(fetched, source+" "+dir)
+	fetch := func(src stack.Source, dir string) error {
+		fetched = append(fetched, src.Repo+" "+dir)
 		return errors.New("offline")
 	}
 	exec := func(argv, env []string) error { return nil }

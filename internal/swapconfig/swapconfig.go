@@ -264,6 +264,7 @@ func ServeCommand(st *stack.Stack, store *gufo.Store, name string) (gufo.Command
 		Name:          name,
 		Modality:      m.Serve,
 		Model:         m.Model,
+		Entry:         m.Entry,
 		ComponentArgs: componentArgs,
 		Env:           m.Env,
 		Args:          m.Args,

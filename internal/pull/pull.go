@@ -5,6 +5,7 @@ package pull
 import (
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/rullopat/multi-gufo/internal/gufo"
@@ -21,9 +22,11 @@ type Step struct {
 	// updates extensions.
 	Extensions []string
 	Roles      []string
-	// Source is set for a model given as a path that pull downloads: a
-	// Hugging Face repository at one commit, fetched into Model.
-	Source string
+	// Downloads are set for a model given as a path that pull downloads:
+	// Hugging Face repositories, each at one commit, fetched into Model.
+	Downloads []stack.Source
+	// Extension is the extension that serves a model given as a path.
+	Extension string
 	// Argv is nil for a model given as a path: Gufo has nothing to install.
 	Argv []string
 	// Env is added to the command's environment, as KEY=VALUE.
@@ -38,8 +41,10 @@ type Step struct {
 // listed is Gufo's model list (gufo.ParseModelList), or nil when it isn't
 // known. A model whose extension isn't installed gets a step that installs
 // it first; with update, one step rebuilds the installed extensions for the
-// image's Gufo before the models move.
-func Plan(st *stack.Stack, names []string, listed map[string]gufo.Listed, interactive, update bool) ([]Step, error) {
+// image's Gufo before the models move. extensions is Gufo's extension list
+// (gufo.ParseExtensionList), which says the same for the extension a model
+// given as a path names; nil when it isn't known.
+func Plan(st *stack.Stack, names []string, listed map[string]gufo.Listed, extensions map[string]gufo.Extension, interactive, update bool) ([]Step, error) {
 	if len(names) == 0 {
 		names = st.ModelNames()
 	}
@@ -58,8 +63,14 @@ func Plan(st *stack.Stack, names []string, listed map[string]gufo.Listed, intera
 			index[m.Model] = i
 			steps = append(steps, Step{Model: m.Model})
 		}
-		if m.Source != "" {
-			steps[i].Source = m.Source
+		if downloads := m.Downloads(); len(downloads) > 0 {
+			steps[i].Downloads = downloads
+		}
+		if m.Extension != "" {
+			steps[i].Extension = m.Extension
+			if _, known := extensions[m.Extension]; extensions != nil && !known {
+				return nil, fmt.Errorf("models.%s.extension: Gufo's registry has no extension %s (gufo extension list shows them)", name, m.Extension)
+			}
 		}
 		steps[i].Names = append(steps[i].Names, name)
 		for _, role := range m.Components {
@@ -84,28 +95,56 @@ func Plan(st *stack.Stack, names []string, listed map[string]gufo.Listed, intera
 		}
 		steps[i].Env = rt.InstallEnv()
 	}
-	return append(extensionSteps(rt, steps, listed, interactive, update), steps...), nil
+	return append(extensionSteps(rt, steps, listed, extensions, interactive, update), steps...), nil
+}
+
+// NeedsExtensions reports whether a named model, or any without names, is
+// given as a path and names its extension, so that Plan wants Gufo's
+// extension list.
+func NeedsExtensions(st *stack.Stack, names []string) bool {
+	if len(names) == 0 {
+		names = st.ModelNames()
+	}
+	for _, name := range names {
+		if st.Models[name].Extension != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // extensionSteps are the steps that install, or with update rebuild, the
 // extensions behind the models of steps, in the order they first appear.
-func extensionSteps(rt gufo.Runtime, steps []Step, listed map[string]gufo.Listed, interactive, update bool) []Step {
+func extensionSteps(rt gufo.Runtime, steps []Step, listed map[string]gufo.Listed, extensions map[string]gufo.Extension, interactive, update bool) []Step {
 	var exts []Step
 	index := map[string]int{}
 	for _, step := range steps {
-		l, ok := listed[step.Model]
-		if step.Argv == nil || !ok || l.Extension == "" || l.ExtensionStatus == gufo.ExtensionBuiltIn {
-			continue
+		// The extension, and whether it is missing: Gufo's model list says
+		// for a model ID, its extension list for the one a path names.
+		var name string
+		var missing bool
+		if step.Argv != nil {
+			l, ok := listed[step.Model]
+			if !ok || l.Extension == "" || l.ExtensionStatus == gufo.ExtensionBuiltIn {
+				continue
+			}
+			name, missing = l.Extension, l.ExtensionStatus == gufo.ExtensionNotInstalled
+		} else {
+			e, ok := extensions[step.Extension]
+			if !ok || e.BuiltIn {
+				continue
+			}
+			name, missing = e.Name, !e.Installed
 		}
 		// Installing takes the missing ones; updating rebuilds the others.
-		if (l.ExtensionStatus == gufo.ExtensionNotInstalled) == update {
+		if missing == update {
 			continue
 		}
-		i, seen := index[l.Extension]
+		i, seen := index[name]
 		if !seen {
 			i = len(exts)
-			index[l.Extension] = i
-			exts = append(exts, Step{Extensions: []string{l.Extension}})
+			index[name] = i
+			exts = append(exts, Step{Extensions: []string{name}})
 		}
 		exts[i].Names = append(exts[i].Names, step.Names...)
 	}
@@ -140,8 +179,8 @@ func (s Step) label() string {
 // terminal.
 type Exec func(argv []string, env []string) error
 
-// Fetch downloads a model given as a path from its source into its directory.
-type Fetch func(source, dir string) error
+// Fetch downloads one source of a model given as a path into dir.
+type Fetch func(src stack.Source, dir string) error
 
 // Run runs every step, carrying on past failures so one missing download
 // doesn't hold back the others, and returns an error naming the ones that
@@ -151,14 +190,25 @@ func Run(steps []Step, exec Exec, fetch Fetch, out io.Writer, dryRun bool) error
 	installs := 0
 	for i, step := range steps {
 		fmt.Fprintf(out, "[%d/%d] %s (for %s)\n", i+1, len(steps), step.label(), strings.Join(step.Names, ", "))
-		if step.Argv == nil && step.Source != "" {
-			fmt.Fprintf(out, "  download %s into %s, checking every file\n", step.Source, step.Model)
+		if step.Argv == nil && len(step.Downloads) > 0 {
 			installs++
-			if dryRun {
-				continue
+			ok := true
+			for _, src := range step.Downloads {
+				dir := filepath.Join(step.Model, filepath.FromSlash(src.Dir))
+				what := src.Repo
+				if len(src.Files) > 0 {
+					what += " (" + strings.Join(src.Files, ", ") + ")"
+				}
+				fmt.Fprintf(out, "  download %s into %s, checking every file\n", what, dir)
+				if dryRun {
+					continue
+				}
+				if err := fetch(src, dir); err != nil {
+					fmt.Fprintf(out, "  failed: %v\n", err)
+					ok = false
+				}
 			}
-			if err := fetch(step.Source, step.Model); err != nil {
-				fmt.Fprintf(out, "  failed: %v\n", err)
+			if !ok {
 				failed = append(failed, step.label())
 			}
 			continue

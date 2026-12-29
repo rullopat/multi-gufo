@@ -1,11 +1,13 @@
-# A multi-gufo stack for one Strix Halo machine with 128 GiB: chat, embeddings,
-# reranking, speech in and out, images and video, behind one llama-swap URL;
-# and more to pull: text models for when qwen4-35b isn't enough, other voices,
-# full-quality images, music and safety verdicts.
+# A multi-gufo stack for one Strix Halo machine with 128 GiB: one model of each
+# of Gufo's types behind one llama-swap URL (text from small to frontier,
+# embeddings, reranking, speech in and out, decisions, images, video and
+# music), and more to pull: other text, voice and image models, SVG,
+# embeddings of pictures and live transcription. The groups at the end say
+# which belong together.
 #
 #   multi-gufo validate -f examples/strix-halo.yaml
 #   multi-gufo pull     -f examples/strix-halo.yaml            # the default group
-#   multi-gufo pull     -f examples/strix-halo.yaml extended   # and the text models
+#   multi-gufo pull     -f examples/strix-halo.yaml recommended   # and the others worth having
 #   multi-gufo gen      -f examples/strix-halo.yaml -o llama-swap.yaml
 #
 # The memory_gib figures were measured on a Strix Halo with 128 GiB and Gufo
@@ -196,7 +198,7 @@ models:
     capabilities: {reasoning_efforts: [none, low, high, max], reasoning_default: high}
 
   # Q8 variants of qwen4-35b and qwen3.8-27b: a little better, about half as
-  # fast, and heavier. Only in the extended-q8 group.
+  # fast, and heavier. Only in the all group.
 
   # 63.4 GB to pull.
   qwen4-35b-q8:
@@ -291,12 +293,13 @@ models:
     ttl: 300
     capabilities: {voices: [voice-clone]}
 
-  # Non-commercial weights (Qwen Research License).
+  # Non-commercial weights (Qwen Research License). Measured again on
+  # 2026-12-29 with an edit, which takes about 5 GiB more than a new image.
   qwen-image-2.1-turbo:
     model: qwen-image-2.1-turbo
     aliases: [image]
     serve: image
-    memory_gib: 36
+    memory_gib: 42
     ttl: 600
 
   # The full checkpoint: 40 steps by default, slower than Turbo and finer.
@@ -305,7 +308,7 @@ models:
     aliases: [image-full]
     description: Qwen-Image 2.1, 40 steps (non-commercial)
     serve: image
-    memory_gib: 37
+    memory_gib: 42
     ttl: 600
 
   # 144 GB to pull. HF_TOKEN, if set, raises Hugging Face's rate limits.
@@ -347,14 +350,436 @@ models:
     gpu_queues: 3 # measured with requests running; decision defaults to 5
     ttl: 900
 
+  # More kinds of models, from Gufo extensions that multi-gufo pull builds
+  # first. lfm3-1.7b and pplx-decider-flash-v1.3 are in the default group and
+  # the rest in recommended, but for flux-3-image-klein-base (fine-tuning),
+  # and flux-2-klein-9b and privacy-filter (only in all). Measured like the
+  # others on 2026-12-28 and 29;
+  # the decision models were only loaded, since measure has no request for
+  # them. gpu_queues is set where a model took more than its kind usually
+  # does.
+
+  # Embeddings and reranking over pictures as well as text: an input, or a
+  # document, may hold image_url parts beside text. 16.3 and 17.6 GB to pull.
+  qwen3-vl-embedding-8b:
+    model: qwen3-vl-embedding-8b
+    aliases: [embed-image]
+    description: Qwen3-VL-Embedding 8B, text and images to 4096-wide vectors
+    serve: embedding
+    memory_gib: 18
+    gpu_queues: 5
+    ttl: 900
+    capabilities: {in: [text, image]}
+
+  qwen3-vl-reranker-8b:
+    model: qwen3-vl-reranker-8b
+    aliases: [rerank-image]
+    description: Qwen3-VL-Reranker 8B, scores text and image documents against a query
+    serve: rerank
+    memory_gib: 12
+    gpu_queues: 5
+    ttl: 900
+    capabilities: {in: [text, image]}
+
+  # Transcription while the audio arrives, in 40 languages: a WebSocket on
+  # /v1/realtime?intent=transcription&model=nemotron-3.5-asr, and uploads
+  # like any transcription model. 2.6 GB.
+  nemotron-3.5-asr:
+    model: nemotron-3.5-asr
+    aliases: [transcribe-live]
+    description: NVIDIA Nemotron 3.5 ASR Streaming 0.6B, 40 languages, uploads and live audio
+    serve: asr
+    memory_gib: 2
+    ttl: 300
+
+  # Three more voices. VoxCPM2 speaks at 48 kHz, in a voice described in the
+  # request's instructions or cloned from its reference_audio. 5.0 GB.
+  voxcpm2:
+    model: voxcpm2
+    description: OpenBMB VoxCPM2, 48 kHz, a voice described in instructions or cloned
+    serve: tts
+    memory_gib: 8
+    gpu_queues: 3
+    ttl: 300
+    capabilities: {voices: [auto, voice-design]}
+
+  # A voice from attributes (gender, age, pitch, accent) or cloned from
+  # reference_audio with its reference_text. Non-commercial weights
+  # (CC BY-NC). 3.3 GB.
+  omnivoice:
+    model: omnivoice
+    description: k2-fsa OmniVoice, a voice from attributes or cloned (CC BY-NC)
+    serve: tts
+    memory_gib: 3
+    ttl: 300
+    capabilities: {voices: [auto, voice-design]}
+
+  # Expressive speech: tags such as [sighs] and [laughs] inside the input,
+  # and the voice of reference_audio with its reference_text. Gufo doesn't
+  # download it: pull builds the fish_drama3 extension and fetches the
+  # weights, 41.5 GB, under the Fish Audio Community License.
+  fish-drama-3:
+    model: ~/models/drama-3
+    extension: fish_drama3
+    source: fishaudio/drama-3@9718202c34c295af2c12a665b715f2669797a2c3
+    description: Fish Audio Drama-3, expressive speech with inline tags, clones reference_audio
+    serve: tts
+    memory_gib: 44
+    gpu_queues: 3
+    ttl: 300
+
+  # LiquidAI's small LFM3 models, 2.2 to 2.6 GB each (LFM Open License): text,
+  # vision (LFM3-VL is made to understand pictures, not to chat; Gufo serves
+  # it as a text model, and reads still pictures, not the video the
+  # checkpoint also takes), speech both ways, and decisions over text,
+  # pictures and audio. Thinking is on or off: any reasoning_effort but none
+  # turns it on.
+  lfm3-1.7b:
+    model: lfm3-1.7b
+    description: LiquidAI LFM3 1.7B, Q8, a small text model, with the DFlash2 drafter
+    components: [dflash2]
+    memory_gib: 7
+    ttl: 600
+    cache: {ram_gib: 1}
+    args: [--context, 32768, --sessions, 1]
+    capabilities: {reasoning_efforts: [none, high], reasoning_default: high}
+
+  lfm3-vl-2b:
+    model: lfm3-vl-2b
+    description: LiquidAI LFM3-VL 2B, Q8, a small vision model, text about the pictures it is sent
+    components: [dflash2, mmproj] # the drafter, and the projector for images
+    memory_gib: 7
+    ttl: 600
+    cache: {ram_gib: 1}
+    args: [--context, 16384, --sessions, 1]
+    capabilities: {reasoning_efforts: [none, high], reasoning_default: high}
+
+  # One checkpoint, served twice: speech out, and speech in.
+  lfm3-audio-2b:
+    model: lfm3-audio-2b
+    description: LiquidAI LFM3-Audio 2B, speech in 18 languages, a female or a male voice
+    components: [mmproj] # the audio encoder and decoder
+    serve: tts
+    memory_gib: 6
+    ttl: 300
+    capabilities: {voices: [female, male]}
+
+  lfm3-audio-2b-asr:
+    model: lfm3-audio-2b
+    description: LiquidAI LFM3-Audio 2B, transcription, uploads and live audio
+    components: [mmproj]
+    serve: asr
+    memory_gib: 4
+    ttl: 300
+
+  # Yes/no, choice and score questions, and boxes, over text, JSON, pictures
+  # and audio (POST /v1/systemone).
+  d1-omni-2b:
+    model: d1-omni-2b
+    description: LiquidAI d1-Omni 2B, decisions over text, pictures and audio
+    components: [mmproj]
+    serve: decision
+    memory_gib: 4
+    ttl: 600
+    args: [--context, 8192]
+
+  # Decisions from a bigger model: yes/no, choice and score questions over
+  # text and pictures, and locate questions that return the span of text an
+  # answer comes from (POST /v1/systemone). --decider-mode isolated reads the
+  # text once for all the questions of a request. 7.0 and 32.6 GB to pull.
+  pplx-decider-flash-v1.3:
+    model: pplx-decider-flash-v1.3
+    aliases: [decide]
+    description: Perplexity pplx-decider-flash v1.3, yes/no, choice, score and locate questions
+    components: [mmproj, locate] # pictures, and locate questions
+    serve: decision
+    memory_gib: 7
+    ttl: 600
+    args: [--decider-mode, isolated]
+
+  pplx-decider-v1.3:
+    model: pplx-decider-v1.3
+    description: Perplexity pplx-decider v1.3 (27B), yes/no, choice, score and locate questions
+    components: [mmproj, locate]
+    serve: decision
+    memory_gib: 32
+    ttl: 600
+    args: [--decider-mode, isolated]
+
+  # Finds personal data in text (POST /v1/systemone): names, addresses,
+  # numbers, secrets, each with its span. It runs on the NPU, not the GPU, so
+  # gufo.npu must be true. Only in the all group: pull can't build its privacy_filter
+  # extension until its Rust crates are fetched, once, as the end of
+  # docs/models.md shows; then multi-gufo pull privacy-filter. 2.8 GB.
+  privacy-filter:
+    model: privacy-filter
+    aliases: [redact]
+    description: OpenAI Privacy Filter, finds personal data in text, on the NPU
+    serve: decision
+    memory_gib: 3
+    gpu_queues: 1 # it computes on the NPU and takes none
+    ttl: 900
+
+  # A picture to an editable SVG: send the image in a chat message, with
+  # max_tokens (a drawing can take 30,000). 6.7 GB.
+  unlimited-svg:
+    model: unlimited-svg
+    aliases: [svg]
+    description: Baidu Unlimited-SVG, a picture to SVG markup
+    memory_gib: 19
+    ttl: 600
+    cache: {ram_gib: 1}
+    args: [--context, 32768, --sessions, 1]
+    capabilities: {in: [image], reasoning_efforts: [none], reasoning_default: none} # it never reasons
+
+  # Seven FLUX Klein models, four of them faster than Qwen-Image and three
+  # of them base checkpoints, to train and not to serve; all also
+  # edit the pictures a request sends. Gufo doesn't download them: pull builds the
+  # flux_klein extension and fetches the Diffusers folders of each
+  # repository, leaving out the single-file copies of the same weights.
+  # FLUX.2 Klein 4B: 4 steps, about 7 s an image, Apache 2.0, 16 GB.
+  flux-2-klein-4b:
+    model: ~/models/FLUX.2-klein-4B
+    extension: flux_klein
+    sources:
+      - repo: black-forest-labs/FLUX.2-klein-4B@e7b7dc27f91deacad38e78976d1f2b499d76a294
+        files: ["*.md", model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
+    aliases: [image-fast]
+    description: FLUX.2 Klein 4B, 4 steps, images and edits
+    serve: image
+    memory_gib: 25
+    ttl: 600
+    args: [--flux-quant, bf16]
+
+  # FLUX.2 Klein 9B: 4 steps, about 12 s an image, more faithful than 4B. A
+  # gated repository (FLUX Non-Commercial License): accept its terms on its
+  # Hugging Face page, then HF_TOKEN or hf auth login lets pull download its
+  # 34.7 GB. An edit takes about 27 s. Only in the all group:
+  # flux-2-klein-9b-kv below does the same and edits faster.
+  flux-2-klein-9b:
+    model: ~/models/FLUX.2-klein-9B
+    extension: flux_klein
+    sources:
+      - repo: black-forest-labs/FLUX.2-klein-9B@1498bcb8aaebb230bae82c34b02ecc4087beebac
+        files: ["*.md", model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
+    description: FLUX.2 Klein 9B, 4 steps, images and edits (non-commercial)
+    serve: image
+    memory_gib: 43
+    ttl: 600
+    args: [--flux-quant, bf16]
+
+  # FLUX.2 Klein 9B-KV: the 9B with a cache for the pictures a request edits
+  # from, which the extension turns on by itself: an edit of one picture took
+  # 18 s against the 9B's 27. Gated like the 9B, with terms of its own to
+  # accept; 34.7 GB.
+  flux-2-klein-9b-kv:
+    model: ~/models/FLUX.2-klein-9b-kv
+    extension: flux_klein
+    sources:
+      - repo: black-forest-labs/FLUX.2-klein-9b-kv@6c882f3fd7da58b360c43079d32affdc953d8670
+        files: ["*.md", LICENSE, model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
+    description: FLUX.2 Klein 9B-KV, 4 steps, faster edits from reference pictures (non-commercial)
+    serve: image
+    memory_gib: 46
+    ttl: 600
+    args: [--flux-quant, bf16]
+
+  # FLUX.3 Image Klein: 16 steps, about 29 s an image. Gated like the 9B,
+  # with terms of its own to accept (FLUX Kommunity License); 20.3 GB.
+  flux-3-image-klein:
+    model: ~/models/flux-3-image-klein
+    extension: flux_klein
+    sources:
+      - repo: black-forest-labs/flux-3-image-klein@3b767ff9b5261d71645e2ec49d87d298d955238d
+        files: ["*.md", modular_model_index.json, text_encoder, transformer, vae]
+    description: FLUX.3 Image Klein, 16 steps, images and edits (FLUX Kommunity License)
+    serve: image
+    memory_gib: 28
+    ttl: 600
+    args: [--flux-quant, bf16]
+
+  # FLUX.3 Image Klein Base: the same model before distillation, which
+  # follows a request's guidance_scale and takes more steps: about 2.5
+  # minutes an image and 6 an edit. Gated, with terms of its own to accept
+  # (the same licence); 20.3 GB. Only in the fine-tuning group: it is the checkpoint
+  # to fine-tune, not the one to serve.
+  flux-3-image-klein-base:
+    model: ~/models/flux-3-image-klein-base
+    extension: flux_klein
+    sources:
+      - repo: black-forest-labs/flux-3-image-klein-base@617a460237d514f6affc64684ca4e7fb2edecd5c
+        files: ["*.md", modular_model_index.json, text_encoder, transformer, vae]
+    description: FLUX.3 Image Klein Base, undistilled, images and edits (FLUX Kommunity License)
+    serve: image
+    memory_gib: 29
+    ttl: 600
+    args: [--flux-quant, bf16]
+
+  # The FLUX.2 Klein Base checkpoints: the 4B and the 9B before distillation,
+  # to train further. Like FLUX.3 Image Klein Base they follow a request's
+  # guidance_scale and take many more steps. Base 4B is Apache 2.0, 16.0 GB;
+  # Base 9B is gated like the 9B, with terms of its own to accept, 34.7 GB.
+  # Only in the fine-tuning group. Measured on 2026-12-29, with a catch:
+  # flux_klein 0.1.0 takes a FLUX.2 checkpoint for a distilled one unless its
+  # model_index.json says is_distilled: false, which these two repositories
+  # leave out. So it samples them like the 4B and the 9B, in 4 steps unless
+  # the request sets them and without guidance whatever it asks, which isn't
+  # how an undistilled model makes a good picture.
+  flux-2-klein-base-4b:
+    model: ~/models/FLUX.2-klein-base-4B
+    extension: flux_klein
+    sources:
+      - repo: black-forest-labs/FLUX.2-klein-base-4B@a3b4f4849157f664bdbc776fd7453c2783562f4d
+        files: ["*.md", model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
+    description: FLUX.2 Klein Base 4B, undistilled, images and edits
+    serve: image
+    memory_gib: 25
+    ttl: 600
+    args: [--flux-quant, bf16]
+
+  flux-2-klein-base-9b:
+    model: ~/models/FLUX.2-klein-base-9B
+    extension: flux_klein
+    sources:
+      - repo: black-forest-labs/FLUX.2-klein-base-9B@8e4154e4c94c6eb08644d0761d404e1c28d325c2
+        files: ["*.md", model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
+    description: FLUX.2 Klein Base 9B, undistilled, images and edits (non-commercial)
+    serve: image
+    memory_gib: 44
+    ttl: 600
+    args: [--flux-quant, bf16]
+
+  # Krea 2 Turbo: another image model, 8 steps, about 27 s an image, and it
+  # takes LoRAs (--lora name=file) but makes no edits. Gufo doesn't download
+  # it: pull builds the krea2 extension and fetches the Diffusers folders. A
+  # gated repository (Krea 2 Community License): accept its terms on its
+  # Hugging Face page; 35.7 GB.
+  krea-2-turbo:
+    model: ~/models/Krea-2-Turbo
+    extension: krea2
+    sources:
+      - repo: krea/Krea-2-Turbo@98e0fe118d17c9e3547fbb2e25acdbae2cadf7c7
+        files: ["*.md", LICENSE.pdf, model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
+    description: Krea 2 Turbo, 8 steps, images
+    serve: image
+    memory_gib: 39
+    ttl: 600
+    args: [--krea2-quant, bf16]
+
+  # Krea 2 Raw: Krea 2 before distillation, the checkpoint to train further:
+  # 28 steps with guidance, about 3 minutes an image, and no edits. Gated like
+  # Krea 2 Turbo, with terms of its own to accept; 35.7 GB. Only in the
+  # fine-tuning group.
+  krea-2-raw:
+    model: ~/models/Krea-2-Raw
+    extension: krea2
+    sources:
+      - repo: krea/Krea-2-Raw@6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603
+        files: ["*.md", LICENSE.pdf, model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
+    description: Krea 2 Raw, undistilled, images
+    serve: image
+    memory_gib: 39
+    ttl: 600
+    args: [--krea2-quant, bf16]
+
+  # Meta's Muse Glimmer 1.5 30B: dense, reads pictures, 1M context, of which
+  # this entry takes half, like the other 1M models. Gufo doesn't download it:
+  # pull builds the muse_glimmer extension and fetches Meta's INT4 weights and
+  # their DFlash2 drafter, 17.8 GB together.
+  muse-glimmer-1.5-30b:
+    model: ~/models/Muse-Glimmer-1.5-30B
+    entry: INT4
+    extension: muse_glimmer
+    sources:
+      - repo: meta-models/Muse-Glimmer-1.5-30B-INT4@a40eef960bfbb0afd41ced4ba1fc168f46d968bf
+        dir: INT4
+      - repo: meta-models/Muse-Glimmer-1.5-30B-INT4-assistant@1966a87abdb368b106ae19d1382667ecf6d0b928
+        dir: assistant
+    description: Meta Muse Glimmer 1.5 30B, INT4, dense, with the DFlash2 drafter
+    memory_gib: 26 # 20.7 GiB loaded, its 524,288 tokens reserved at load
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, dflash2, --dflash-model, "{weights}/assistant", --context, 524288, --sessions, 1]
+    capabilities: {in: [text, image], reasoning_efforts: [none, low, medium, high, xhigh], reasoning_default: xhigh}
+
+  # The same files with the full context: pull downloads them once.
+  muse-glimmer-1.5-30b-1m:
+    model: ~/models/Muse-Glimmer-1.5-30B
+    entry: INT4
+    extension: muse_glimmer
+    sources:
+      - repo: meta-models/Muse-Glimmer-1.5-30B-INT4@a40eef960bfbb0afd41ced4ba1fc168f46d968bf
+        dir: INT4
+      - repo: meta-models/Muse-Glimmer-1.5-30B-INT4-assistant@1966a87abdb368b106ae19d1382667ecf6d0b928
+        dir: assistant
+    description: Meta Muse Glimmer 1.5 30B, INT4, dense, with the DFlash2 drafter, 1M context
+    memory_gib: 28 # 22.6 GiB loaded, its 1,048,576 tokens reserved at load
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--speculative, dflash2, --dflash-model, "{weights}/assistant", --context, 1048576, --sessions, 1]
+    capabilities: {in: [text, image], reasoning_efforts: [none, low, medium, high, xhigh], reasoning_default: xhigh}
+
+  # Tencent's Hy4.1 Flash, a large MoE: 169 GB of weights for about 99 GiB
+  # loaded, since its Engram table is read from disk while it serves, so keep
+  # it on a fast SSD. Nothing else fits beside it, and of its 1M context only
+  # a quarter, so it is the one 1M model listed once. Loaded, it left this
+  # machine 5 GiB, and the context's state takes 1.9 GiB per 131,072 tokens
+  # as a conversation fills it: a full 262,144 tokens leave about 1.4 GiB, so
+  # lower --context if the machine runs much else, and 524,288 would plan 113
+  # GiB, more than the machine's 112. Gufo doesn't download it: pull builds
+  # the hy4flash extension, takes the Q4_K_M build and the vision file out of
+  # a 748 GB repository, and the DFly2.1 drafter, one shard of Tencent's own
+  # checkpoint.
+  hy4.1-flash:
+    model: ~/models/Hy4.1-flash
+    entry: Hy4.1-flash-Q4_K_M-00001-of-00002.gguf
+    extension: hy4flash
+    sources:
+      - repo: AngelSlim/Hy4.1-flash-GGUF@a5fecdf3d22005a259ffb6ba1fbe79305bcf0847
+        files: ["Hy4.1-flash-Q4_K_M-*.gguf", mmproj-hy4.1-flash-bf16.gguf, LICENSE]
+      - repo: tencent/Hy4.1-flash@e08355106a4203e212bc512c809912a28d2509ff
+        files: [model-00132-of-00132.safetensors]
+        dir: dfly21
+    description: Tencent Hy4.1 Flash, Q4, MoE, with the DFly2.1 drafter
+    memory_gib: 108 # 97.4 GiB at load, up to 3.8 more as its 262,144 tokens fill
+    ttl: 1800
+    cache: {ram_gib: 2}
+    args: [--dfly-model, "{weights}/dfly21", --context, 262144, --sessions, 1]
+    # Thinking off, on, or at its most: the other efforts mean high.
+    capabilities: {in: [text, image], reasoning_efforts: [none, high, max], reasoning_default: high}
+
 # Sets of models for multi-gufo pull and measure: a member is a model or
 # another group. pull with no names takes default.
 groups:
-  # One model of each kind: about 226 GB.
-  default: [qwen4-35b, embeddinggemma-2, qwen3-reranker-0.6b, qwen3-asr, qwen3-tts-customvoice, qwen-image-2.1-turbo, minimax-h3]
-  # default, the other text models, and the other speech, image, music and
-  # safety models: about 803 GB.
-  extended: [default, inkling-2-mini, qwen3.8-27b, mistral5-nano, flash-next, deepseek-v4.1-flash,
-    qwen4-35b-1m, inkling-2-mini-1m, mistral5-nano-1m, deepseek-v4.1-flash-1m, qwen3-tts-voicedesign, qwen3-tts-base, qwen-image-2.1, yue2-3b, qwen3guard-gen-4b]
-  # extended and the Q8 variants of its text models: about 900 GB.
-  extended-q8: [extended, qwen4-35b-q8, qwen4-35b-q8-1m, qwen3.8-27b-q8]
+  # One model of each of Gufo's types: a text model of each class (medium MoE
+  # qwen4-35b, small lfm3-1.7b, medium dense qwen3.8-27b, large MoE
+  # mistral5-nano, frontier deepseek-v4.1-flash), a companion for each task
+  # (embedding, reranking, speech to text, text to speech, decision) and a
+  # studio model for each (image, music, video; nothing serves 3D yet).
+  # Qwen3-TTS comes as its three checkpoints, since each does one thing: named
+  # voices, a voice described, a voice cloned. Listed in the order to download
+  # them, chat first and then by size: about 638 GB, 306 of them
+  # deepseek-v4.1-flash.
+  default: [qwen4-35b, embeddinggemma-2, qwen3-reranker-0.6b, qwen3-asr, qwen3-tts-customvoice,
+    qwen3-tts-voicedesign, qwen3-tts-base, pplx-decider-flash-v1.3, lfm3-1.7b, qwen-image-2.1-turbo,
+    yue2-3b, qwen3.8-27b, mistral5-nano, minimax-h3, deepseek-v4.1-flash]
+  # default and the most significant model of everything else Gufo serves on
+  # this machine: every model made for serving that no other one here covers.
+  # About 1,240 GB; flash-next and hy4.1-flash each take the whole machine,
+  # like deepseek-v4.1-flash. Three are gated on Hugging Face
+  # (flux-2-klein-9b-kv, flux-3-image-klein, krea-2-turbo).
+  recommended: [default,
+    qwen4-35b-1m, mistral5-nano-1m, deepseek-v4.1-flash-1m, inkling-2-mini, inkling-2-mini-1m,
+    muse-glimmer-1.5-30b, muse-glimmer-1.5-30b-1m, lfm3-vl-2b, flash-next, hy4.1-flash,
+    qwen3-vl-embedding-8b, qwen3-vl-reranker-8b, nemotron-3.5-asr, lfm3-audio-2b-asr,
+    voxcpm2, omnivoice, fish-drama-3, lfm3-audio-2b,
+    qwen3guard-gen-4b, pplx-decider-v1.3, d1-omni-2b,
+    qwen-image-2.1, flux-2-klein-4b, flux-2-klein-9b-kv, flux-3-image-klein, krea-2-turbo, unlimited-svg]
+  # Checkpoints made to be trained further, which serve slowly: 107 GB. All
+  # but flux-2-klein-base-4b are gated on Hugging Face.
+  fine-tuning: [flux-2-klein-base-4b, flux-2-klein-base-9b, flux-3-image-klein-base, krea-2-raw]
+  # Every model here, about 1,481 GB: recommended, fine-tuning, the Q8
+  # variants, flux-2-klein-9b, which flux-2-klein-9b-kv covers (an image as
+  # fast, an edit faster), and privacy-filter, whose extension pull can't
+  # build before a step by hand.
+  all: [recommended, fine-tuning, qwen4-35b-q8, qwen4-35b-q8-1m, qwen3.8-27b-q8, flux-2-klein-9b, privacy-filter]

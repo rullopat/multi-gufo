@@ -97,6 +97,67 @@
     {"id": "qwen-image-2.1-turbo", "extension": "qwen-image-21", "extension_version": "0.43.0",
      "components": [{"role": "weights", "option": "--model", "repo": "Qwen/Qwen-Image-2.1-Turbo", "revision": "0000000000000000000000000000000000000000", "entry": ".", "files": []}]},
     {"id": "minimax-h3", "extension": "minimax-h3", "extension_version": "0.43.0",
-     "components": [{"role": "weights", "option": "--model", "repo": "MiniMaxAI/MiniMax-H3", "revision": "42ed227ee7df40d41602854ae760620d6eb651fe", "entry": ".", "files": []}]}
+     "components": [{"role": "weights", "option": "--model", "repo": "MiniMaxAI/MiniMax-H3", "revision": "42ed227ee7df40d41602854ae760620d6eb651fe", "entry": ".", "files": []}]},
+    {"id": "qwen3-vl-embedding-8b", "extension": "qwen3_vl_retrieval", "extension_version": "0.2.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "Qwen/Qwen3-VL-Embedding-8B", "revision": "2c4565515e0f265c6511776e7193b22c0968ddc7", "entry": ".", "files": []}
+     ]},
+    {"id": "qwen3-vl-reranker-8b", "extension": "qwen3_vl_retrieval", "extension_version": "0.2.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "Qwen/Qwen3-VL-Reranker-8B", "revision": "b212dc8c91a8164aef1ea2de9c1a867611e75c04", "entry": ".", "files": []}
+     ]},
+    {"id": "nemotron-3.5-asr", "extension": "nemotron_asr", "extension_version": "0.3.1",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "nvidia/nemotron-3.5-asr-streaming-0.6b", "revision": "ea30d66debe3740a08b573244286791d423d6b3e", "entry": ".", "files": []}
+     ]},
+    {"id": "voxcpm2", "extension": "voxcpm", "extension_version": "0.2.2",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "openbmb/VoxCPM2", "revision": "7936080b41163874f38610f46f438e2c0757f9fd", "entry": ".", "files": []}
+     ]},
+    {"id": "omnivoice", "extension": "omnivoice", "extension_version": "0.2.3",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "k2-fsa/OmniVoice", "revision": "c5fdb5ccb189668d56333f77ba2629f4cd7535f4", "entry": ".", "files": []}
+     ]},
+    {"id": "lfm3-1.7b", "extension": "lfm3", "extension_version": "0.9.1",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "LiquidAI/LFM3-1.7B-GGUF", "revision": "b3f2ae5d73cd3c91bf40e8ba752c648aa05dffdf", "entry": "LFM3-1.7B-Q8_0.gguf", "files": []},
+       {"role": "dflash2", "option": "--dflash-model", "repo": "LiquidAI/LFM3-1.7B-DFlash2-GGUF", "revision": "d061c25fbbc1c516a1e0ff077e0195bf860d2277", "entry": "LFM3-1.7B-DFlash2-Q8_0.gguf", "files": []}
+     ]},
+    {"id": "lfm3-vl-2b", "extension": "lfm3", "extension_version": "0.9.1",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "LiquidAI/LFM3-VL-2B-GGUF", "revision": "b36554cfd35854b06429900131730cd80f092cdb", "entry": "LFM3-VL-2B-Q8_0.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "LiquidAI/LFM3-VL-2B-GGUF", "revision": "b36554cfd35854b06429900131730cd80f092cdb", "entry": "mmproj-LFM3-VL-2B-BF16.gguf", "files": []},
+       {"role": "dflash2", "option": "--dflash-model", "repo": "LiquidAI/LFM3-VL-2B-DFlash2-GGUF", "revision": "029d22bdaef815fd6ec44e9a6b01521b947a1729", "entry": "LFM3-VL-2B-DFlash2-Q8_0.gguf", "files": []}
+     ]},
+    {"id": "lfm3-audio-2b", "extension": "lfm3", "extension_version": "0.9.1",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "LiquidAI/LFM3-Audio-2B-GGUF", "revision": "02355c1a141e464a064f2ab2c276638dbcb7f38a", "entry": "LFM3-Audio-2B-Q8_0.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "LiquidAI/LFM3-Audio-2B-GGUF", "revision": "02355c1a141e464a064f2ab2c276638dbcb7f38a", "entry": "mmproj-LFM3-Audio-2B-BF16.gguf", "files": []}
+     ]},
+    {"id": "d1-omni-2b", "extension": "lfm3", "extension_version": "0.9.1",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "LiquidAI/d1-Omni-2B-GGUF", "revision": "c53ae0b1f92b17065e9158d34019c9ca1ea5bcf8", "entry": "d1-Omni-2B-Q8_0.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "LiquidAI/d1-Omni-2B-GGUF", "revision": "c53ae0b1f92b17065e9158d34019c9ca1ea5bcf8", "entry": "mmproj-d1-Omni-2B-BF16.gguf", "files": []}
+     ]},
+    {"id": "pplx-decider-flash-v1.3", "extension": "pplx_decider", "extension_version": "0.2.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "ConjunctionCreature/pplx-decider-flash-v1.3-GGUF", "revision": "6b27a0201ffa54c9a79da67eaf170eecb38482b6", "entry": "pplx-decider-flash-v1.3-Q8_0-bf16out.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "ConjunctionCreature/pplx-decider-flash-v1.3-GGUF", "revision": "6b27a0201ffa54c9a79da67eaf170eecb38482b6", "entry": "mmproj-pplx-decider-flash-v1.3-BF16.gguf", "files": []},
+       {"role": "locate", "option": "--decider-locate", "repo": "perplexity-ai/pplx-decider-flash-v1.3", "revision": "3df8d577c17facbdc995536bfb65785f1582a1e6", "entry": "locate-span/locate_config.json", "files": []}
+     ]},
+    {"id": "pplx-decider-v1.3", "extension": "pplx_decider", "extension_version": "0.2.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "ConjunctionCreature/pplx-decider-v1.3-GGUF", "revision": "e926f1723062ce53a579cc1872a88890ac6b6f81", "entry": "pplx-decider-v1.3-Q8_0-bf16out.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "ConjunctionCreature/pplx-decider-v1.3-GGUF", "revision": "e926f1723062ce53a579cc1872a88890ac6b6f81", "entry": "mmproj-pplx-decider-v1.3-BF16.gguf", "files": []},
+       {"role": "locate", "option": "--decider-locate", "repo": "perplexity-ai/pplx-decider-v1.3", "revision": "1e8da83870a39a7213293b152d895c69ca8182e1", "entry": "locate-span/locate_config.json", "files": []}
+     ]},
+    {"id": "privacy-filter", "extension": "privacy_filter", "extension_version": "0.2.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "openai/privacy-filter", "revision": "7ffa9a043d54d1be65afb281eddf0ffbe629385b", "entry": ".", "files": []}
+     ]},
+    {"id": "unlimited-svg", "extension": "unlimited_svg", "extension_version": "0.2.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "baidu/Unlimited-SVG", "revision": "b639846504cd82058351bd2db65da17c4a848b6c", "entry": ".", "files": []}
+     ]}
   ]
 }

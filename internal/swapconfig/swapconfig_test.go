@@ -236,6 +236,9 @@ func TestGenerate_ReasoningDefault(t *testing.T) {
 		"inkling-2-mini": "high", "inkling-2-mini-1m": "high",
 		"mistral5-nano": "high", "mistral5-nano-1m": "high",
 		"deepseek-v4.1-flash": "high", "deepseek-v4.1-flash-1m": "high",
+		"lfm3-1.7b": "high", "lfm3-vl-2b": "high", "hy4.1-flash": "high",
+		"muse-glimmer-1.5-30b": "xhigh", "muse-glimmer-1.5-30b-1m": "xhigh",
+		"unlimited-svg": "none", // it draws, and never reasons
 	}
 	for name, model := range cfg.Models {
 		got := model.Metadata.MultiGufo.ReasoningDefault

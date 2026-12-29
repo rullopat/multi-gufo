@@ -276,6 +276,62 @@ func TestRuntime_Update(t *testing.T) {
 	}
 }
 
+func TestRuntime_ServeModelPathWithAnEntry(t *testing.T) {
+	spec := ServeSpec{
+		Name: "big", Modality: "llm", Model: "/home/me/models/hy4.1-flash",
+		Entry: "Hy4.1-flash-Q4_K_M-00001-of-00002.gguf",
+		Args:  []string{"--dfly-model", "{weights}/dfly21", "--log-file", "{data}/serve.log"},
+	}
+	got := Render(NewRuntime(config(stack.RuntimePodman)).Serve(spec).Lines)
+	for _, want := range []string{
+		"-v /home/me/models/hy4.1-flash:/weights/hy4.1-flash:ro\n",
+		"\n--model /weights/hy4.1-flash/Hy4.1-flash-Q4_K_M-00001-of-00002.gguf\n",
+		"\n--dfly-model /weights/hy4.1-flash/dfly21\n--log-file /data/serve.log",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("podman cmd lacks %q:\n%s", want, got)
+		}
+	}
+	got = Render(NewRuntime(config(stack.RuntimeNative)).Serve(spec).Lines)
+	for _, want := range []string{
+		"\n--model /home/me/models/hy4.1-flash/Hy4.1-flash-Q4_K_M-00001-of-00002.gguf\n",
+		"\n--dfly-model /home/me/models/hy4.1-flash/dfly21\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("native cmd lacks %q:\n%s", want, got)
+		}
+	}
+	// A model ID has no entry of its own, and {weights} means nothing for it.
+	id := ServeSpec{Name: "chat", Modality: "llm", Model: "flash-next-q4", Entry: "x.gguf", Args: []string{"--note", "{weights}"}}
+	got = Render(NewRuntime(config(stack.RuntimeNative)).Serve(id).Lines)
+	if !strings.Contains(got, "\n--model flash-next-q4\n") || !strings.Contains(got, "--note {weights}") {
+		t.Errorf("a model ID:\n%s", got)
+	}
+}
+
+func TestParseExtensionList(t *testing.T) {
+	data, err := os.ReadFile("testdata/extension-list.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	extensions, err := ParseExtensionList(data)
+	if err != nil {
+		t.Fatalf("ParseExtensionList: %v", err)
+	}
+	want := map[string]Extension{
+		"qwen":        {Name: "qwen", BuiltIn: true},
+		"qwen3_guard": {Name: "qwen3_guard", Installed: true, Newest: "0.3.0"},
+		"hy4flash":    {Name: "hy4flash", Newest: "0.6.0"},
+		"upscale":     {Name: "upscale", Reason: "no reviewed upscale release supports linux and extension API 0.3.138"},
+	}
+	if !reflect.DeepEqual(extensions, want) {
+		t.Errorf("got %+v", extensions)
+	}
+	if _, err := ParseExtensionList([]byte("Warning: not JSON")); err == nil {
+		t.Error("no error for text")
+	}
+}
+
 func TestParseModelList(t *testing.T) {
 	data, err := os.ReadFile("testdata/model-list.json")
 	if err != nil {
@@ -310,6 +366,9 @@ func TestRuntime_Extensions(t *testing.T) {
 	}
 	if got := strings.Join(native.ModelList(), " "); got != "/usr/bin/gufo model list --registry --json" {
 		t.Errorf("list: %s", got)
+	}
+	if got := strings.Join(native.ExtensionList(), " "); got != "/usr/bin/gufo extension list --json" {
+		t.Errorf("extension list: %s", got)
 	}
 }
 

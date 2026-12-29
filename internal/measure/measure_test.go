@@ -3,7 +3,9 @@ package measure
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -202,6 +204,42 @@ func TestExercise_ChatUsesTheServedName(t *testing.T) {
 	}
 }
 
+func TestExercise_APictureForAModelThatReadsOnlyPictures(t *testing.T) {
+	svg := stack.Model{Serve: "llm", Capabilities: &stack.Capabilities{In: []string{"image"}}}
+	both := stack.Model{Serve: "llm", Capabilities: &stack.Capabilities{In: []string{"text", "image"}}}
+	if !picturesOnly(svg) || picturesOnly(both) || picturesOnly(stack.Model{Serve: "llm"}) ||
+		picturesOnly(stack.Model{Serve: "embedding", Capabilities: svg.Capabilities}) {
+		t.Fatal("only a text model whose capabilities.in is image without text reads only pictures")
+	}
+	var got struct {
+		Model    string
+		Messages []struct {
+			Content []struct {
+				Type     string
+				ImageURL struct{ URL string } `json:"image_url"`
+			}
+		}
+	}
+	srv, _ := gufoServer(t, "svg", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		json.Unmarshal(body, &got)
+		w.Write([]byte(`{}`))
+	})
+	if _, err := exercisePicture(context.Background(), srv.Client(), srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	if got.Model != "svg" || len(got.Messages) != 1 || len(got.Messages[0].Content) != 1 {
+		t.Fatalf("body = %+v", got)
+	}
+	url := got.Messages[0].Content[0].ImageURL.URL
+	data, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(url, "data:image/png;base64,"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img, err := png.Decode(bytes.NewReader(data)); err != nil || img.Bounds().Dx() != 256 {
+		t.Errorf("the picture isn't a 256-pixel PNG: %v", err)
+	}
+}
+
 func TestExercise_SpeechSkipsACloningCheckpoint(t *testing.T) {
 	srv, seen := gufoServer(t, "speech-clone", []string{"voice-clone"}, func(w http.ResponseWriter, r *http.Request, body []byte) {
 		t.Errorf("unexpected %s", r.URL.Path)
@@ -222,6 +260,33 @@ func TestExercise_SpeechUsesTheFirstVoice(t *testing.T) {
 	}
 	if got["voice"] != "aiden" || got["model"] != "speech" {
 		t.Errorf("body = %v", got)
+	}
+	if _, has := got["instructions"]; has {
+		t.Errorf("a named voice was sent instructions, which some models refuse: %v", got)
+	}
+}
+
+func TestExercise_SpeechDescribesADesignedVoice(t *testing.T) {
+	var got map[string]any
+	srv, _ := gufoServer(t, "speech-design", []string{"voice-design"}, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		json.Unmarshal(body, &got)
+	})
+	if _, err := Exercises["tts"](context.Background(), srv.Client(), srv.URL); err != nil {
+		t.Fatal(err)
+	}
+	if got["voice"] != "voice-design" || got["instructions"] == nil {
+		t.Errorf("body = %v", got)
+	}
+}
+
+// A model with neither named voices nor presets can only clone.
+func TestExercise_SpeechWithoutVoicesIsOnlyLoaded(t *testing.T) {
+	srv, seen := gufoServer(t, "drama", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		t.Errorf("unexpected %s", r.URL.Path)
+	})
+	note, err := Exercises["tts"](context.Background(), srv.Client(), srv.URL)
+	if err != nil || !strings.Contains(note, "loaded only") {
+		t.Errorf("note %q, err %v, requests %v", note, err, *seen)
 	}
 }
 
@@ -298,6 +363,71 @@ func TestExercise_MusicPollsItsRoute(t *testing.T) {
 	want := "POST /v1/audio/music,GET /v1/audio/music/audio_1,GET /v1/audio/music/audio_1"
 	if strings.Join(paths, ",") != want {
 		t.Errorf("paths = %v", paths)
+	}
+}
+
+// An image model makes an image and edits it: the edit takes more memory.
+func TestExercise_ImageIsMadeThenEdited(t *testing.T) {
+	picture := discPNG(8)
+	var edited struct {
+		model, prompt string
+		image         []byte
+	}
+	srv, seen := gufoServer(t, "image", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		switch r.URL.Path {
+		case "/v1/images/generations":
+			json.NewEncoder(w).Encode(map[string]any{"data": []map[string]string{
+				{"b64_json": base64.StdEncoding.EncodeToString(picture)}}})
+		case "/v1/images/edits":
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			if err := r.ParseMultipartForm(1 << 20); err != nil {
+				t.Errorf("the edit isn't a form: %v", err)
+				return
+			}
+			edited.model, edited.prompt = r.FormValue("model"), r.FormValue("prompt")
+			if file, _, err := r.FormFile("image"); err == nil {
+				edited.image, _ = io.ReadAll(file)
+			}
+			w.Write([]byte(`{"data":[{"b64_json":""}]}`))
+		default:
+			t.Errorf("unexpected %s", r.URL.Path)
+		}
+	})
+	note, err := Exercises["image"](context.Background(), srv.Client(), srv.URL)
+	if err != nil || !strings.Contains(note, "edited") {
+		t.Fatalf("note %q, err %v, requests %v", note, err, *seen)
+	}
+	if edited.model != "image" || edited.prompt == "" || !bytes.Equal(edited.image, picture) {
+		t.Errorf("the edit got model %q, prompt %q and %d bytes, want the image made", edited.model, edited.prompt, len(edited.image))
+	}
+}
+
+// Krea 2 answers 400 to an edit: the image it made is the measurement.
+func TestExercise_ImageModelThatDoesNotEdit(t *testing.T) {
+	srv, _ := gufoServer(t, "krea", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		if r.URL.Path == "/v1/images/edits" {
+			http.Error(w, `{"error":{"message":"model krea does not support image edits"}}`, http.StatusBadRequest)
+			return
+		}
+		w.Write([]byte(`{"data":[{"b64_json":"aGk="}]}`))
+	})
+	note, err := Exercises["image"](context.Background(), srv.Client(), srv.URL)
+	if err != nil || !strings.Contains(note, "refused") || !strings.Contains(note, "400") {
+		t.Errorf("note %q, err %v", note, err)
+	}
+}
+
+// A server that fails while editing is an error, not a model without edits.
+func TestExercise_ImageEditThatFails(t *testing.T) {
+	srv, _ := gufoServer(t, "image", nil, func(w http.ResponseWriter, r *http.Request, body []byte) {
+		if r.URL.Path == "/v1/images/edits" {
+			http.Error(w, `{"error":"out of memory"}`, http.StatusInternalServerError)
+			return
+		}
+		w.Write([]byte(`{"data":[{"b64_json":"aGk="}]}`))
+	})
+	if _, err := Exercises["image"](context.Background(), srv.Client(), srv.URL); err == nil || !strings.Contains(err.Error(), "out of memory") {
+		t.Errorf("err = %v", err)
 	}
 }
 

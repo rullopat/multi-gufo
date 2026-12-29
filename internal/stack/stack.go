@@ -161,8 +161,18 @@ type Model struct {
 	Components []string `yaml:"components"`
 	// Source is where `pull` downloads a model given as a path: a Hugging
 	// Face repository at one commit, owner/name@<40-hex commit>.
-	Source  string   `yaml:"source"`
-	Aliases []string `yaml:"aliases"`
+	Source string `yaml:"source"`
+	// Sources are what Source can't say: a path filled from more than one
+	// repository, or from some of a repository's files.
+	Sources []Source `yaml:"sources"`
+	// Entry is, for a model given as a path, the file or directory under it
+	// that `gufo serve --model` gets when that isn't the path itself, such as
+	// the first part of a GGUF.
+	Entry string `yaml:"entry"`
+	// Extension is the Gufo extension that serves a model given as a path,
+	// which `pull` installs first. For a Gufo model ID, Gufo's registry says.
+	Extension string   `yaml:"extension"`
+	Aliases   []string `yaml:"aliases"`
 	// MemoryGiB is what the loaded model uses: weights, the context its
 	// sessions reserve, and its RAM cache.
 	MemoryGiB float64 `yaml:"memory_gib"`
@@ -175,12 +185,48 @@ type Model struct {
 	TTL   *int              `yaml:"ttl"`
 	Cache *Cache            `yaml:"cache"`
 	Env   map[string]string `yaml:"env"`
-	// Args are more `gufo serve` options. {data} and {models} stand for
-	// the model's data directory and the model store, as Gufo sees them.
+	// Args are more `gufo serve` options. {data}, {models} and {weights}
+	// stand for the model's data directory, the model store and the path of
+	// a model given as one, as Gufo sees them.
 	Args []string `yaml:"args"`
 	// Capabilities replace what multi-gufo derives from the modality for
 	// llama-swap's model listing.
 	Capabilities *Capabilities `yaml:"capabilities"`
+}
+
+// Source is one Hugging Face repository `pull` downloads into a model given
+// as a path.
+type Source struct {
+	// Repo is the repository at one commit, owner/name@<40-hex commit>.
+	Repo string `yaml:"repo"`
+	// Files are patterns for the files to take (hub.Selects); empty takes
+	// them all.
+	Files []string `yaml:"files"`
+	// Dir is the directory under the model's path they go to; empty is the
+	// path itself.
+	Dir string `yaml:"dir"`
+}
+
+// PlaceholderWeights stands, in a model's args, for the path of a model
+// given as one, as Gufo sees it.
+const PlaceholderWeights = "{weights}"
+
+// Downloads are the repositories `pull` fetches into a model given as a
+// path: its Sources, or its Source alone.
+func (m Model) Downloads() []Source {
+	if m.Source != "" {
+		return []Source{{Repo: m.Source}}
+	}
+	return m.Sources
+}
+
+// Weights is what must exist on this machine for the model to be served:
+// the Gufo model ID, or a path with its Entry.
+func (m Model) Weights() string {
+	if IsPath(m.Model) && m.Entry != "" {
+		return filepath.Join(m.Model, filepath.FromSlash(m.Entry))
+	}
+	return m.Model
 }
 
 // Capabilities say what a model reads and makes, for clients of llama-swap's
@@ -244,7 +290,9 @@ type Cache struct {
 
 var (
 	namePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
-	envPattern  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	// extensionPattern is a Gufo extension's name: a CMake identifier.
+	extensionPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	envPattern       = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
 // Load reads, completes and checks a stack file. Warnings are returned with
@@ -453,16 +501,47 @@ func (st *Stack) Validate() ([]string, error) {
 				if _, err := hub.ParseSource(m.Source); err != nil {
 					fail(field+".source", "%v", err)
 				}
-			}
-			if _, err := os.Stat(m.Model); err != nil {
-				if m.Source != "" {
-					warn(field+".model", "%s doesn't exist on this machine: multi-gufo pull downloads it", m.Model)
-				} else {
-					warn(field+".model", "%s doesn't exist on this machine", m.Model)
+				if len(m.Sources) > 0 {
+					fail(field+".sources", "give source or sources, not both")
 				}
 			}
-		} else if m.Source != "" {
-			fail(field+".source", "only a model given as a path has a source; gufo model install fetches %s", m.Model)
+			for i, src := range m.Sources {
+				at := fmt.Sprintf("%s.sources[%d]", field, i)
+				if _, err := hub.ParseSource(src.Repo); err != nil {
+					fail(at+".repo", "%v", err)
+				}
+				for _, pattern := range src.Files {
+					if err := hub.CheckPattern(pattern); err != nil {
+						fail(at+".files", "%v", err)
+					}
+				}
+				if src.Dir != "" && !safeRelative(src.Dir) {
+					fail(at+".dir", "%q isn't a directory under the model's path", src.Dir)
+				}
+			}
+			if m.Entry != "" && !safeRelative(m.Entry) {
+				fail(field+".entry", "%q isn't a file or directory under the model's path", m.Entry)
+			}
+			if m.Extension != "" && !extensionPattern.MatchString(m.Extension) {
+				fail(field+".extension", "%q isn't a Gufo extension's name, as gufo extension list shows it", m.Extension)
+			}
+			if _, err := os.Stat(m.Weights()); err != nil {
+				if len(m.Downloads()) > 0 {
+					warn(field+".model", "%s doesn't exist on this machine: multi-gufo pull downloads it", m.Weights())
+				} else {
+					warn(field+".model", "%s doesn't exist on this machine", m.Weights())
+				}
+			}
+		} else {
+			if m.Source != "" || len(m.Sources) > 0 {
+				fail(field+".source", "only a model given as a path has a source; gufo model install fetches %s", m.Model)
+			}
+			if m.Entry != "" {
+				fail(field+".entry", "only a model given as a path has an entry; Gufo knows the files of %s", m.Model)
+			}
+			if m.Extension != "" {
+				fail(field+".extension", "only a model given as a path names its extension; Gufo's registry says which one offers %s", m.Model)
+			}
 		}
 		if m.Model != "" && !IsPath(m.Model) && strings.ContainsAny(m.Model, " \t\n") {
 			fail(field+".model", "%q has spaces", m.Model)
@@ -527,6 +606,9 @@ func (st *Stack) Validate() ([]string, error) {
 			flag, _, _ := strings.Cut(arg, "=")
 			if why, reserved := ReservedArgs[flag]; reserved {
 				fail(field+".args", "%s is set by multi-gufo (%s)", flag, why)
+			}
+			if strings.Contains(arg, PlaceholderWeights) && !IsPath(m.Model) {
+				fail(field+".args", "%s is the path of a model given as one; %s is in Gufo's store, which is %s", PlaceholderWeights, m.Model, "{models}")
 			}
 		}
 		if c := m.Capabilities; c != nil {
@@ -732,6 +814,19 @@ func orDefault(value, fallback string) string {
 		return fallback
 	}
 	return value
+}
+
+// safeRelative refuses absolute paths and paths that leave their directory.
+func safeRelative(p string) bool {
+	if p == "" || strings.HasPrefix(p, "/") || strings.Contains(p, "\\") {
+		return false
+	}
+	for _, part := range strings.Split(p, "/") {
+		if part == ".." || part == "." || part == "" {
+			return false
+		}
+	}
+	return true
 }
 
 func contains(list []string, value string) bool {

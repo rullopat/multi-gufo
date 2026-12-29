@@ -34,8 +34,8 @@ checksums. Move that version with the stack's llama-swap.
 
 ## Layout
 
-- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `sets`, `service`, `clients`, `version`. Exit status 0 done, 1 failed,
-  2 a usage error.
+- `cmd/multi-gufo`: the CLI: `validate`, `pull`, `gen`, `measure`, `sets`, `service`, `clients`,
+  `version`. Exit status 0 done, 1 failed, 2 a usage error.
 - `internal/stack`: the stack file: types, defaults, and `Validate`, which reports every problem
   at once plus warnings. Unknown fields are errors.
 - `internal/gufo`: Gufo's model store (`installed.json`) and the command lines that install and
@@ -43,9 +43,11 @@ checksums. Move that version with the stack's llama-swap.
 - `internal/swapconfig`: the llama-swap configuration: `Generate`, `Marshal`, `DataDirs`.
 - `internal/sets`: the sets of models the capacity router may keep loaded together, from
   `swapconfig.Pools` and `Capacities`, which `gen` writes too.
-- `internal/pull`: plans and runs `gufo extension install` and `gufo model install`.
-- `internal/hub`: downloads a Hugging Face repository at one commit, checking each file's hash,
-  for models given as a path with a `source`.
+- `internal/pull`: plans and runs `gufo extension install` and `gufo model install`, and the
+  downloads of a model given as a path.
+- `internal/hub`: downloads a Hugging Face repository at one commit, or the files of it that
+  patterns select, checking each file's hash, for models given as a path with a `source` or
+  `sources`.
 - `internal/clients`: the guide for clients, with each modality's route (`Routes`).
 - `internal/service`: the systemd user unit (`multi-gufo.service`) that runs llama-swap.
 - `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's
@@ -76,6 +78,16 @@ checksums. Move that version with the stack's llama-swap.
 - The stack aims at at least one model of each kind Gufo offers, the newest of each: when a model
   obviously supersedes another (DeepSeek V4.1 Flash 1214 over 1017), new pulls take the newer
   and an installed older one stays as legacy. Quantizations and speed variants aren't successors.
+- The example's groups are named for their purpose. `default`: one model of each of Gufo's types,
+  after the figure in its `docs/models/README.md`: a text model per class (frontier, large MoE,
+  medium dense, medium MoE, small), a companion per task (embedding, reranking, speech to text,
+  text to speech as Qwen3-TTS's three checkpoints, decision) and a studio model per task (image,
+  video, music; nothing serves 3D). `recommended`: also every other model made for serving that no
+  other one covers. `fine-tuning`: checkpoints made to be trained further, not served (the FLUX
+  Klein Base ones, Krea 2 Raw). `all`: every model, so also the Q8 variants, a model another
+  covers once a measurement shows it (FLUX.2 Klein 9B-KV over 9B), and `privacy-filter`, which
+  `pull` can't install unattended. A superseded model that stays would get a `legacy` group; the
+  stack refuses an empty one.
 
 ## What we know about Gufo
 
@@ -116,7 +128,13 @@ stack's image changes.
   35B-A3B, Inkling, DeepSeek and Mistral 5 Nano, 262,144 for the Qwen3.8 models. Each session
   reserves its full context (about 23 GiB per 1M-token session for Qwen4, 32 for Inkling), so
   set `--sessions` with it. The example lists each 1M model twice, at 524,288 tokens and as
-  `<name>-1m`, so that `chat` fits beside video (MG-019). DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
+  `<name>-1m`, so that `chat` fits beside video (MG-019). Two extensions' models default lower
+  and take `--context` up to 1,048,576: Muse-Glimmer 262,144 (1.3 GB a session, by its docs)
+  and Hy4.1 Flash 32,768. Muse-Glimmer reserves its context at load (20.7 GiB at 524,288
+  tokens, 22.6 at 1M). Hy4.1 Flash is the one 1M model listed once, at 262,144 tokens: loaded
+  it leaves the machine 5 to 7 GiB whatever its context, and maps 1.9 GiB of state per 131,072
+  tokens as they fill, so its 262,144 leave about 1.4 GiB once full and 524,288 would plan 113
+  GiB (measured 2026-12-29). DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
   with a 1M context, 84 GiB kept it inside the 112 GiB budget (MG-011) and 82 GiB does on
   0.45.0, which uses about 2 GiB more (MG-016). Mistral 5 Nano
   (Gufo's `nemochonk-nano-95b-a7b-q4`, an extension built into Gufo since 0.44.0) maps its K/V
@@ -126,9 +144,36 @@ stack's image changes.
 - Most of the registry's models come from extensions that aren't built in. `gufo model list
   --registry --json` names each model's `extension` and its `extensionStatus` (`built-in`,
   `not installed`, `installed`, …). `gufo extension install <name>` builds a reviewed release
-  into the extensions volume without the GPU, succeeds when it's already there, and asks
-  nothing (only a directory or Git URL wants `--yes`); after an image change `gufo extension
-  update` rebuilds it, since a module matches one Gufo build (MG-009).
+  into the extensions volume without the GPU and asks nothing (only a directory or Git URL
+  wants `--yes`); on an installed extension it builds it again (seen 2026-12-28: 21 s for
+  `muse_glimmer`, 334 s for `hy4flash`), so `pull` runs it only for a missing one. After an
+  image change `gufo extension update` rebuilds it, since a module matches one Gufo build
+  (MG-009).
+- 34 of the registry's 112 entries (0.45.0, 2026-12-28) are no model Gufo can install
+  (`downloadable: false`): they name what an extension serves, and leave the listing once it is
+  installed. The stack gives such a model as a path with `sources`, an `entry` when `--model`
+  isn't the path itself, and its `extension`; `gufo extension list --json` says whether that one
+  is `installed`, `builtin`, or has no release for this Gufo (`newest` empty, with a `reason`).
+- Four extensions don't build in the gufo-runtime image (0.45.0): `granite` and `vibevoice_asr`
+  want AOTriton and `call_diarization` the NeMo-Speech.cpp SDK, both built with Nix and loaded
+  when serving; `privacy_filter` wants its Rust crates fetched first, which the image's own
+  Cargo can do ([docs/models.md](docs/models.md) has the command).
+- An extension's model can take more queues than its kind's built-in server: beside a loaded
+  model (2026-12-28) the Qwen3-VL embedding and reranking models took 5 compute queues and
+  VoxCPM2 3, so the example sets their `gpu_queues`; `privacy-filter` runs on the NPU and takes
+  none. `unlimited-svg` is a text model that refuses text: one picture per request.
+- Vision models (`lfm3-vl-2b`, `unlimited-svg`, the Granite ones) are served as `llm` but made
+  to understand pictures, so the docs list them as vision, not text. LFM3-VL's extension reads
+  text and still pictures; the checkpoint also takes video, which the extension doesn't read.
+- An image edit takes more memory than a new image (2026-12-28, FLUX.2 Klein 9B-KV: 41 GiB
+  against 36; Qwen-Image 2.1: 37 against 33), so `measure` makes an image and then edits it. A
+  model that doesn't edit (Krea 2) answers the edit with a 400.
+- `flux_klein` 0.1.0 reads `is_distilled` from a FLUX.2 checkpoint's `model_index.json` and
+  takes true when it is missing; the FLUX.2 Klein Base repositories leave it out (Diffusers
+  takes false). So it samples them as distilled: 4 steps by default and guidance fixed at 1,
+  whatever `guidance_scale` a request sends (seen 2026-12-29, and in `weights.cpp` and
+  `image.cpp`). FLUX.3 Image Klein Base, told apart by `flow_map`, and Krea 2 Raw, whose
+  extension takes false, get their steps and guidance. No option overrides it.
 - Drafter roles differ by model: `dflash2` (Qwen4, Inkling), `dflash` (Qwen3.8), `dspark`
   (DeepSeek), `mtp` (Mistral 5 Nano, `--speculative mtp`); `installed.json` has them.
 - Reasoning (v0.45.0's source, read 2026-12-28): `reasoning_effort` is `none`, `minimal`, `low`,

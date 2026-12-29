@@ -1,0 +1,12 @@
+{
+  "buildId": "0.45.0+3b440f2",
+  "store": "/home/gufo/.local/share/gufo/extensions",
+  "registry": "https://github.com/gufo-org/gufo-extension",
+  "registryError": "",
+  "extensions": [
+    {"name": "qwen", "version": "0.1.0", "description": "", "builtin": true, "installed": false, "status": "", "newest": "", "reason": ""},
+    {"name": "qwen3_guard", "version": "0.3.0", "description": "Qwen3Guard safety classifiers", "builtin": false, "installed": true, "status": "ready", "newest": "0.3.0", "reason": "", "sourceKind": "registry"},
+    {"name": "hy4flash", "version": "", "description": "Tencent Hy4.1 Flash and Hy4 Flash", "builtin": false, "installed": false, "status": "", "newest": "0.6.0", "reason": ""},
+    {"name": "upscale", "version": "", "description": "Real-ESRGAN upscaling", "builtin": false, "installed": false, "status": "", "newest": "", "reason": "no reviewed upscale release supports linux and extension API 0.3.138"}
+  ]
+}

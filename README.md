@@ -30,51 +30,87 @@ machine:
 
 ## Models
 
-The [example stack](examples/strix-halo.yaml) has 19 models, five of them in two context sizes.
-Install the ones you want: the seven marked **default** cover one of each kind, about 226 GB of
-disk; all 19 take about 900 GB.
+The [example stack](examples/strix-halo.yaml) has 44 models, six of them in two context sizes.
+Install the ones you want, by name or by group:
+
+- the fifteen marked **default** are one of each of
+  [Gufo's types](https://github.com/gufo-org/gufo/blob/main/docs/models/README.md#choose-a-model):
+  a text model of each class, and a model for each companion and studio task, Qwen3-TTS as
+  its three checkpoints. About 638 GB of disk, 306 of them `deepseek-v4.1-flash`;
+- the `recommended` group adds every other model made for serving that no other one covers:
+  the rows below with no mark, about 1,240 GB in all;
+- `fine-tuning` holds the four checkpoints made to be trained further, about 107 GB;
+- `all` is every model, about 1,481 GB.
 
 | Name | Aliases | What it does | Context | Download | Memory loaded |
 | --- | --- | --- | ---: | ---: | ---: |
-| **Text** (all read images too) | | | | | |
-| `qwen4-35b` (**default**) | `chat`, `qwen4` | Qwen4 35B-A3B, the everyday model | 512k | 37.4 GB | 56 GiB |
+| **Text** (all but `lfm3-1.7b` read images too) | | | | | |
+| `qwen4-35b` (**default**) | `chat`, `qwen4` | Qwen4 35B-A3B, a medium MoE, the everyday model | 512k | 37.4 GB | 56 GiB |
 | `qwen4-35b-1m` | `chat-1m` | `qwen4-35b` with its full context | 1M | same | 67 GiB |
-| `inkling-2-mini` | `inkling` | Inkling 2 Mini 26B, the smallest text download | 512k | 18.6 GB | 52 GiB |
+| `inkling-2-mini` | `inkling` | Inkling 2 Mini 26B, another medium MoE | 512k | 18.6 GB | 52 GiB |
 | `inkling-2-mini-1m` |  | `inkling-2-mini` with its full context | 1M | same | 69 GiB |
-| `qwen3.8-27b` |  | Qwen3.8 27B, dense, so slower per token | 256k | 19.7 GB | 53 GiB |
-| `mistral5-nano` |  | Mistral 5 Nano 95B-A7B Preview; always thinks before it answers | 512k | 60.3 GB | 74 GiB |
+| `lfm3-1.7b` (**default**) |  | LFM3 1.7B, a small model that fits beside any other | 32k | 2.2 GB | 7 GiB |
+| `qwen3.8-27b` (**default**) |  | Qwen3.8 27B, medium and dense, so slower per token | 256k | 19.7 GB | 53 GiB |
+| `muse-glimmer-1.5-30b` |  | Muse Glimmer 1.5 30B, dense, in the least memory of the medium ones | 512k | 17.8 GB | 26 GiB |
+| `muse-glimmer-1.5-30b-1m` |  | `muse-glimmer-1.5-30b` with its full context | 1M | same | 28 GiB |
+| `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 74 GiB |
 | `mistral5-nano-1m` |  | `mistral5-nano` with its full context | 1M | same | 84 GiB |
 | `flash-next` |  | Qwen3.8 Flash-Next, the largest Qwen | 256k | 112.6 GB | 109 GiB |
-| `deepseek-v4.1-flash` | `deepseek` | DeepSeek V4.1 Flash, read from the SSD as it runs | 512k | 306.4 GB | 109 GiB |
+| `hy4.1-flash` |  | Tencent Hy4.1 Flash, a large MoE; nothing else fits beside it | 256k | 171 GB | 108 GiB |
+| `deepseek-v4.1-flash` (**default**) | `deepseek` | DeepSeek V4.1 Flash, the frontier model, read from the SSD as it runs | 512k | 306.4 GB | 109 GiB |
 | `deepseek-v4.1-flash-1m` |  | `deepseek-v4.1-flash` with its full context | 1M | same | 111 GiB |
-| `qwen4-35b-q8` |  | `qwen4-35b` at higher precision: a little better, about half as fast | 512k | 63.4 GB | 69 GiB |
-| `qwen4-35b-q8-1m` |  | `qwen4-35b-q8` with its full context | 1M | same | 80 GiB |
-| `qwen3.8-27b-q8` |  | `qwen3.8-27b` at higher precision | 256k | 33.5 GB | 65 GiB |
+| `qwen4-35b-q8` (`all` only) |  | `qwen4-35b` at higher precision: a little better, about half as fast | 512k | 63.4 GB | 69 GiB |
+| `qwen4-35b-q8-1m` (`all` only) |  | `qwen4-35b-q8` with its full context | 1M | same | 80 GiB |
+| `qwen3.8-27b-q8` (`all` only) |  | `qwen3.8-27b` at higher precision | 256k | 33.5 GB | 65 GiB |
+| **Vision** (a picture in, text out) | | | | | |
+| `lfm3-vl-2b` |  | LFM3-VL 2B, a small model made to understand pictures: it describes them and answers questions about them | 16k | 2.6 GB | 7 GiB |
+| `unlimited-svg` | `svg` | Unlimited-SVG, turns a picture into SVG markup | 32k | 6.7 GB | 19 GiB |
 | **Images, video and music** | | | | | |
-| `qwen-image-2.1-turbo` (**default**) | `image` | Qwen-Image 2.1 Turbo, makes and edits images |  | 32.5 GB | 36 GiB |
-| `qwen-image-2.1` | `image-full` | Qwen-Image 2.1, slower and finer |  | 33.1 GB | 37 GiB |
+| `qwen-image-2.1-turbo` (**default**) | `image` | Qwen-Image 2.1 Turbo, makes and edits images |  | 32.5 GB | 42 GiB |
+| `qwen-image-2.1` | `image-full` | Qwen-Image 2.1, slower and finer |  | 33.1 GB | 42 GiB |
+| `flux-2-klein-4b` | `image-fast` | FLUX.2 Klein 4B, the fastest images and edits here |  | 16.0 GB | 25 GiB |
+| `flux-2-klein-9b-kv` |  | FLUX.2 Klein 9B-KV, more faithful than 4B, fast edits from reference pictures (gated) |  | 34.7 GB | 46 GiB |
+| `flux-2-klein-9b` (`all` only) |  | FLUX.2 Klein 9B, which 9B-KV covers (gated) |  | 34.7 GB | 43 GiB |
+| `flux-2-klein-base-4b` (`fine-tuning`) |  | FLUX.2 Klein Base 4B, the 4B's checkpoint to train further |  | 16.0 GB | 25 GiB |
+| `flux-2-klein-base-9b` (`fine-tuning`) |  | FLUX.2 Klein Base 9B, the 9B's checkpoint to train further (gated) |  | 34.7 GB | 44 GiB |
+| `flux-3-image-klein` |  | FLUX.3 Image Klein, images and edits (gated) |  | 20.3 GB | 28 GiB |
+| `flux-3-image-klein-base` (`fine-tuning`) |  | FLUX.3 Image Klein Base, the checkpoint to train further: minutes an image (gated) |  | 20.3 GB | 29 GiB |
+| `krea-2-turbo` |  | Krea 2 Turbo, images without edits, takes LoRAs (gated) |  | 35.7 GB | 39 GiB |
+| `krea-2-raw` (`fine-tuning`) |  | Krea 2 Raw, Krea 2's checkpoint to train further (gated) |  | 35.7 GB | 39 GiB |
 | `minimax-h3` (**default**) | `video` | MiniMax H3, video from text or an image |  | 144.1 GB | 52 GiB |
-| `yue2-3b` | `music` | YuE2 3B, songs from a style and lyrics |  | 7.8 GB | 12 GiB |
+| `yue2-3b` (**default**) | `music` | YuE2 3B, songs from a style and lyrics |  | 7.8 GB | 12 GiB |
 | **Speech** | | | | | |
 | `qwen3-tts-customvoice` (**default**) | `speech`, `tts-1` | Qwen3-TTS, text to speech with nine voices |  | 4.5 GB | 8 GiB |
-| `qwen3-tts-voicedesign` | `speech-design` | Qwen3-TTS, a voice you describe in words |  | 4.5 GB | 9 GiB |
-| `qwen3-tts-base` | `speech-clone` | Qwen3-TTS, a voice cloned from a recording |  | 4.5 GB | 9 GiB |
+| `qwen3-tts-voicedesign` (**default**) | `speech-design` | Qwen3-TTS, a voice you describe in words |  | 4.5 GB | 9 GiB |
+| `qwen3-tts-base` (**default**) | `speech-clone` | Qwen3-TTS, a voice cloned from a recording |  | 4.5 GB | 9 GiB |
+| `voxcpm2` |  | VoxCPM2, 48 kHz speech in a voice described or cloned |  | 5.0 GB | 8 GiB |
+| `omnivoice` |  | OmniVoice, a voice from attributes or cloned |  | 3.3 GB | 3 GiB |
+| `fish-drama-3` |  | Fish Audio Drama-3, expressive speech with tags such as `[laughs]` |  | 41.5 GB | 44 GiB |
+| `lfm3-audio-2b` |  | LFM3-Audio 2B, speech in 18 languages |  | 2.4 GB | 6 GiB |
+| `lfm3-audio-2b-asr` |  | `lfm3-audio-2b` transcribing |  | same | 4 GiB |
 | `qwen3-asr` (**default**) | `transcribe`, `whisper-1` | Qwen3-ASR 1.7B, speech to text |  | 4.7 GB | 8 GiB |
-| **Search and safety** | | | | | |
+| `nemotron-3.5-asr` | `transcribe-live` | Nemotron 3.5 ASR Streaming, transcribes as the audio arrives, 40 languages |  | 2.6 GB | 2 GiB |
+| **Search and decisions** | | | | | |
 | `embeddinggemma-2` (**default**) | `embed` | EmbeddingGemma 2, embeddings for search by meaning |  | 1.5 GB | 2 GiB |
+| `qwen3-vl-embedding-8b` | `embed-image` | Qwen3-VL-Embedding 8B, embeddings of text and pictures |  | 16.3 GB | 18 GiB |
 | `qwen3-reranker-0.6b` (**default**) | `rerank` | Qwen3-Reranker 0.6B, sorts search results by relevance |  | 1.2 GB | 2 GiB |
+| `qwen3-vl-reranker-8b` | `rerank-image` | Qwen3-VL-Reranker 8B, sorts text and pictures by relevance |  | 17.6 GB | 12 GiB |
+| `pplx-decider-flash-v1.3` (**default**) | `decide` | pplx-decider-flash v1.3, answers yes/no, choice, score and locate questions |  | 7.0 GB | 7 GiB |
+| `pplx-decider-v1.3` |  | pplx-decider v1.3 (27B), the same questions, answered better and slower |  | 32.6 GB | 32 GiB |
+| `d1-omni-2b` |  | d1-Omni 2B, decisions over text, pictures and audio |  | 2.5 GB | 4 GiB |
 | `qwen3guard-gen-4b` | `guard`, `moderation` | Qwen3Guard-Gen 4B, flags unsafe prompts and replies |  | 8.8 GB | 10 GiB |
+| `privacy-filter` (`all` only) | `redact` | OpenAI Privacy Filter, finds personal data in text, on the NPU |  | 2.8 GB | 3 GiB |
 
 Context is how much text one conversation can hold: 262,144 tokens (256k), 524,288 (512k) or
-1,048,576 (1M). Five text models come in two sizes from one download: the plain name leaves more
-memory for other models (`qwen4-35b` fits beside a video), and the `-1m` one is for very long
-conversations. The client chooses by name.
+1,048,576 (1M), and less for the small models and `hy4.1-flash`. Five text models come in two
+sizes from one download: the plain name leaves more memory for other models (`qwen4-35b` fits
+beside a video), and the `-1m` one is for very long conversations. The client chooses by name.
 
 Requests and commands take a model's name or any of its aliases. The aliases say what a model is
 for: a client that asks for `chat` or `image` keeps working when another model takes over.
 
 Up to 112 GiB of models stay loaded together. Check each model's license before you use it:
-the image models and `yue2-3b`, for example, are for non-commercial use.
+several of the image models and `yue2-3b`, for example, are for non-commercial use.
 
 ## Build
 
@@ -124,8 +160,8 @@ On the Strix Halo machine, with rootless Podman and the GPU set up as in
 ```sh
 cp examples/strix-halo.yaml multi-gufo.yaml   # then edit it
 multi-gufo validate                # checks the stack, shows what each model uses
-multi-gufo pull                    # downloads the default group: one model of each kind
-multi-gufo pull extended           # or a larger group; models by name work too
+multi-gufo pull                    # downloads the default group: one model of each type
+multi-gufo pull recommended        # or a larger group; models by name work too
 multi-gufo measure -write         # measures each model, writes its budgets
 multi-gufo sets                    # which models may be loaded together
 multi-gufo gen                     # writes llama-swap.yaml
@@ -149,11 +185,11 @@ Every command reads the stack from `-f`, else `$MULTI_GUFO_STACK`, else
 error.
 
 `pull` passes `HF_TOKEN` and `HF_ENDPOINT` to Gufo when they are set: a token is needed for
-gated models (none in the example) and raises Hugging Face's rate limits.
+gated models (in the example, the FLUX Klein models but the two 4B ones, and the Krea 2 ones) and raises Hugging Face's rate limits.
 
 The stack can list more models than you install. `gen`, `clients` and `measure`
-take only the installed ones (a model given as a path counts when its directory
-exists), name the others in a warning, and drop a preload that isn't installed;
+take only the installed ones (a model given as a path counts when its directory,
+or its `entry`, exists), name the others in a warning, and drop a preload that isn't installed;
 `gen` fails only when none is, or when an installed model lacks a component it
 names. `gen` creates each served model's data directory.
 
@@ -198,6 +234,25 @@ A model from an extension that isn't built into Gufo is installed like any other
 install` for the missing ones first, from the registry's reviewed releases. A module works only
 with the Gufo build it was compiled for, so `-update` rebuilds the installed ones first.
 
+Some extensions serve models that Gufo doesn't download: its listing names them only until the
+extension is installed ([docs/models.md](docs/models.md) marks them *by hand*). The stack gives
+such a model as a path, says where its files come from, and names its extension, and `pull`
+does the rest:
+
+```yaml
+hy4.1-flash:
+  model: ~/models/Hy4.1-flash
+  entry: Hy4.1-flash-Q4_K_M-00001-of-00002.gguf # what gufo serve --model gets
+  extension: hy4flash # built first, when gufo extension list says it isn't installed
+  sources:
+    - repo: AngelSlim/Hy4.1-flash-GGUF@a5fecdf3d22005a259ffb6ba1fbe79305bcf0847
+      files: ["Hy4.1-flash-Q4_K_M-*.gguf", mmproj-hy4.1-flash-bf16.gguf] # of 748 GB, 169
+    - repo: tencent/Hy4.1-flash@e08355106a4203e212bc512c809912a28d2509ff
+      files: [model-00132-of-00132.safetensors] # the drafter
+      dir: dfly21
+  args: [--dfly-model, "{weights}/dfly21"]
+```
+
 `measure [model...]` needs the GPU to itself: unload llama-swap's models first
 (`curl 127.0.0.1:9931/unload`, or `systemctl --user stop multi-gufo`). It starts each model with the command `gen`
 writes, waits for `/ready`, sends one request of its kind, and reads, every
@@ -208,7 +263,8 @@ Gufo's `load_completed` log line) and any `cache.ram_gib`, plus 10% (at most
 4 GiB), rounded up, and `gpu_queues` as the
 queues seen; `-write` puts both into the stack file, keeping its comments. A
 video model only shows its memory while rendering, so measuring it takes
-about as long as one 5 s clip (a music model makes a 10 s instrumental); `-load-only` sends no request at all. Each
+about as long as one 5 s clip (a music model makes a 10 s instrumental). An image model makes an
+image and then edits it, since an edit takes more memory; `-load-only` sends no request at all. Each
 server's output goes to `measure.log` in its data directory.
 
 llama-swap adds up the declared budgets, so a set of models whose figures fit is
@@ -253,7 +309,10 @@ Each entry under `models` is a name clients send:
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `model` | required | The Gufo model ID, as `gufo model list` shows it; or a path (starting with `/`, `~`, `./` or `../`) to weights downloaded outside Gufo's store, such as a Qwen3-TTS variant Gufo serves but doesn't install. A path is mounted read-only in the container, and it takes no `components`. |
-| `source` | | For a path: the Hugging Face repository at one commit, `owner/name@<40-hex commit>`, that `pull` downloads into it, checking every file against the hash the Hub lists and skipping those already right. Without it `pull` leaves the path alone. `HF_TOKEN` (or the token `hf auth login` saved) is sent for gated repositories. |
+| `source` | | For a path: the Hugging Face repository at one commit, `owner/name@<40-hex commit>`, that `pull` downloads into it, checking every file against the hash the Hub lists and skipping those already right. Without it `pull` leaves the path alone. `HF_TOKEN` (or the token `hf auth login` saved) is sent for gated repositories, whose terms you accept on the Hub first. |
+| `sources` | | Instead of `source`, for a path filled from several repositories or from some of a repository's files: a list of `repo` (as `source`), `files` and `dir`. `files` are patterns for what to take, all of it when empty: `*` stays within one name, and a pattern that matches a directory takes everything under it, so `["*.json", vae]` is the top-level JSON files and the `vae` directory; a pattern that matches nothing is an error. `dir` is the directory under the path the files go to, the path itself when empty. |
+| `entry` | | For a path: the file or directory under it that `gufo serve --model` gets when that isn't the path itself, such as the first part of a GGUF. The path is still what the container mounts, so the files beside the entry come with it. |
+| `extension` | | For a path: the Gufo extension that serves it. `pull` asks `gufo extension list` and builds it first when it isn't installed; `-update` rebuilds it. For a model ID, Gufo's registry says which extension. |
 | `serve` | `llm` | The `gufo serve` modality: `llm`, `embedding`, `asr`, `tts`, `image`, `video`, `rerank`, … |
 | `components` | the model's defaults | Roles to install and pass, such as `dflash` or `mmproj`. Listing any installs only those (and the weights). |
 | `aliases` | | More names for the model. |
@@ -263,7 +322,7 @@ Each entry under `models` is a name clients send:
 | `ttl` | never | Idle seconds before it is unloaded. |
 | `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. |
 | `env` | | Environment for the server. |
-| `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them. |
+| `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them, and `{weights}` the path of a model given as one, for a file beside it such as a drafter. |
 | `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `reasoning_default` is the one of them a request gets when it names none, listed only when set here or by `--reasoning-effort` or `--think off` in `args`, which must agree with it; `voices` are a speech model's, listed without loading it. |
 
 ## Known gaps
