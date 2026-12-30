@@ -134,7 +134,11 @@ stack's image changes.
   `gpu_queues` pool (8) and each model's share (`stack.ModalityQueues`) keep llama-swap under
   the budget. Each Gufo server caps its own queues (`serve llm` 3, `tts` and `asr` 2,
   `image`, `video` and `embedding` up to 5), logs `queue_budget`, and warns with
-  `queue_budget_exceeded` when it can't fit.
+  `queue_budget_exceeded` when it can't fit. `GPU_MAX_HW_QUEUES` in a model's `env` sets the cap,
+  N giving at most N + 1 queues: at 1 the embedder and the reranker take 2 each instead of 3, as
+  fast as before (reranking 47,000 to 49,000 tokens/s, embedding 41,000 to 44,000, seen
+  2026-12-30), so both stay loaded beside a text model. With 3 each, a client that alternated
+  them had llama-swap reload one for the other 299 times in half an hour.
 - Without `--context` a text model gets its native context: 1,048,576 tokens for Qwen4
   35B-A3B, Inkling, DeepSeek and Mistral 5 Nano, 262,144 for the Qwen3.8 models. Each session
   reserves its full context (about 23 GiB per 1M-token session for Qwen4, 32 for Inkling), so
@@ -146,8 +150,12 @@ stack's image changes.
   it leaves the machine 5 to 7 GiB whatever its context, and maps 1.9 GiB of state per 131,072
   tokens as they fill, so its 262,144 leave about 1.4 GiB once full and 524,288 would plan 113
   GiB (measured 2026-12-29). DeepSeek streams its experts into `--expert-cache-bytes`; on 128 GiB
-  with a 1M context, 84 GiB kept it inside the 112 GiB budget (MG-011) and 82 GiB does on
-  0.45.0, which uses about 2 GiB more (MG-016). Mistral 5 Nano
+  with a 1M context, 84 GiB kept it inside the 112 GiB budget (MG-011) and 82 GiB did on
+  0.45.0, which uses about 2 GiB more (MG-016). The option only limits: Gufo gives the cache the
+  memory free at load less 2 GiB, 72 to 80 GiB on this desktop. The example's 512k entry stops
+  at 74, which leaves room for the embedder and the reranker (the three together left the
+  machine 3 GiB, 2026-12-30); the `-1m` one has no limit (77.8 GiB) and plans all 112 GiB, so
+  it runs alone. Mistral 5 Nano
   (Gufo's `nemochonk-nano-95b-a7b-q4`, an extension built into Gufo since 0.44.0) maps its K/V
   as the context fills instead; Gufo announces the rest at load as `state_outstanding_mib`
   (10.7 GiB for 1M tokens), which `measure` counts, and a 1,039,426-token prompt took 11.2 GiB

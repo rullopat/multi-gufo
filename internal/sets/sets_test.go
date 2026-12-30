@@ -3,6 +3,7 @@ package sets
 import (
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -111,5 +112,15 @@ func TestNew_Example(t *testing.T) {
 	}
 	if len(p.Maximal) == 0 || len(p.Apart["deepseek-v4.1-flash-1m"]) != len(st.Models)-1 {
 		t.Errorf("deepseek-v4.1-flash-1m is apart from %v: it runs alone", p.Apart["deepseek-v4.1-flash-1m"])
+	}
+	// Search keeps working beside a chat: a client that alternates embedding
+	// and reranking mustn't make llama-swap reload one for the other.
+	for _, text := range []string{"deepseek-v4.1-flash", "qwen4-35b"} {
+		want := []string{text, "embeddinggemma-2", "qwen3-reranker-0.6b"}
+		if !slices.ContainsFunc(p.Maximal, func(s Set) bool {
+			return !slices.ContainsFunc(want, func(name string) bool { return !slices.Contains(s.Models, name) })
+		}) {
+			t.Errorf("no set holds %v together", want)
+		}
 	}
 }

@@ -56,9 +56,9 @@ Install the ones you want, by name or by group:
 | `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 74 GiB |
 | `mistral5-nano-1m` |  | `mistral5-nano` with its full context | 1M | same | 84 GiB |
 | `flash-next` |  | Qwen3.8 Flash-Next, the largest Qwen | 256k | 112.6 GB | 109 GiB |
-| `hy4.1-flash` |  | Tencent Hy4.1 Flash, a large MoE; nothing else fits beside it | 256k | 171 GB | 108 GiB |
-| `deepseek-v4.1-flash` (**default**) | `deepseek` | DeepSeek V4.1 Flash, the frontier model, read from the SSD as it runs | 512k | 306.4 GB | 109 GiB |
-| `deepseek-v4.1-flash-1m` |  | `deepseek-v4.1-flash` with its full context | 1M | same | 111 GiB |
+| `hy4.1-flash` |  | Tencent Hy4.1 Flash, a large MoE; nothing else fits beside it | 256k | 171 GB | 110 GiB |
+| `deepseek-v4.1-flash` (**default**) | `deepseek` | DeepSeek V4.1 Flash, the frontier model, read from the SSD as it runs | 512k | 306.4 GB | 108 GiB |
+| `deepseek-v4.1-flash-1m` |  | `deepseek-v4.1-flash` with its full context and all the memory: it runs alone | 1M | same | 112 GiB |
 | `qwen4-35b-q8` (`all` only) |  | `qwen4-35b` at higher precision: a little better, about half as fast | 512k | 63.4 GB | 69 GiB |
 | `qwen4-35b-q8-1m` (`all` only) |  | `qwen4-35b-q8` with its full context | 1M | same | 80 GiB |
 | `qwen3.8-27b-q8` (`all` only) |  | `qwen3.8-27b` at higher precision | 256k | 33.5 GB | 65 GiB |
@@ -109,8 +109,10 @@ beside a video), and the `-1m` one is for very long conversations. The client ch
 Requests and commands take a model's name or any of its aliases. The aliases say what a model is
 for: a client that asks for `chat` or `image` keeps working when another model takes over.
 
-Up to 112 GiB of models stay loaded together. Check each model's license before you use it:
-several of the image models and `yue2-3b`, for example, are for non-commercial use.
+Up to 112 GiB of models stay loaded together. `embeddinggemma-2` and `qwen3-reranker-0.6b` both
+stay loaded beside any text model but `flash-next`, `hy4.1-flash` and `deepseek-v4.1-flash-1m`.
+Check each model's license before you use it: several of the image models and `yue2-3b`, for
+example, are for non-commercial use.
 
 ## Build
 

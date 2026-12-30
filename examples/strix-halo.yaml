@@ -172,29 +172,34 @@ models:
     capabilities: {reasoning_efforts: [none, low, medium, xhigh], reasoning_default: xhigh}
 
   # 306.4 GB to pull. DeepSeek V4.1 Flash 1214 streams its experts from the
-  # SSD into a cache in memory, 82 GiB here, so it runs almost alone.
+  # SSD into a cache in memory, which takes most of the machine. This entry
+  # stops it at 74 GiB, so that embeddinggemma-2 and qwen3-reranker-0.6b stay
+  # loaded beside it: 108, 2 and 2 GiB are the whole 112.
   deepseek-v4.1-flash:
     model: deepseek41
     description: DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed from the SSD
     components: [dspark, mmproj] # the drafter, and the projector for images
     aliases: [deepseek]
-    memory_gib: 109 # 100.8 GiB loaded with its expert cache and 524,288 tokens
+    memory_gib: 108 # about 92 GiB loaded with its expert cache and 524,288 tokens
     evict_cost: 20 # its expert cache takes minutes to warm
     ttl: 1800
     cache: {ram_gib: 2, disk_gib: 16} # on disk, a conversation survives unloads
-    args: [--stream-experts, --expert-cache-bytes, 88046829568, --context, 524288, --sessions, 1, --speculative, dspark]
+    args: [--stream-experts, --expert-cache-bytes, 79456894976, --context, 524288, --sessions, 1, --speculative, dspark]
     # DeepSeek's own levels: Gufo takes medium and xhigh as high.
     capabilities: {reasoning_efforts: [none, low, high, max], reasoning_default: high}
 
+  # Its full context, and all the memory: it plans the whole budget, so every
+  # other model is unloaded first, and its expert cache has no limit and fills
+  # what is free. A request for any other model unloads it once it is idle.
   deepseek-v4.1-flash-1m:
     model: deepseek41
     description: DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed from the SSD, 1M context
     components: [dspark, mmproj] # the drafter, and the projector for images
-    memory_gib: 111 # 101.2 GiB loaded with its expert cache and 1,048,576 tokens
+    memory_gib: 112
     evict_cost: 20 # its expert cache takes minutes to warm
     ttl: 1800
     cache: {ram_gib: 2, disk_gib: 16} # on disk, a conversation survives unloads
-    args: [--stream-experts, --expert-cache-bytes, 88046829568, --context, 1048576, --sessions, 1, --speculative, dspark]
+    args: [--stream-experts, --context, 1048576, --sessions, 1, --speculative, dspark]
     capabilities: {reasoning_efforts: [none, low, high, max], reasoning_default: high}
 
   # Q8 variants of qwen4-35b and qwen3.8-27b: a little better, about half as
@@ -239,6 +244,10 @@ models:
     aliases: [embed]
     serve: embedding
     memory_gib: 2
+    # One HIP queue, so 2 compute queues instead of 3: a text model, this one
+    # and the reranker then take 7 of the GPU's 8. As fast as with 3.
+    env: {GPU_MAX_HW_QUEUES: "1"}
+    gpu_queues: 2
     evict_cost: 5
     ttl: 1800
 
@@ -247,6 +256,10 @@ models:
     aliases: [rerank]
     serve: rerank
     memory_gib: 2
+    # One HIP queue, so 2 compute queues instead of 3: a text model, this one
+    # and the embedder then take 7 of the GPU's 8. As fast as with 3.
+    env: {GPU_MAX_HW_QUEUES: "1"}
+    gpu_queues: 2
     ttl: 900
 
   qwen3-asr:
@@ -741,7 +754,9 @@ models:
         files: [model-00132-of-00132.safetensors]
         dir: dfly21
     description: Tencent Hy4.1 Flash, Q4, MoE, with the DFly2.1 drafter
-    memory_gib: 108 # 97.4 GiB at load, up to 3.8 more as its 262,144 tokens fill
+    # 97.4 GiB at load, up to 3.8 more as its 262,144 tokens fill. 2 more than
+    # measure proposed, so that only one small model may load beside it.
+    memory_gib: 110
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--dfly-model, "{weights}/dfly21", --context, 262144, --sessions, 1]

@@ -86,7 +86,7 @@ says what it is for; requests and commands take either:
 | Small | `lfm3-1.7b` | LFM3 1.7B, a small text model | 2.2 GB | 7 GiB |
 | Medium dense | `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 53 GiB |
 | Large MoE | `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 524,288-token context | 60.3 GB | 74 GiB |
-| Frontier | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 524,288-token context | 306.4 GB | 109 GiB |
+| Frontier | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 524,288-token context | 306.4 GB | 108 GiB |
 | Embedding | `embeddinggemma-2` (`embed`) | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | Reranking | `qwen3-reranker-0.6b` (`rerank`) | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 2 GiB |
 | Speech to text | `qwen3-asr` (`transcribe`) | Qwen3-ASR 1.7B, speech to text | 4.7 GB | 8 GiB |
@@ -155,7 +155,7 @@ builds first (a minute or two each, once), as it does for `lfm3-1.7b` and
 | `flux-3-image-klein` | FLUX.3 Image Klein, images and edits (FLUX Kommunity License, gated) | 20.3 GB | 28 GiB |
 | `krea-2-turbo` | Krea 2 Turbo, another image model, an image in about 27 s, takes LoRAs (gated) | 35.7 GB | 39 GiB |
 | `muse-glimmer-1.5-30b` | Muse Glimmer 1.5 30B, dense, text and images, 524,288-token context | 17.8 GB | 26 GiB |
-| `hy4.1-flash` | Tencent Hy4.1 Flash, a large MoE with its drafter, 262,144-token context; nothing else fits beside it | 171 GB | 108 GiB |
+| `hy4.1-flash` | Tencent Hy4.1 Flash, a large MoE with its drafter, 262,144-token context; nothing else fits beside it | 171 GB | 110 GiB |
 
 They were measured like the others (the decision models only loaded). Gufo doesn't download
 `fish-drama-3` or the last seven itself: `pull` fetches them from Hugging Face, from the
@@ -192,7 +192,7 @@ can build it. And the Q8 variants of two text models:
 Six models with a 1,048,576-token context are in the example twice: under the names
 above with half of it, which leaves room for other models (`qwen4-35b` fits beside a video), and
 with all of it as `qwen4-35b-1m` (67 GiB), `inkling-2-mini-1m` (69), `mistral5-nano-1m` (84),
-`deepseek-v4.1-flash-1m` (111), `muse-glimmer-1.5-30b-1m` (28) and `qwen4-35b-q8-1m` (80).
+`deepseek-v4.1-flash-1m` (112, so it runs alone), `muse-glimmer-1.5-30b-1m` (28) and `qwen4-35b-q8-1m` (80).
 Both use the same download. `hy4.1-flash` could hold as many tokens, but its weights leave the
 machine about 5 GiB, and its 262,144-token context takes all but 1.4 GiB of that once a
 conversation fills it, so that is the most it gets. The

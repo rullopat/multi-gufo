@@ -41,7 +41,7 @@ Chat and completions; many read images too. 46 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `deepseek41` | DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed into an in-memory cache | built in | 306.4 GB | 109 GiB (512k context), 111 GiB (1M) | `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1m` |
+| `deepseek41` | DeepSeek V4.1 Flash 1214, UD-IQ2_XXS, experts streamed into an in-memory cache | built in | 306.4 GB | 108 GiB (512k context), 112 GiB (1M) | `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1m` |
 | `deepseek41-1017` | DeepSeek V4.1 Flash 1017 (the earlier release), UD-IQ2_XXS | built in | 306.4 GB |  |  |
 | `deepseek41-q2` | DeepSeek V4.1 Flash 1214, UD-Q2_K_XL | built in | 340.7 GB |  |  |
 | `deepseek41-q4` | DeepSeek V4.1 Flash 1214, UD-Q4_K_XL | built in | 512.7 GB |  |  |
@@ -61,7 +61,7 @@ Chat and completions; many read images too. 46 models.
 | `gemma-4-31B-it` | Gemma 4 31B, images, tools and reasoning | `gemma4` | by hand |  |  |
 | `gemma-4-31B-it-qat` | Gemma 4 31B QAT, images, tools and reasoning | `gemma4` | by hand |  |  |
 | `Hy4 Flash` | Tencent Hy4 Flash, images, tools and reasoning | `hy4flash` | by hand |  |  |
-| `Hy4.1 Flash` | Tencent Hy4.1 Flash: Hy4 Flash's architecture, retrained; images, tools and reasoning | `hy4flash` | by hand, 171 GB | 108 GiB | `hy4.1-flash` |
+| `Hy4.1 Flash` | Tencent Hy4.1 Flash: Hy4 Flash's architecture, retrained; images, tools and reasoning | `hy4flash` | by hand, 171 GB | 110 GiB | `hy4.1-flash` |
 | `hy-memory-30b-a3b` | Tencent Hy-Memory 30B-A3B: writes and reconciles memories from text | `hymemory` | 60.1 GB |  |  |
 | `Bienenelfe 1.1` | Aleph Alpha Bienenelfe 1.1, 75B-A3.44B MoE, 256K context | `kolibri1` | by hand |  |  |
 | `Kolibri 1.1` | Aleph Alpha Kolibri 1.1, 75B-A3.44B MoE, 256K context | `kolibri1` | by hand |  |  |
