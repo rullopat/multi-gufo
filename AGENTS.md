@@ -227,8 +227,12 @@ stack's image changes.
 
 ## What we know about llama-swap
 
-Read in v284, released 2026-12-17; the stack runs v286 (2026-12-23) since 0.3.0. v285 touched none
-of the keys multi-gufo writes (authentication and UI sessions only); v286 added `/v1/videos`.
+Read in v284, released 2026-12-17; the stack ran v286 (2026-12-23) from 0.3.0, and CI and the quick
+start moved to v287 (2026-12-29) on 2026-12-30. v285 touched none of the keys multi-gufo writes
+(authentication and UI sessions only); v286 added `/v1/videos`. v287 adds stable-diffusion.cpp's
+image and video jobs, which Gufo doesn't serve, and no key multi-gufo needs. It rewrote the job
+tracker behind `/v1/videos` to follow both; our route reads the same in its source, but no Gufo
+video job has run through it yet: run one before a service moves to it.
 
 - The capacity router: `routing.router.use: capacity`, pools under
   `routing.router.settings.capacity.pools`, and `capacities` and `evict_cost` per model. It keeps
