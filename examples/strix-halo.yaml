@@ -274,7 +274,7 @@ models:
   # Hugging Face source by multi-gufo pull, into the path given, 4.5 GB each.
   # llama-swap lists each one's voices without loading it.
   qwen3-tts-customvoice:
-    model: ~/models/Qwen3-TTS-12Hz-1.7B-CustomVoice
+    model: ~/.local/share/gufo/models/Qwen3-TTS-12Hz-1.7B-CustomVoice
     aliases: [speech, tts-1]
     source: Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice@0c0e3051f131929182e2c023b9537f8b1c68adfe
     description: Qwen3-TTS CustomVoice, nine built-in voices
@@ -286,7 +286,7 @@ models:
 
   # A voice described in words, in the request's instructions.
   qwen3-tts-voicedesign:
-    model: ~/models/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+    model: ~/.local/share/gufo/models/Qwen3-TTS-12Hz-1.7B-VoiceDesign
     aliases: [speech-design]
     source: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign@5ecdb67327fd37bb2e042aab12ff7391903235d3
     description: Qwen3-TTS VoiceDesign, a voice described in instructions
@@ -432,7 +432,7 @@ models:
   # download it: pull builds the fish_drama3 extension and fetches the
   # weights, 41.5 GB, under the Fish Audio Community License.
   fish-drama-3:
-    model: ~/models/drama-3
+    model: ~/.local/share/gufo/models/drama-3
     extension: fish_drama3
     source: fishaudio/drama-3@9718202c34c295af2c12a665b715f2669797a2c3
     description: Fish Audio Drama-3, expressive speech with inline tags, clones reference_audio
@@ -556,7 +556,7 @@ models:
   # repository, leaving out the single-file copies of the same weights.
   # FLUX.2 Klein 4B: 4 steps, about 7 s an image, Apache 2.0, 16 GB.
   flux-2-klein-4b:
-    model: ~/models/FLUX.2-klein-4B
+    model: ~/.local/share/gufo/models/FLUX.2-klein-4B
     extension: flux_klein
     sources:
       - repo: black-forest-labs/FLUX.2-klein-4B@e7b7dc27f91deacad38e78976d1f2b499d76a294
@@ -574,7 +574,7 @@ models:
   # 34.7 GB. An edit takes about 27 s. Only in the all group:
   # flux-2-klein-9b-kv below does the same and edits faster.
   flux-2-klein-9b:
-    model: ~/models/FLUX.2-klein-9B
+    model: ~/.local/share/gufo/models/FLUX.2-klein-9B
     extension: flux_klein
     sources:
       - repo: black-forest-labs/FLUX.2-klein-9B@1498bcb8aaebb230bae82c34b02ecc4087beebac
@@ -590,7 +590,7 @@ models:
   # 18 s against the 9B's 27. Gated like the 9B, with terms of its own to
   # accept; 34.7 GB.
   flux-2-klein-9b-kv:
-    model: ~/models/FLUX.2-klein-9b-kv
+    model: ~/.local/share/gufo/models/FLUX.2-klein-9b-kv
     extension: flux_klein
     sources:
       - repo: black-forest-labs/FLUX.2-klein-9b-kv@6c882f3fd7da58b360c43079d32affdc953d8670
@@ -604,7 +604,7 @@ models:
   # FLUX.3 Image Klein: 16 steps, about 29 s an image. Gated like the 9B,
   # with terms of its own to accept (FLUX Kommunity License); 20.3 GB.
   flux-3-image-klein:
-    model: ~/models/flux-3-image-klein
+    model: ~/.local/share/gufo/models/flux-3-image-klein
     extension: flux_klein
     sources:
       - repo: black-forest-labs/flux-3-image-klein@3b767ff9b5261d71645e2ec49d87d298d955238d
@@ -621,7 +621,7 @@ models:
   # (the same licence); 20.3 GB. Only in the fine-tuning group: it is the checkpoint
   # to fine-tune, not the one to serve.
   flux-3-image-klein-base:
-    model: ~/models/flux-3-image-klein-base
+    model: ~/.local/share/gufo/models/flux-3-image-klein-base
     extension: flux_klein
     sources:
       - repo: black-forest-labs/flux-3-image-klein-base@617a460237d514f6affc64684ca4e7fb2edecd5c
@@ -643,7 +643,7 @@ models:
   # the request sets them and without guidance whatever it asks, which isn't
   # how an undistilled model makes a good picture.
   flux-2-klein-base-4b:
-    model: ~/models/FLUX.2-klein-base-4B
+    model: ~/.local/share/gufo/models/FLUX.2-klein-base-4B
     extension: flux_klein
     sources:
       - repo: black-forest-labs/FLUX.2-klein-base-4B@a3b4f4849157f664bdbc776fd7453c2783562f4d
@@ -655,7 +655,7 @@ models:
     args: [--flux-quant, bf16]
 
   flux-2-klein-base-9b:
-    model: ~/models/FLUX.2-klein-base-9B
+    model: ~/.local/share/gufo/models/FLUX.2-klein-base-9B
     extension: flux_klein
     sources:
       - repo: black-forest-labs/FLUX.2-klein-base-9B@8e4154e4c94c6eb08644d0761d404e1c28d325c2
@@ -672,7 +672,7 @@ models:
   # gated repository (Krea 2 Community License): accept its terms on its
   # Hugging Face page; 35.7 GB.
   krea-2-turbo:
-    model: ~/models/Krea-2-Turbo
+    model: ~/.local/share/gufo/models/Krea-2-Turbo
     extension: krea2
     sources:
       - repo: krea/Krea-2-Turbo@98e0fe118d17c9e3547fbb2e25acdbae2cadf7c7
@@ -688,7 +688,7 @@ models:
   # Krea 2 Turbo, with terms of its own to accept; 35.7 GB. Only in the
   # fine-tuning group.
   krea-2-raw:
-    model: ~/models/Krea-2-Raw
+    model: ~/.local/share/gufo/models/Krea-2-Raw
     extension: krea2
     sources:
       - repo: krea/Krea-2-Raw@6b0ece7fffb640c5e3bcbe0a7f10f66b8e60a603
@@ -704,7 +704,7 @@ models:
   # pull builds the muse_glimmer extension and fetches Meta's INT4 weights and
   # their DFlash2 drafter, 17.8 GB together.
   muse-glimmer-1.5-30b:
-    model: ~/models/Muse-Glimmer-1.5-30B
+    model: ~/.local/share/gufo/models/Muse-Glimmer-1.5-30B
     entry: INT4
     extension: muse_glimmer
     sources:
@@ -721,7 +721,7 @@ models:
 
   # The same files with the full context: pull downloads them once.
   muse-glimmer-1.5-30b-1m:
-    model: ~/models/Muse-Glimmer-1.5-30B
+    model: ~/.local/share/gufo/models/Muse-Glimmer-1.5-30B
     entry: INT4
     extension: muse_glimmer
     sources:
@@ -748,7 +748,7 @@ models:
   # a 748 GB repository, and the DFly2.1 drafter, one shard of Tencent's own
   # checkpoint.
   hy4.1-flash:
-    model: ~/models/Hy4.1-flash
+    model: ~/.local/share/gufo/models/Hy4.1-flash
     entry: Hy4.1-flash-Q4_K_M-00001-of-00002.gguf
     extension: hy4flash
     sources:

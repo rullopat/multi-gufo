@@ -304,7 +304,7 @@ does the rest:
 
 ```yaml
 hy4.1-flash:
-  model: ~/models/Hy4.1-flash
+  model: ~/.local/share/gufo/models/Hy4.1-flash
   entry: Hy4.1-flash-Q4_K_M-00001-of-00002.gguf # what gufo serve --model gets
   extension: hy4flash # built first, when gufo extension list says it isn't installed
   sources:
@@ -315,6 +315,11 @@ hy4.1-flash:
       dir: dfly21
   args: [--dfly-model, "{weights}/dfly21"]
 ```
+
+The example puts these beside the models Gufo installs, so that all are in one folder. Gufo
+leaves a folder it doesn't know alone: `gufo model list` doesn't count it as installed, and
+`gufo model clean` names it without deleting it. The path is written out in full, so change it
+too if you change `gufo.models_dir`.
 
 `measure [model...]` needs the GPU to itself: unload llama-swap's models first
 (`curl 127.0.0.1:9931/unload`, or `systemctl --user stop multi-gufo`). It starts each model with the command `gen`

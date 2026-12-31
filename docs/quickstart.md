@@ -211,8 +211,8 @@ multi-gufo pull chat embed      # or just those two
 Models go to
 `~/.local/share/gufo/models` (`gufo.models_dir` in the stack), and every file is checked
 against its pinned hash. Two Qwen3-TTS checkpoints, `qwen3-tts-customvoice` and `qwen3-tts-voicedesign`, aren't
-installed by Gufo: `pull` downloads them from Hugging Face into `~/models`, the path their
-`model` gives, and checks them the same way. Running it again skips what's already there. Set `HF_TOKEN` to a
+installed by Gufo: `pull` downloads them from Hugging Face into the same folder, at the path
+their `model` gives, and checks them the same way. Running it again skips what's already there. Set `HF_TOKEN` to a
 Hugging Face token to raise their rate limits; of the example's models only the seven gated
 ones need one. If a model comes from a Gufo extension that isn't built in, `pull` installs the
 extension first.

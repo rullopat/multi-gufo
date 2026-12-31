@@ -173,6 +173,9 @@ stack's image changes.
   installed. The stack gives such a model as a path with `sources`, an `entry` when `--model`
   isn't the path itself, and its `extension`; `gufo extension list --json` says whether that one
   is `installed`, `builtin`, or has no release for this Gufo (`newest` empty, with a `reason`).
+- Gufo leaves a folder in its store that `installed.json` doesn't list alone: `gufo model clean`
+  says "not in installed.json; delete it yourself", with `--delete` too (0.45.0, tried
+  2026-12-31). So the example keeps the models given as a path there, in one folder with the rest.
 - Four extensions don't build in the gufo-runtime image (0.45.0): `granite` and `vibevoice_asr`
   want AOTriton and `call_diarization` the NeMo-Speech.cpp SDK, both built with Nix and loaded
   when serving; `privacy_filter` wants its Rust crates fetched first, which the image's own
