@@ -52,5 +52,6 @@ each model. "Companions" are the embedder and the reranker.
 - The names don't work under `/upstream/`.
 - `/v1/models` says nothing of a selector's context, inputs or reasoning levels: a client works
   them out from the targets. The example's targets all read pictures and take tools, the
-  smallest context is 262,144 tokens, and they share no reasoning level.
+  smallest context is 262,144 tokens, and only those of `at-least-large` share reasoning levels:
+  none, high and max.
 - LFM3 1.7B has no class: its 32,768-token context is too far from the others'.

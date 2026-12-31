@@ -270,7 +270,8 @@ video job has run through it yet: run one before a service moves to it.
   `evict_cost`, then the fewest models, then a loaded one, then the first listed. So a loaded
   target always wins, and the order of `classes` decides only among equals. `/v1/models` lists a
   selector with its `name`, `description`, `targets` and `type: selector`, and no capabilities.
-  Its targets needn't share a reasoning level: the example's share none.
+  Its targets needn't share a reasoning level: in the example only `at-least-large`'s do (none,
+  high, max).
 - `-validate` checks a config without starting; `-watch-config` reloads it on change, which is
   why `gen` writes the file in one rename and leaves an identical one alone: a reload unloads
   every model, then loads `preload` again. On SIGTERM it stops every model it started.
