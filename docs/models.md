@@ -152,7 +152,7 @@ Text to speech. 5 models.
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
 | `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 9 GiB | `qwen3-tts-base` |
-| `fish-drama-3` | Fish Audio Drama-3, 35B MoE (3B active), speech and voice cloning | `fish_drama3` | by hand, 41.5 GB | 44 GiB | `fish-drama-3` |
+| `fish-drama-3` | Fish Audio Drama-3, 35B MoE (3B active), speech and voice cloning | `fish_drama3` | by hand, 41.5 GB | 41 GiB, 84 to load | `fish-drama-3` |
 | `omnivoice` | k2-fsa OmniVoice: multilingual, voice design and cloning | `omnivoice` | 3.3 GB | 3 GiB | `omnivoice` |
 | `voxcpm2` | OpenBMB VoxCPM2: multilingual 48 kHz speech, voice design and cloning | `voxcpm` | 5.0 GB | 8 GiB | `voxcpm2` |
 | `voxcpm2-q8` | OpenBMB VoxCPM2, Q8_0 GGUF | `voxcpm` | 3.0 GB |  |  |

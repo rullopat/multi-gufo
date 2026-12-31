@@ -85,7 +85,7 @@ Install the ones you want, by name or by group:
 | `qwen3-tts-base` (**default**) | `speech-clone` | Qwen3-TTS, a voice cloned from a recording |  | 4.5 GB | 9 GiB |
 | `voxcpm2` |  | VoxCPM2, 48 kHz speech in a voice described or cloned |  | 5.0 GB | 8 GiB |
 | `omnivoice` |  | OmniVoice, a voice from attributes or cloned |  | 3.3 GB | 3 GiB |
-| `fish-drama-3` |  | Fish Audio Drama-3, expressive speech with tags such as `[laughs]` |  | 41.5 GB | 44 GiB |
+| `fish-drama-3` |  | Fish Audio Drama-3, expressive speech with tags such as `[laughs]` |  | 41.5 GB | 41 GiB, 84 to load |
 | `lfm3-audio-2b` |  | LFM3-Audio 2B, speech in 18 languages |  | 2.4 GB | 6 GiB |
 | `lfm3-audio-2b-asr` |  | `lfm3-audio-2b` transcribing |  | same | 4 GiB |
 | `qwen3-asr` (**default**) | `transcribe`, `whisper-1` | Qwen3-ASR 1.7B, speech to text |  | 4.7 GB | 8 GiB |

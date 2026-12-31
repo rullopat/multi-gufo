@@ -437,7 +437,10 @@ models:
     source: fishaudio/drama-3@9718202c34c295af2c12a665b715f2669797a2c3
     description: Fish Audio Drama-3, expressive speech with inline tags, clones reference_audio
     serve: tts
-    memory_gib: 44
+    # 41 GiB once loaded, but 77 while it loads: the whole file stays in memory
+    # beside the GPU's copy. Beside qwen4-35b it never finished loading.
+    # measure doesn't see that and writes 44: put 84 back after measure -write.
+    memory_gib: 84
     gpu_queues: 3
     ttl: 300
 

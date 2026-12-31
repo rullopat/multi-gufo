@@ -143,7 +143,7 @@ builds first (a minute or two each, once), as it does for `lfm3-1.7b` and
 | `nemotron-3.5-asr` (`transcribe-live`) | Nemotron 3.5 ASR Streaming, transcription as the audio arrives, 40 languages | 2.6 GB | 2 GiB |
 | `voxcpm2` | VoxCPM2, 48 kHz speech in a voice described or cloned | 5.0 GB | 8 GiB |
 | `omnivoice` | OmniVoice, speech in a voice from attributes or cloned (CC BY-NC) | 3.3 GB | 3 GiB |
-| `fish-drama-3` | Fish Audio Drama-3, expressive speech with tags such as `[laughs]` | 41.5 GB | 44 GiB |
+| `fish-drama-3` | Fish Audio Drama-3, expressive speech with tags such as `[laughs]`; not beside a large model | 41.5 GB | 41 GiB, 84 to load |
 | `lfm3-vl-2b` | LFM3-VL 2B, a small vision model: it describes pictures and answers questions about them | 2.6 GB | 7 GiB |
 | `lfm3-audio-2b`, `lfm3-audio-2b-asr` | LFM3-Audio 2B, speech out and speech in from one download | 2.4 GB | 6 and 4 GiB |
 | `d1-omni-2b` | d1-Omni 2B, decisions over text, pictures and audio | 2.5 GB | 4 GiB |

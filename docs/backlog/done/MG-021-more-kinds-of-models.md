@@ -184,6 +184,12 @@ Measured alone on the GPU, the service stopped for 91 seconds:
 
 - `fish-drama-3`'s voices weren't read: it spoke in the first voice it lists, and the example
   gives it no `capabilities.voices`.
+- `fish-drama-3`'s `memory_gib` was 44, its size once loaded, until 2026-12-31. While it loads,
+  the whole file stays mapped (36 GiB) beside the GPU's copy (41), and beside a loaded
+  `qwen4-35b` it stopped after 25 GiB and held the machine under memory pressure, twice. Alone
+  it loaded in 45 s, beside `flux-3-image-klein` (25 GiB) in 16 s with its files cached, and
+  `qwen4-35b` loads beside it once it is up. llama-swap takes one figure per model, so it is 84
+  now. `measure` doesn't count the mapped file and would write 44 again.
 - `measure` only loads decision models: it has no request for them.
 - The first readings, on 2026-12-28, were taken while the service was answering chat requests
   from another machine, which they slowed down; the figures in the example are from the runs

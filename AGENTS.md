@@ -184,6 +184,10 @@ stack's image changes.
 - Vision models (`lfm3-vl-2b`, `unlimited-svg`, the Granite ones) are served as `llm` but made
   to understand pictures, so the docs list them as vision, not text. LFM3-VL's extension reads
   text and still pictures; the checkpoint also takes video, which the extension doesn't read.
+- A model can need far more memory while it loads than after: `fish-drama-3` keeps its whole file
+  mapped beside the GPU's copy, 77 GiB for a model of 41, and never finished loading beside
+  `qwen4-35b` (2026-12-31). `MemAvailable` counts mapped pages as free, so `measure` misses it:
+  its 84 GiB in the example is set by hand. Load a new large model beside `qwen4-35b` to check.
 - An image edit takes more memory than a new image (2026-12-28, FLUX.2 Klein 9B-KV: 41 GiB
   against 36; Qwen-Image 2.1: 37 against 33), so `measure` makes an image and then edits it. A
   model that doesn't edit (Krea 2) answers the edit with a 400.
