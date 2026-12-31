@@ -145,6 +145,12 @@ func TestSetResult_Problems(t *testing.T) {
 	if got := (SetResult{PeakGPU: 50 << 30, Queues: 8, BusyIdle: -1}).Problems(st); len(got) != 0 {
 		t.Errorf("a set that fits: %q", got)
 	}
+	// Loaded, the set fits; while its last model loads, its file doesn't.
+	r = SetResult{PeakGPU: 82 << 30, PeakWithFile: 117 << 30, Queues: 6, BusyIdle: -1}
+	want = []string{"took 117.0 GiB, over the 112 GiB that may be loaded"}
+	if got := r.Problems(st); !reflect.DeepEqual(got, want) {
+		t.Errorf("problems = %q\nwant %q", got, want)
+	}
 }
 
 func TestLogWarnings_Distinct(t *testing.T) {

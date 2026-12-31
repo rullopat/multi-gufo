@@ -70,7 +70,7 @@ Chat and completions; many read images too. 46 models.
 | `Ling 3.2 Air` | inclusionAI Ling 3.2 Air, 124B-A5.1B, images, tools and reasoning | `ling32air` | by hand |  |  |
 | `medgemma-2-26B-A4B-it` | Google MedGemma 2 26B-A4B, text and images, BF16 | `medgemma` | by hand |  |  |
 | `medgemma-2-26B-A4B-it-Q8_0` | Google MedGemma 2 26B-A4B, text and images, Q8_0 | `medgemma` | by hand |  |  |
-| `Muse-Glimmer-1.5-30B-INT4` | Meta Muse Glimmer 1.5 30B, Meta's INT4 or Unsloth GGUF, DFlash2 drafting, images | `muse_glimmer` | by hand, 17.8 GB | 26 GiB, 28 with its full context | `muse-glimmer-1.5-30b`, `muse-glimmer-1.5-30b-1m` |
+| `Muse-Glimmer-1.5-30B-INT4` | Meta Muse Glimmer 1.5 30B, Meta's INT4 or Unsloth GGUF, DFlash2 drafting, images | `muse_glimmer` | by hand, 17.8 GB | 21 GiB, 34 to load; 23 and 35 with its full context | `muse-glimmer-1.5-30b`, `muse-glimmer-1.5-30b-1m` |
 | `muse-glimmer-1.5-30b` | Meta Muse Glimmer 1.5 30B, BF16, images | `muse_legacy` | 59.6 GB |  |  |
 | `muse-glimmer-1.5-30b-int4-q4-k` | Meta Muse Glimmer 1.5 30B, INT4 Q4_K, DFlash2 drafting, images | `muse_legacy` | 19.3 GB |  |  |
 | `muse-glimmer-1.5-30b-q8-0` | Meta Muse Glimmer 1.5 30B, Q8_0, DFlash2 drafting, images | `muse_legacy` | 34.7 GB |  |  |

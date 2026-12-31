@@ -47,6 +47,7 @@ func fakeHost(t *testing.T) Host {
 	}
 	write("sys/class/kfd/kfd/proc/143420/vram_37982", "1084407808\n")
 	write("sys/class/kfd/kfd/proc/143420/pasid", "32770\n")
+	write("proc/143420/status", "Name:\t.gufo-wrapped\nVmRSS:\t  846168 kB\nRssAnon:\t  612340 kB\nRssFile:\t  233828 kB\nRssShmem:\t       0 kB\n")
 	return Host{Root: root}
 }
 
@@ -68,8 +69,24 @@ func TestHost_Read(t *testing.T) {
 	if p.PID != 143420 || p.ComputeQueues != 3 || p.SDMAQueues != 1 || p.VRAM != 1084407808 {
 		t.Errorf("proc = %+v", p)
 	}
+	if p.MappedFile != 233828*1024 || r.MappedFile() != p.MappedFile {
+		t.Errorf("mapped file = %d, all %d", p.MappedFile, r.MappedFile())
+	}
 	if r.ComputeQueues() != 3 || r.ProcVRAM() != 1084407808 {
 		t.Errorf("totals: %d queues, %d bytes", r.ComputeQueues(), r.ProcVRAM())
+	}
+}
+
+// Another user's process, or one that has just ended, still counts for its
+// queues and GPU memory.
+func TestHost_ProcessWithoutStatus(t *testing.T) {
+	h := fakeHost(t)
+	if err := os.RemoveAll(filepath.Join(h.Root, "proc/143420")); err != nil {
+		t.Fatal(err)
+	}
+	r, err := h.Read()
+	if err != nil || len(r.Procs) != 1 || r.ComputeQueues() != 3 || r.MappedFile() != 0 {
+		t.Errorf("reading = %+v, err = %v", r, err)
 	}
 }
 
@@ -114,9 +131,26 @@ func TestSampler_KeepsPeaksAboveTheBaseline(t *testing.T) {
 	} {
 		s.add(r)
 	}
-	gpu, drop, procVRAM, queues := s.peaks()
-	if gpu != 32*gib || drop != 32*gib || procVRAM != 31*gib || queues != 5 {
-		t.Errorf("peaks: gpu %d, drop %d, proc %d, queues %d", gpu/gib, drop/gib, procVRAM/gib, queues)
+	p := s.peaks()
+	if p.gpu != 32*gib || p.memDrop != 32*gib || p.procVRAM != 31*gib || p.withFile != 32*gib || p.queues != 5 {
+		t.Errorf("peaks: gpu %d, drop %d, proc %d, with file %d, queues %d",
+			p.gpu/gib, p.memDrop/gib, p.procVRAM/gib, p.withFile/gib, p.queues)
+	}
+}
+
+// The file counts beside the GPU memory of the same moment: a loader that
+// lets go of it as it copies needs less than its two peaks added up.
+func TestSampler_AddsTheMappedFileOfTheSameMoment(t *testing.T) {
+	s := &sampler{base: Reading{GTT: 2 * gib, MemAvailable: 100 * gib}}
+	for _, r := range []Reading{
+		{GTT: 12 * gib, MemAvailable: 90 * gib, Procs: []GPUProc{{MappedFile: 30 * gib}}},
+		{GTT: 38 * gib, MemAvailable: 64 * gib, Procs: []GPUProc{{MappedFile: 20 * gib}}},
+		{GTT: 42 * gib, MemAvailable: 60 * gib, Procs: []GPUProc{{MappedFile: gib}}},
+	} {
+		s.add(r)
+	}
+	if p := s.peaks(); p.gpu != 40*gib || p.withFile != 56*gib {
+		t.Errorf("gpu %d, with file %d; want 40, 56", p.gpu/gib, p.withFile/gib)
 	}
 }
 
@@ -133,6 +167,11 @@ func TestPropose(t *testing.T) {
 		{"cache added, headroom capped", Result{PeakGPU: 90_600 << 20, PeakMemDrop: 94003 << 20, Queues: 3}, chat, 104, 3},
 		// The larger of the two drops counts: 31.7 GiB, +10% = 34.9 -> 35.
 		{"larger drop", Result{PeakGPU: 32460 << 20, PeakMemDrop: 32358 << 20, Queues: 5}, stack.Model{MemoryGiB: 32, GPUQueues: 5}, 35, 5},
+		// Fish Audio Drama-3, 2026-12-31: 40.3 GiB once loaded, 74.6 with its
+		// file while loading, + 4 -> 79.
+		{"file held while loading", Result{PeakGPU: 39424 << 20, PeakMemDrop: 41267 << 20, PeakWithFile: 76390 << 20, Queues: 3}, stack.Model{MemoryGiB: 44, GPUQueues: 3}, 79, 3},
+		// The prompt cache fills only after the load: 60 + 8 is more than 66.
+		{"cache not added to the load", Result{PeakGPU: 60 * gib, PeakWithFile: 66 * gib, Queues: 3}, chat, 72, 3},
 		// No queues seen keeps the model's own.
 		{"no queues", Result{PeakGPU: gib}, stack.Model{GPUQueues: 2}, 2, 2},
 	}
@@ -159,6 +198,10 @@ func TestOutstanding_FromGufosLoadLine(t *testing.T) {
 	r := Result{PeakGPU: 92 * gib, PeakMemDrop: 91 * gib, Outstanding: 12 * gib}
 	if r.Peak() != 104*gib {
 		t.Errorf("Peak = %d GiB, want the larger rise plus the state to fill", r.Peak()/gib)
+	}
+	r.PeakWithFile = 110 * gib
+	if r.Peak() != 110*gib || r.Held() != 104*gib {
+		t.Errorf("Peak = %d GiB, Held = %d; want what the load took, and what stays", r.Peak()/gib, r.Held()/gib)
 	}
 }
 

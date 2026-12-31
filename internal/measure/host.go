@@ -44,6 +44,9 @@ type GPUProc struct {
 	ComputeQueues, SDMAQueues int
 	// VRAM is the GPU memory KFD counts for it, in bytes.
 	VRAM uint64
+	// MappedFile is the part of its files mapped and in memory, in bytes:
+	// the weights, while a server that maps them loads.
+	MappedFile uint64
 }
 
 // GPU is GTT plus VRAM in use.
@@ -63,6 +66,15 @@ func (r Reading) ProcVRAM() uint64 {
 	var n uint64
 	for _, p := range r.Procs {
 		n += p.VRAM
+	}
+	return n
+}
+
+// MappedFile is the mapped files in memory of every GPU process together.
+func (r Reading) MappedFile() uint64 {
+	var n uint64
+	for _, p := range r.Procs {
+		n += p.MappedFile
 	}
 	return n
 }
@@ -114,7 +126,13 @@ func (h Host) card() (string, error) {
 }
 
 func (h Host) memAvailable() (uint64, error) {
-	f, err := os.Open(filepath.Join(h.Root, "proc/meminfo"))
+	return readKiB(filepath.Join(h.Root, "proc/meminfo"), "MemAvailable")
+}
+
+// readKiB returns, in bytes, the field of a file of "Name:  123 kB" lines,
+// as /proc/meminfo and /proc/<pid>/status are.
+func readKiB(path, field string) (uint64, error) {
+	f, err := os.Open(path)
 	if err != nil {
 		return 0, err
 	}
@@ -122,10 +140,10 @@ func (h Host) memAvailable() (uint64, error) {
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
-		if len(fields) >= 2 && fields[0] == "MemAvailable:" {
+		if len(fields) >= 2 && fields[0] == field+":" {
 			kib, err := strconv.ParseUint(fields[1], 10, 64)
 			if err != nil {
-				return 0, fmt.Errorf("MemAvailable: %w", err)
+				return 0, fmt.Errorf("%s: %w", field, err)
 			}
 			return kib * 1024, nil
 		}
@@ -133,7 +151,7 @@ func (h Host) memAvailable() (uint64, error) {
 	if err := scanner.Err(); err != nil {
 		return 0, err
 	}
-	return 0, errors.New("no MemAvailable in /proc/meminfo")
+	return 0, fmt.Errorf("no %s in %s", field, path)
 }
 
 // gpuProcs lists the processes KFD knows, with their queues and memory. A
@@ -171,6 +189,9 @@ func (h Host) gpuProcs() ([]GPUProc, error) {
 			if n, err := readUint(file); err == nil {
 				p.VRAM += n
 			}
+		}
+		if n, err := readKiB(filepath.Join(h.Root, "proc", dir.Name(), "status"), "RssFile"); err == nil {
+			p.MappedFile = n
 		}
 		procs = append(procs, p)
 	}

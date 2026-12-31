@@ -32,6 +32,9 @@ type SetResult struct {
 	// PeakGPU and PeakMemDrop are as in Result, for the whole set; Outstanding
 	// is the prompt state its text models announced but haven't backed.
 	PeakGPU, PeakMemDrop, Outstanding uint64
+	// PeakWithFile is as in Result: for a set, the models already loaded and
+	// the one loading with its file.
+	PeakWithFile uint64
 	// Queues is the most compute queues the set held.
 	Queues int
 	// BusyIdle is the GPU's busy level with the set loaded and idle, in
@@ -44,9 +47,10 @@ type SetResult struct {
 	Err   error
 }
 
-// Peak is what the set took at most, with the prompt state still to fill.
+// Peak is what the set took at most: loaded, with the prompt state still to
+// fill, or while one of its models was loading.
 func (r SetResult) Peak() uint64 {
-	return max(r.PeakGPU, r.PeakMemDrop) + r.Outstanding
+	return max(max(r.PeakGPU, r.PeakMemDrop)+r.Outstanding, r.PeakWithFile)
 }
 
 // Problems are why the set may not fit: a failure, more memory or queues
@@ -163,7 +167,8 @@ func measureSet(ctx context.Context, st *stack.Stack, store *gufo.Store, set []s
 		r.BusyIdle = busyAtIdle(ctx, opts.Host, opts.Settle)
 	}
 	sampler.stop()
-	r.PeakGPU, r.PeakMemDrop, _, r.Queues = sampler.peaks()
+	p := sampler.peaks()
+	r.PeakGPU, r.PeakMemDrop, r.PeakWithFile, r.Queues = p.gpu, p.memDrop, p.withFile, p.queues
 	for _, s := range servers {
 		r.Warnings = append(r.Warnings, logWarnings(s.name, s.logPath)...)
 	}

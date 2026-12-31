@@ -41,6 +41,11 @@ type Result struct {
 	// started; PeakMemDrop the most MemAvailable fell; PeakProcVRAM the most
 	// GPU memory KFD counted for its process. Bytes.
 	PeakGPU, PeakMemDrop, PeakProcVRAM uint64
+	// PeakWithFile is the most GTT, VRAM and mapped files took at one moment.
+	// Some servers keep the whole file of weights mapped while they copy it
+	// to the GPU and need both to finish loading, but MemAvailable counts the
+	// mapped pages as free. Bytes.
+	PeakWithFile uint64
 	// Outstanding is prompt state a text server reserved at load but hasn't
 	// backed with memory yet: it fills as conversations grow, so the peak
 	// of a short request misses it. Bytes, from Gufo's load_completed log.
@@ -52,11 +57,17 @@ type Result struct {
 	Err  error
 }
 
-// Peak is the larger of the two memory measures, GTT and VRAM missing what
-// the process holds in ordinary RAM and MemAvailable missing mapped weights
-// the kernel could drop, plus the prompt state still to fill.
-func (r Result) Peak() uint64 {
+// Held is what the model holds once loaded: the larger of the two memory
+// measures, GTT and VRAM missing what the process holds in ordinary RAM and
+// MemAvailable missing mapped weights, plus the prompt state still to fill.
+func (r Result) Held() uint64 {
 	return max(r.PeakGPU, r.PeakMemDrop) + r.Outstanding
+}
+
+// Peak is the most the model needs at any moment: what it holds, or what it
+// took to load when that is more.
+func (r Result) Peak() uint64 {
+	return max(r.Held(), r.PeakWithFile)
 }
 
 var outstandingPattern = regexp.MustCompile(`event=load_completed\b.*\bstate_outstanding_mib=(\d+)`)
@@ -72,15 +83,17 @@ func outstanding(log []byte) uint64 {
 	return mib << 20
 }
 
-// Propose returns memory_gib and gpu_queues for a model from its result: the
-// peak plus the RAM cache it may still grow into, plus Headroom (at most
-// MaxHeadroomGiB), rounded up to a whole GiB; and the queues it held, or its
-// current gpu_queues when none were seen.
+// Propose returns memory_gib and gpu_queues for a model from its result: what
+// it holds plus the RAM cache it may still grow into, or what it took to load
+// when that is more, plus Headroom (at most MaxHeadroomGiB), rounded up to a
+// whole GiB; and the queues it held, or its current gpu_queues when none were
+// seen.
 func Propose(r Result, m stack.Model) (memoryGiB float64, queues int) {
-	need := float64(r.Peak()) / gib
+	need := float64(r.Held()) / gib
 	if m.Cache != nil {
 		need += m.Cache.RAMGiB
 	}
+	need = max(need, float64(r.PeakWithFile)/gib)
 	memoryGiB = math.Ceil(need + min(need*Headroom, MaxHeadroomGiB))
 	queues = r.Queues
 	if queues == 0 {
@@ -195,7 +208,8 @@ func measureOne(ctx context.Context, st *stack.Stack, store *gufo.Store, name st
 	// Let memory freed after the request settle into the last reading.
 	time.Sleep(time.Second)
 	sampler.stop()
-	r.PeakGPU, r.PeakMemDrop, r.PeakProcVRAM, r.Queues = sampler.peaks()
+	p := sampler.peaks()
+	r.PeakGPU, r.PeakMemDrop, r.PeakProcVRAM, r.PeakWithFile, r.Queues = p.gpu, p.memDrop, p.procVRAM, p.withFile, p.queues
 	return r
 }
 
@@ -368,9 +382,14 @@ type sampler struct {
 	once sync.Once
 	wg   sync.WaitGroup
 
-	mu                         sync.Mutex
-	peakGPU, memDrop, procVRAM uint64
-	queues                     int
+	mu   sync.Mutex
+	peak peaks
+}
+
+// peaks are the most each reading showed above the baseline, in bytes.
+type peaks struct {
+	gpu, memDrop, procVRAM, withFile uint64
+	queues                           int
 }
 
 func newSampler(h Host, base Reading, every time.Duration) *sampler {
@@ -405,13 +424,14 @@ func (s *sampler) sample() {
 // add takes a reading into the peaks; the caller holds mu.
 func (s *sampler) add(r Reading) {
 	if gpu := r.GPU(); gpu > s.base.GPU() {
-		s.peakGPU = max(s.peakGPU, gpu-s.base.GPU())
+		s.peak.gpu = max(s.peak.gpu, gpu-s.base.GPU())
+		s.peak.withFile = max(s.peak.withFile, gpu-s.base.GPU()+r.MappedFile())
 	}
 	if r.MemAvailable < s.base.MemAvailable {
-		s.memDrop = max(s.memDrop, s.base.MemAvailable-r.MemAvailable)
+		s.peak.memDrop = max(s.peak.memDrop, s.base.MemAvailable-r.MemAvailable)
 	}
-	s.procVRAM = max(s.procVRAM, r.ProcVRAM())
-	s.queues = max(s.queues, r.ComputeQueues())
+	s.peak.procVRAM = max(s.peak.procVRAM, r.ProcVRAM())
+	s.peak.queues = max(s.peak.queues, r.ComputeQueues())
 }
 
 func (s *sampler) stop() {
@@ -419,8 +439,8 @@ func (s *sampler) stop() {
 	s.wg.Wait()
 }
 
-func (s *sampler) peaks() (gpu, memDrop, procVRAM uint64, queues int) {
+func (s *sampler) peaks() peaks {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.peakGPU, s.memDrop, s.procVRAM, s.queues
+	return s.peak
 }

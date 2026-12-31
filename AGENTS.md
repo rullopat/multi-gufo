@@ -52,9 +52,9 @@ checksums. Move that version with the stack's llama-swap.
   `sources`.
 - `internal/clients`: the guide for clients, with each modality's route (`Routes`).
 - `internal/service`: the systemd user unit (`multi-gufo.service`) that runs llama-swap.
-- `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo` and KFD's
-  per-process queues; `--write` edits the stack through yaml.v3 nodes; `RunSets` loads sets
-  together (`measure -sets`).
+- `internal/measure`: loads models one at a time and reads sysfs, `/proc/meminfo`, KFD's
+  per-process queues and the files those processes map; `--write` edits the stack through yaml.v3
+  nodes; `RunSets` loads sets together (`measure -sets`).
 - `internal/gufo/testdata/store/installed.json`: a store in Gufo's real format (schema 1).
 - `examples/strix-halo.yaml`: a test loads it, so keep it valid and free of warnings.
 - `scripts/strix-halo-host.sh`: host setup (`apply`: memlock, groups) and `check`, for Strix
@@ -186,8 +186,10 @@ stack's image changes.
   text and still pictures; the checkpoint also takes video, which the extension doesn't read.
 - A model can need far more memory while it loads than after: `fish-drama-3` keeps its whole file
   mapped beside the GPU's copy, 77 GiB for a model of 41, and never finished loading beside
-  `qwen4-35b` (2026-12-31). `MemAvailable` counts mapped pages as free, so `measure` misses it:
-  its 84 GiB in the example is set by hand. Load a new large model beside `qwen4-35b` to check.
+  `qwen4-35b` (2026-12-31). `MemAvailable` counts mapped pages as free, so `measure` adds the
+  mapped files to the GPU's memory (`WITH FILE`, MG-025); Muse Glimmer is the only other one that
+  needs it. The example has 84 GiB for `fish-drama-3`, by hand: the 79 `measure` proposes let
+  `pplx-decider-v1.3` stay, and on a desktop that left 100 to 103 GiB free the two stalled.
 - An image edit takes more memory than a new image (2026-12-28, FLUX.2 Klein 9B-KV: 41 GiB
   against 36; Qwen-Image 2.1: 37 against 33), so `measure` makes an image and then edits it. A
   model that doesn't edit (Krea 2) answers the edit with a 400.

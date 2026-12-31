@@ -51,8 +51,8 @@ Install the ones you want, by name or by group:
 | `inkling-2-mini-1m` |  | `inkling-2-mini` with its full context | 1M | same | 69 GiB |
 | `lfm3-1.7b` (**default**) |  | LFM3 1.7B, a small model that fits beside any other | 32k | 2.2 GB | 7 GiB |
 | `qwen3.8-27b` (**default**) |  | Qwen3.8 27B, medium and dense, so slower per token | 256k | 19.7 GB | 53 GiB |
-| `muse-glimmer-1.5-30b` |  | Muse Glimmer 1.5 30B, dense, in the least memory of the medium ones | 512k | 17.8 GB | 26 GiB |
-| `muse-glimmer-1.5-30b-1m` |  | `muse-glimmer-1.5-30b` with its full context | 1M | same | 28 GiB |
+| `muse-glimmer-1.5-30b` |  | Muse Glimmer 1.5 30B, dense, in the least memory of the medium ones | 512k | 17.8 GB | 21 GiB, 34 to load |
+| `muse-glimmer-1.5-30b-1m` |  | `muse-glimmer-1.5-30b` with its full context | 1M | same | 23 GiB, 35 to load |
 | `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 74 GiB |
 | `mistral5-nano-1m` |  | `mistral5-nano` with its full context | 1M | same | 84 GiB |
 | `flash-next` |  | Qwen3.8 Flash-Next, the largest Qwen | 256k | 112.6 GB | 109 GiB |
@@ -319,12 +319,14 @@ hy4.1-flash:
 `measure [model...]` needs the GPU to itself: unload llama-swap's models first
 (`curl 127.0.0.1:9931/unload`, or `systemctl --user stop multi-gufo`). It starts each model with the command `gen`
 writes, waits for `/ready`, sends one request of its kind, and reads, every
-250 ms, GTT and VRAM in use, `MemAvailable`, and the compute queues KFD lists
-for the process. It proposes `memory_gib` as the larger of the two memory
-rises, the prompt state a text model reserved but hasn't filled yet (from
-Gufo's `load_completed` log line) and any `cache.ram_gib`, plus 10% (at most
-4 GiB), rounded up, and `gpu_queues` as the
-queues seen; `-write` puts both into the stack file, keeping its comments. A
+250 ms, GTT and VRAM in use, `MemAvailable`, the compute queues KFD lists for
+the process, and the files it has mapped. It proposes `memory_gib` as the
+larger of the two memory rises, the prompt state a text model reserved but
+hasn't filled yet (from Gufo's `load_completed` log line) and any
+`cache.ram_gib`; or, when that is more, GTT, VRAM and mapped files together
+(`WITH FILE`), since a few models keep their whole file in memory beside the
+GPU's copy until they have loaded. It adds 10% (at most 4 GiB) and rounds up.
+`gpu_queues` is the queues seen; `-write` puts both into the stack file, keeping its comments. A
 video model only shows its memory while rendering, so measuring it takes
 about as long as one 5 s clip (a music model makes a 10 s instrumental). An image model makes an
 image and then edits it, since an edit takes more memory; `-load-only` sends no request at all. Each

@@ -601,24 +601,24 @@ func runMeasure(args []string, stdout, stderr io.Writer) error {
 func printMeasurements(out io.Writer, st *stack.Stack, results []measure.Result) map[string]measure.Update {
 	const gib = 1 << 30
 	table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(table, "NAME\tLOAD\tGTT+VRAM\tMEMAVAILABLE DROP\tSTATE TO FILL\tQUEUES\tMEMORY_GIB\tGPU_QUEUES\tNOTE")
+	fmt.Fprintln(table, "NAME\tLOAD\tGTT+VRAM\tWITH FILE\tMEMAVAILABLE DROP\tSTATE TO FILL\tQUEUES\tMEMORY_GIB\tGPU_QUEUES\tNOTE")
 	updates := map[string]measure.Update{}
 	today := time.Now().Format("2006-01-02")
 	for _, r := range results {
 		m := st.Models[r.Name]
 		if r.Err != nil {
-			fmt.Fprintf(table, "%s\t-\t-\t-\t-\t-\t%g\t%d\tfailed: %v\n", r.Name, m.MemoryGiB, m.GPUQueues, r.Err)
+			fmt.Fprintf(table, "%s\t-\t-\t-\t-\t-\t-\t%g\t%d\tfailed: %v\n", r.Name, m.MemoryGiB, m.GPUQueues, r.Err)
 			continue
 		}
 		memory, queues := measure.Propose(r, m)
-		fmt.Fprintf(table, "%s\t%.1fs\t%.1f GiB\t%.1f GiB\t%.1f GiB\t%d\t%g -> %g\t%d -> %d\t%s\n",
-			r.Name, r.Load.Seconds(), float64(r.PeakGPU)/gib, float64(r.PeakMemDrop)/gib, float64(r.Outstanding)/gib, r.Queues,
+		fmt.Fprintf(table, "%s\t%.1fs\t%.1f GiB\t%.1f GiB\t%.1f GiB\t%.1f GiB\t%d\t%g -> %g\t%d -> %d\t%s\n",
+			r.Name, r.Load.Seconds(), float64(r.PeakGPU)/gib, float64(r.PeakWithFile)/gib, float64(r.PeakMemDrop)/gib, float64(r.Outstanding)/gib, r.Queues,
 			m.MemoryGiB, memory, m.GPUQueues, queues, r.Note)
 		updates[r.Name] = measure.Update{MemoryGiB: memory, GPUQueues: queues,
 			Comment: fmt.Sprintf("# multi-gufo measure %s: needs %.1f GiB, %d queues", today, float64(r.Peak())/gib, r.Queues)}
 	}
 	_ = table.Flush()
-	fmt.Fprintf(out, "\nMEMORY_GIB is the larger rise, the prompt state still to fill and any cache.ram_gib,\nplus %d%% (at most %d GiB), rounded up.\n",
+	fmt.Fprintf(out, "\nMEMORY_GIB is the larger of GTT+VRAM and the MemAvailable drop, with the prompt state\nstill to fill and any cache.ram_gib; or WITH FILE, GTT+VRAM and the weights' file mapped\nwhile the model loads, when that is more. Plus %d%% (at most %d GiB), rounded up.\n",
 		int(measure.Headroom*100), measure.MaxHeadroomGiB)
 	return updates
 }

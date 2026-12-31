@@ -439,7 +439,8 @@ models:
     serve: tts
     # 41 GiB once loaded, but 77 while it loads: the whole file stays in memory
     # beside the GPU's copy. Beside qwen4-35b it never finished loading.
-    # measure doesn't see that and writes 44: put 84 back after measure -write.
+    # measure proposes 79, which wasn't enough beside pplx-decider-v1.3 on a
+    # desktop that left 100 GiB free: put 84 back after measure -write.
     memory_gib: 84
     gpu_queues: 3
     ttl: 300
@@ -712,7 +713,7 @@ models:
       - repo: meta-models/Muse-Glimmer-1.5-30B-INT4-assistant@1966a87abdb368b106ae19d1382667ecf6d0b928
         dir: assistant
     description: Meta Muse Glimmer 1.5 30B, INT4, dense, with the DFlash2 drafter
-    memory_gib: 26 # 20.7 GiB loaded, its 524,288 tokens reserved at load
+    memory_gib: 34 # 30.4 GiB while it loads, its file beside the GPU's copy; 21 after
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, dflash2, --dflash-model, "{weights}/assistant", --context, 524288, --sessions, 1]
@@ -729,7 +730,7 @@ models:
       - repo: meta-models/Muse-Glimmer-1.5-30B-INT4-assistant@1966a87abdb368b106ae19d1382667ecf6d0b928
         dir: assistant
     description: Meta Muse Glimmer 1.5 30B, INT4, dense, with the DFlash2 drafter, 1M context
-    memory_gib: 28 # 22.6 GiB loaded, its 1,048,576 tokens reserved at load
+    memory_gib: 35 # 31.8 GiB while it loads, 23 after
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, dflash2, --dflash-model, "{weights}/assistant", --context, 1048576, --sessions, 1]

@@ -189,7 +189,8 @@ Measured alone on the GPU, the service stopped for 91 seconds:
   `qwen4-35b` it stopped after 25 GiB and held the machine under memory pressure, twice. Alone
   it loaded in 45 s, beside `flux-3-image-klein` (25 GiB) in 16 s with its files cached, and
   `qwen4-35b` loads beside it once it is up. llama-swap takes one figure per model, so it is 84
-  now. `measure` doesn't count the mapped file and would write 44 again.
+  now. `measure` didn't count the mapped file; it does since
+  [MG-025](MG-025-measure-what-loading-takes.md).
 - `measure` only loads decision models: it has no request for them.
 - The first readings, on 2026-12-28, were taken while the service was answering chat requests
   from another machine, which they slowed down; the figures in the example are from the runs

@@ -53,6 +53,8 @@ those of the models named or those no installed model owns.
 `at-least-small`, `at-least-medium` or `at-least-large`, and a loaded model that is large enough
 answers.
 The Strix Halo runs llama-swap v287 since 2026-12-31, after a video rendered through it.
+[MG-025](done/MG-025-measure-what-loading-takes.md): `measure` counts the weights' file a model
+keeps in memory while it loads.
 
 ## Next actions, in order
 

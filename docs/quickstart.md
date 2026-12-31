@@ -154,7 +154,7 @@ builds first (a minute or two each, once), as it does for `lfm3-1.7b` and
 | `flux-2-klein-9b-kv` | FLUX.2 Klein 9B-KV, the 9B with faster edits from reference pictures (non-commercial, gated) | 34.7 GB | 46 GiB |
 | `flux-3-image-klein` | FLUX.3 Image Klein, images and edits (FLUX Kommunity License, gated) | 20.3 GB | 28 GiB |
 | `krea-2-turbo` | Krea 2 Turbo, another image model, an image in about 27 s, takes LoRAs (gated) | 35.7 GB | 39 GiB |
-| `muse-glimmer-1.5-30b` | Muse Glimmer 1.5 30B, dense, text and images, 524,288-token context | 17.8 GB | 26 GiB |
+| `muse-glimmer-1.5-30b` | Muse Glimmer 1.5 30B, dense, text and images, 524,288-token context | 17.8 GB | 21 GiB, 34 to load |
 | `hy4.1-flash` | Tencent Hy4.1 Flash, a large MoE with its drafter, 262,144-token context; nothing else fits beside it | 171 GB | 110 GiB |
 
 They were measured like the others (the decision models only loaded). Gufo doesn't download
