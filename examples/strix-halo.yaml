@@ -770,14 +770,16 @@ models:
 # at-least-medium or at-least-large instead of a model. A loaded model of that
 # size or larger answers, so nothing is unloaded for it. When none is loaded,
 # llama-swap loads the one that unloads the least, the first listed among
-# equals. Left out: the text models too small to stand in for these, and
-# those made for one task, such as reading pictures.
+# equals. A client can only count on the smallest context behind a name, so
+# every model here has 524,288 tokens or more. Left out: qwen3.8-27b,
+# flash-next and hy4.1-flash, which stop at 262,144, the text models too small
+# to stand in for these, and those made for one task, such as reading pictures.
 classes:
-  small: [qwen4-35b, inkling-2-mini, qwen3.8-27b, muse-glimmer-1.5-30b,
+  small: [qwen4-35b, inkling-2-mini, muse-glimmer-1.5-30b,
     qwen4-35b-1m, inkling-2-mini-1m, muse-glimmer-1.5-30b-1m,
-    qwen4-35b-q8, qwen4-35b-q8-1m, qwen3.8-27b-q8]
-  medium: [mistral5-nano, mistral5-nano-1m, flash-next]
-  large: [deepseek-v4.1-flash, hy4.1-flash, deepseek-v4.1-flash-1m]
+    qwen4-35b-q8, qwen4-35b-q8-1m]
+  medium: [mistral5-nano, mistral5-nano-1m]
+  large: [deepseek-v4.1-flash, deepseek-v4.1-flash-1m]
 
 # Sets of models for multi-gufo pull and measure: a member is a model or
 # another group. pull with no names takes default.

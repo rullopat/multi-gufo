@@ -115,12 +115,14 @@ answers, instead of being unloaded for another:
 
 | Size | Models, the first loaded when none is |
 | --- | --- |
-| small | `qwen4-35b`, `inkling-2-mini`, `qwen3.8-27b`, `muse-glimmer-1.5-30b` |
-| medium | `mistral5-nano`, `flash-next` |
-| large | `deepseek-v4.1-flash`, `hy4.1-flash` |
+| small | `qwen4-35b`, `inkling-2-mini`, `muse-glimmer-1.5-30b` |
+| medium | `mistral5-nano` |
+| large | `deepseek-v4.1-flash` |
 
-Their `-1m` and `-q8` variants are in the same class. The stack's `classes` set all this;
-[Use](#use) says how a model is chosen.
+Their `-1m` and `-q8` variants are in the same class. All of them have a context of 512k or more,
+so that a client can count on it whichever answers; `qwen3.8-27b`, `flash-next` and `hy4.1-flash`
+have 256k and are asked for by name. The stack's `classes` set all this; [Use](#use) says how a
+model is chosen.
 
 Up to 112 GiB of models stay loaded together. `embeddinggemma-2` and `qwen3-reranker-0.6b` both
 stay loaded beside any text model but `flash-next`, `hy4.1-flash` and `deepseek-v4.1-flash-1m`.
@@ -275,7 +277,8 @@ least, the first listed among equals. `gen` writes these names as llama-swap
 [selectors](https://github.com/mostlygeek/llama-swap/blob/main/docs/kb/guides/routing/profiles-and-selectors.md)
 with the strategy `fit` (llama-swap v273 or later) over the installed models.
 The choice is made on every request: a conversation can move to another model
-when what is loaded changes, and that model reads all of it again.
+when what is loaded changes, and that model reads all of it again. A request
+without `reasoning_effort` gets the default of the model that answers.
 `GET /v1/models` lists them with `meta.llamaswap.type` `selector` and their
 `targets`, and none of what it says about a model. They don't work under
 `/upstream/`.

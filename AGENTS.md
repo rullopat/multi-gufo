@@ -275,8 +275,10 @@ downloaded. The service that test ran on has stayed on v287.
   `evict_cost`, then the fewest models, then a loaded one, then the first listed. So a loaded
   target always wins, and the order of `classes` decides only among equals. `/v1/models` lists a
   selector with its `name`, `description`, `targets` and `type: selector`, and no capabilities.
-  Its targets needn't share a reasoning level: in the example only `at-least-large`'s do (none,
-  high, max).
+  A client can count only on what all its targets have: in the example 524,288 tokens of context
+  (why the 262,144 models have no class) and the reasoning levels low and high, with max for
+  `at-least-medium`, and none and max for `at-least-large`. Without `reasoning_effort` the model
+  that answers uses its own default: high, but xhigh for Muse Glimmer.
 - `-validate` checks a config without starting; `-watch-config` reloads it on change, which is
   why `gen` writes the file in one rename and leaves an identical one alone: a reload unloads
   every model, then loads `preload` again. On SIGTERM it stops every model it started.
