@@ -54,3 +54,13 @@ the request's `model`, so that clients don't need `/upstream/<model>/` for them.
   still returning the WAV. v286 answers 404.
 - Left out: `/v1/videos/upscale` and `/v1/videos/interpolate`, whose job paths conflict with
   `/v1/videos/{id}/content` in Go's `ServeMux`; they stay on `/upstream/`.
+
+## Progress (2026-12-30)
+
+- The maintainer wrote on #1458 (2026-12-28) that it is fine to wait until Gufo's routes are
+  stable, since `/upstream/` reaches them. #1569 stays open, with the question whether to take
+  it now or then.
+- #1569 is one commit on llama-swap's `main` again, after v287. An upscaled image is no longer
+  kept in memory to look for usage, and the guide says that `/upstream/` needs its own grant.
+- The three job routes aren't metered, as `/v1/videos` isn't: llama-swap records their 202 as a
+  failed request.

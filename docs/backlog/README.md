@@ -52,6 +52,7 @@ those of the models named or those no installed model owns.
 [MG-024](done/MG-024-ask-for-a-size-of-model.md): `classes` in the stack; a client can ask for
 `at-least-small`, `at-least-medium` or `at-least-large`, and a loaded model that is large enough
 answers.
+The Strix Halo runs llama-swap v287 since 2026-12-31, after a video rendered through it.
 
 ## Next actions, in order
 
@@ -59,7 +60,8 @@ answers.
    endpoints by model. [#1469](https://github.com/mostlygeek/llama-swap/pull/1469), by the
    issue's author, works here (tested 2026-12-21); it waits for the maintainers.
    [#1569](https://github.com/mostlygeek/llama-swap/pull/1569) (2026-12-28) routes the same
-   routes through v286's job tracker and waits for review.
+   routes through v286's job tracker. Its checks pass, and the maintainer would rather wait until
+   Gufo's routes are stable.
 2. [MG-008](todo/MG-008-job-aware-unloading.md) **Don't unload a model mid-job**: done for
    video by llama-swap v286. Gufo 0.45.0 reports its jobs in `/ready`; music, sound effects,
    upscaling and 3D wait for llama-swap to read them

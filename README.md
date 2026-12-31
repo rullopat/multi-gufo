@@ -109,8 +109,24 @@ beside a video), and the `-1m` one is for very long conversations. The client ch
 Requests and commands take a model's name or any of its aliases. The aliases say what a model is
 for: a client that asks for `chat` or `image` keeps working when another model takes over.
 
+A client that needs a text model of some size, not one in particular, can ask for
+`at-least-small`, `at-least-medium` or `at-least-large`. A loaded model that is large enough
+answers, instead of being unloaded for another:
+
+| Size | Models, the first loaded when none is |
+| --- | --- |
+| small | `qwen4-35b`, `inkling-2-mini`, `qwen3.8-27b`, `muse-glimmer-1.5-30b` |
+| medium | `mistral5-nano`, `flash-next` |
+| large | `deepseek-v4.1-flash`, `hy4.1-flash` |
+
+Their `-1m` and `-q8` variants are in the same class. The stack's `classes` set all this;
+[Use](#use) says how a model is chosen.
+
 Up to 112 GiB of models stay loaded together. `embeddinggemma-2` and `qwen3-reranker-0.6b` both
 stay loaded beside any text model but `flash-next`, `hy4.1-flash` and `deepseek-v4.1-flash-1m`.
+A video takes 5 of the GPU's 8 queues for minutes: beside it there is room for one text model of
+up to 60 GiB, such as `qwen4-35b`, or for one of those two, and clients that ask for more than
+one of them meanwhile make llama-swap load them in turn.
 Check each model's license before you use it: several of the image models and `yue2-3b`, for
 example, are for non-commercial use.
 
