@@ -30,75 +30,76 @@ machine:
 
 ## Models
 
-The [example stack](examples/strix-halo.yaml) has 44 models, six of them in two context sizes.
+The [example stack](examples/strix-halo.yaml) has 45 models, six of them in two context sizes.
 Install the ones you want, by name or by group:
 
-- the fifteen marked **default** are one of each of
+- the sixteen marked **default** are one of each of
   [Gufo's types](https://github.com/gufo-org/gufo/blob/main/docs/models/README.md#choose-a-model):
   a text model of each class, and a model for each companion and studio task, Qwen3-TTS as
-  its three checkpoints. About 638 GB of disk, 306 of them `deepseek-v4.1-flash`;
+  its three checkpoints and decisions as a small model and a large one. About 673 GB of disk, 306 of them `deepseek-v4.1-flash`;
 - the `recommended` group adds every other model made for serving that no other one covers:
-  the rows below with no mark, about 1,240 GB in all;
+  the rows below with no mark, about 1,274 GB in all;
 - `fine-tuning` holds the four checkpoints made to be trained further, about 107 GB;
-- `all` is every model, about 1,481 GB.
+- `all` is every model, about 1,517 GB.
 
 | Name | Aliases | What it does | Context | Download | Memory loaded |
 | --- | --- | --- | ---: | ---: | ---: |
 | **Text** (all but `lfm3-1.7b` read images too) | | | | | |
-| `qwen4-35b` (**default**) | `chat`, `qwen4` | Qwen4 35B-A3B, a medium MoE, the everyday model | 512k | 37.4 GB | 56 GiB |
+| `qwen4-35b` (**default**) | `chat`, `qwen4` | Qwen4 35B-A3B, a medium MoE, the everyday model | 512k | 37.8 GB | 56 GiB |
 | `qwen4-35b-1m` | `chat-1m` | `qwen4-35b` with its full context | 1M | same | 67 GiB |
-| `inkling-2-mini` | `inkling` | Inkling 2 Mini 26B, another medium MoE | 512k | 18.6 GB | 52 GiB |
+| `inkling-2-mini` | `inkling` | Inkling 2 Mini 26B, another medium MoE | 512k | 18.6 GB | 53 GiB |
 | `inkling-2-mini-1m` |  | `inkling-2-mini` with its full context | 1M | same | 69 GiB |
 | `lfm3-1.7b` (**default**) |  | LFM3 1.7B, a small model that fits beside any other | 32k | 2.2 GB | 7 GiB |
 | `qwen3.8-27b` (**default**) |  | Qwen3.8 27B, medium and dense, so slower per token | 256k | 19.7 GB | 53 GiB |
 | `muse-glimmer-1.5-30b` |  | Muse Glimmer 1.5 30B, dense, in the least memory of the medium ones | 512k | 17.8 GB | 21 GiB, 34 to load |
 | `muse-glimmer-1.5-30b-1m` |  | `muse-glimmer-1.5-30b` with its full context | 1M | same | 23 GiB, 35 to load |
-| `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 74 GiB |
+| `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 75 GiB |
 | `mistral5-nano-1m` |  | `mistral5-nano` with its full context | 1M | same | 84 GiB |
 | `flash-next` |  | Qwen3.8 Flash-Next, the largest Qwen | 256k | 112.6 GB | 109 GiB |
 | `hy4.1-flash` |  | Tencent Hy4.1 Flash, a large MoE; nothing else fits beside it | 256k | 171 GB | 110 GiB |
 | `deepseek-v4.1-flash` (**default**) | `deepseek` | DeepSeek V4.1 Flash, the frontier model, read from the SSD as it runs | 512k | 306.4 GB | 108 GiB |
 | `deepseek-v4.1-flash-1m` |  | `deepseek-v4.1-flash` with its full context and all the memory: it runs alone | 1M | same | 112 GiB |
-| `qwen4-35b-q8` (`all` only) |  | `qwen4-35b` at higher precision: a little better, about half as fast | 512k | 63.4 GB | 69 GiB |
+| `qwen4-35b-q8` (`all` only) |  | `qwen4-35b` at higher precision: a little better, about half as fast | 512k | 64.6 GB | 69 GiB |
 | `qwen4-35b-q8-1m` (`all` only) |  | `qwen4-35b-q8` with its full context | 1M | same | 80 GiB |
 | `qwen3.8-27b-q8` (`all` only) |  | `qwen3.8-27b` at higher precision | 256k | 33.5 GB | 65 GiB |
 | **Vision** (a picture in, text out) | | | | | |
 | `lfm3-vl-2b` |  | LFM3-VL 2B, a small model made to understand pictures: it describes them and answers questions about them | 16k | 2.6 GB | 7 GiB |
-| `unlimited-svg` | `svg` | Unlimited-SVG, turns a picture into SVG markup | 32k | 6.7 GB | 19 GiB |
+| `unlimited-svg` | `svg` | Unlimited-SVG, turns a picture into SVG markup | 32k | 6.7 GB | 22 GiB |
 | **Images, video and music** | | | | | |
-| `qwen-image-2.1-turbo` (**default**) | `image` | Qwen-Image 2.1 Turbo, makes and edits images |  | 32.5 GB | 42 GiB |
+| `qwen-image-2.1-turbo` (**default**) | `image` | Qwen-Image 2.1 Turbo, makes and edits images |  | 32.5 GB | 43 GiB |
 | `qwen-image-2.1` | `image-full` | Qwen-Image 2.1, slower and finer |  | 33.1 GB | 42 GiB |
-| `flux-2-klein-4b` | `image-fast` | FLUX.2 Klein 4B, the fastest images and edits here |  | 16.0 GB | 25 GiB |
+| `flux-2-klein-4b` | `image-fast` | FLUX.2 Klein 4B, the fastest images and edits here |  | 16.0 GB | 27 GiB |
 | `flux-2-klein-9b-kv` |  | FLUX.2 Klein 9B-KV, more faithful than 4B, fast edits from reference pictures (gated) |  | 34.7 GB | 46 GiB |
 | `flux-2-klein-9b` (`all` only) |  | FLUX.2 Klein 9B, which 9B-KV covers (gated) |  | 34.7 GB | 43 GiB |
 | `flux-2-klein-base-4b` (`fine-tuning`) |  | FLUX.2 Klein Base 4B, the 4B's checkpoint to train further |  | 16.0 GB | 25 GiB |
 | `flux-2-klein-base-9b` (`fine-tuning`) |  | FLUX.2 Klein Base 9B, the 9B's checkpoint to train further (gated) |  | 34.7 GB | 44 GiB |
-| `flux-3-image-klein` |  | FLUX.3 Image Klein, images and edits (gated) |  | 20.3 GB | 28 GiB |
+| `flux-3-image-klein` |  | FLUX.3 Image Klein, images and edits (gated) |  | 20.3 GB | 31 GiB |
 | `flux-3-image-klein-base` (`fine-tuning`) |  | FLUX.3 Image Klein Base, the checkpoint to train further: minutes an image (gated) |  | 20.3 GB | 29 GiB |
-| `krea-2-turbo` |  | Krea 2 Turbo, images without edits, takes LoRAs (gated) |  | 35.7 GB | 39 GiB |
+| `krea-2-turbo` |  | Krea 2 Turbo, images without edits, takes LoRAs (gated) |  | 35.7 GB | 41 GiB |
 | `krea-2-raw` (`fine-tuning`) |  | Krea 2 Raw, Krea 2's checkpoint to train further (gated) |  | 35.7 GB | 39 GiB |
 | `minimax-h3` (**default**) | `video` | MiniMax H3, video from text or an image |  | 144.1 GB | 52 GiB |
-| `yue2-3b` (**default**) | `music` | YuE2 3B, songs from a style and lyrics |  | 7.8 GB | 12 GiB |
+| `yue2-3b` (**default**) | `music` | YuE2 3B, songs from a style and lyrics |  | 7.8 GB | 13 GiB |
 | **Speech** | | | | | |
 | `qwen3-tts-customvoice` (**default**) | `speech`, `tts-1` | Qwen3-TTS, text to speech with nine voices |  | 4.5 GB | 8 GiB |
 | `qwen3-tts-voicedesign` (**default**) | `speech-design` | Qwen3-TTS, a voice you describe in words |  | 4.5 GB | 9 GiB |
 | `qwen3-tts-base` (**default**) | `speech-clone` | Qwen3-TTS, a voice cloned from a recording |  | 4.5 GB | 9 GiB |
-| `voxcpm2` |  | VoxCPM2, 48 kHz speech in a voice described or cloned |  | 5.0 GB | 8 GiB |
-| `omnivoice` |  | OmniVoice, a voice from attributes or cloned |  | 3.3 GB | 3 GiB |
+| `voxcpm2` |  | VoxCPM2, 48 kHz speech in a voice described or cloned |  | 5.0 GB | 12 GiB |
+| `omnivoice` |  | OmniVoice, a voice from attributes or cloned |  | 3.3 GB | 4 GiB |
 | `fish-drama-3` |  | Fish Audio Drama-3, expressive speech with tags such as `[laughs]` |  | 41.5 GB | 41 GiB, 84 to load |
 | `lfm3-audio-2b` |  | LFM3-Audio 2B, speech in 18 languages |  | 2.4 GB | 6 GiB |
 | `lfm3-audio-2b-asr` |  | `lfm3-audio-2b` transcribing |  | same | 4 GiB |
 | `qwen3-asr` (**default**) | `transcribe`, `whisper-1` | Qwen3-ASR 1.7B, speech to text |  | 4.7 GB | 8 GiB |
-| `nemotron-3.5-asr` | `transcribe-live` | Nemotron 3.5 ASR Streaming, transcribes as the audio arrives, 40 languages |  | 2.6 GB | 2 GiB |
+| `nemotron-3.5-asr` | `transcribe-live` | Nemotron 3.5 ASR Streaming, transcribes as the audio arrives, 40 languages |  | 2.6 GB | 5 GiB |
 | **Search and decisions** | | | | | |
 | `embeddinggemma-2` (**default**) | `embed` | EmbeddingGemma 2, embeddings for search by meaning |  | 1.5 GB | 2 GiB |
 | `qwen3-vl-embedding-8b` | `embed-image` | Qwen3-VL-Embedding 8B, embeddings of text and pictures |  | 16.3 GB | 18 GiB |
 | `qwen3-reranker-0.6b` (**default**) | `rerank` | Qwen3-Reranker 0.6B, sorts search results by relevance |  | 1.2 GB | 2 GiB |
 | `qwen3-vl-reranker-8b` | `rerank-image` | Qwen3-VL-Reranker 8B, sorts text and pictures by relevance |  | 17.6 GB | 12 GiB |
 | `pplx-decider-flash-v1.3` (**default**) | `decide` | pplx-decider-flash v1.3, answers yes/no, choice, score and locate questions |  | 7.0 GB | 7 GiB |
-| `pplx-decider-v1.3` |  | pplx-decider v1.3 (27B), the same questions, answered better and slower |  | 32.6 GB | 32 GiB |
+| `pplx-decider-v1.3` |  | pplx-decider v1.3 (27B), the same questions, answered better and slower |  | 32.6 GB | 33 GiB |
+| `clef-2` (**default**) |  | Cloudflare Clef-2, yes/no, choice and score questions over text, JSON or pictures, with a probability for each option |  | 33.9 GB | 30 GiB |
 | `d1-omni-2b` |  | d1-Omni 2B, decisions over text, pictures and audio |  | 2.5 GB | 4 GiB |
-| `qwen3guard-gen-4b` | `guard`, `moderation` | Qwen3Guard-Gen 4B, flags unsafe prompts and replies |  | 8.8 GB | 10 GiB |
+| `qwen3guard-gen-4b` | `guard`, `moderation` | Qwen3Guard-Gen 4B, flags unsafe prompts and replies |  | 8.8 GB | 11 GiB |
 | `privacy-filter` (`all` only) | `redact` | OpenAI Privacy Filter, finds personal data in text, on the NPU |  | 2.8 GB | 3 GiB |
 
 Context is how much text one conversation can hold: 262,144 tokens (256k), 524,288 (512k) or
@@ -393,7 +394,7 @@ Each entry under `models` is a name clients send:
 | `ttl` | never | Idle seconds before it is unloaded. |
 | `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. |
 | `env` | | Environment for the server. |
-| `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them, and `{weights}` the path of a model given as one, for a file beside it such as a drafter. |
+| `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them, and `{weights}` the path of a model given as one, for a file beside it such as a drafter. Give each option once: since 0.46.0 Gufo refuses to start with one given twice, but for `--lora` and `--voice` and their settings. |
 | `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `reasoning_default` is the one of them a request gets when it names none, listed only when set here or by `--reasoning-effort` or `--think off` in `args`, which must agree with it; `voices` are a speech model's, listed without loading it. |
 
 ## Known gaps

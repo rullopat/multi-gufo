@@ -1,8 +1,8 @@
 # Every model Gufo offers
 
-What `gufo model list --registry` listed for Gufo 0.45.0 on 2026-12-28: 112 entries.
+What `gufo model list --registry` listed for Gufo 0.46.0 on 2026-12-31: 114 entries.
 
-- **78 are models Gufo downloads.** Give the Gufo ID as `model`, and `multi-gufo pull` installs
+- **80 are models Gufo downloads.** Give the Gufo ID as `model`, and `multi-gufo pull` installs
   it, with its extension first when that isn't built into Gufo.
 - **34 only name what an extension serves**: Gufo has no files to download for them, and they
   leave the listing once their extension is installed. Their Download column says *by hand*:
@@ -32,7 +32,7 @@ For the current list, with your Gufo release and what's installed:
 ```sh
 podman run --rm -e GUFO_MODELS_DIR=/models -v ~/.local/share/gufo/models:/models:ro \
   -v gufo-extensions:/home/gufo/.local/share/gufo/extensions \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 gufo model list --registry
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0 gufo model list --registry
 ```
 
 ## Text
@@ -45,13 +45,13 @@ Chat and completions; many read images too. 46 models.
 | `deepseek41-1017` | DeepSeek V4.1 Flash 1017 (the earlier release), UD-IQ2_XXS | built in | 306.4 GB |  |  |
 | `deepseek41-q2` | DeepSeek V4.1 Flash 1214, UD-Q2_K_XL | built in | 340.7 GB |  |  |
 | `deepseek41-q4` | DeepSeek V4.1 Flash 1214, UD-Q4_K_XL | built in | 512.7 GB |  |  |
-| `inkling-2-mini` | Inkling 2 Mini, Q4, images | built in | 18.6 GB | 52 GiB (512k context), 69 GiB (1M) | `inkling-2-mini`, `inkling-2-mini-1m` |
-| `nemochonk-nano-95b-a7b-q4` | NemoChonk Nano 95B-A7B Preview (a Mistral 5 Nano preview), Q4, MTP drafting, images | built in | 60.3 GB | 74 GiB (512k context), 84 GiB (1M) | `mistral5-nano`, `mistral5-nano-1m` |
+| `inkling-2-mini` | Inkling 2 Mini, Q4, images | built in | 18.6 GB | 53 GiB (512k context), 69 GiB (1M) | `inkling-2-mini`, `inkling-2-mini-1m` |
+| `nemochonk-nano-95b-a7b-q4` | NemoChonk Nano 95B-A7B Preview (a Mistral 5 Nano preview), Q4, MTP drafting, images | built in | 60.3 GB | 75 GiB (512k context), 84 GiB (1M) | `mistral5-nano`, `mistral5-nano-1m` |
 | `qwen27-q4` | Qwen3.8 27B, Q4 | built in | 19.7 GB | 53 GiB (256K context) | `qwen3.8-27b` |
 | `qwen27-q8` | Qwen3.8 27B, Q8 | built in | 33.5 GB | 65 GiB (256K context) | `qwen3.8-27b-q8` |
 | `flash-next-q4` | Qwen3.8 Flash-Next, Q4, images | built in | 112.6 GB | 109 GiB (256K context) | `flash-next` |
-| `qwen4-35b-a3b-q4` | Qwen4 35B-A3B, Q4, DFlash2 drafting, images | built in | 37.4 GB | 56 GiB (512k context), 67 GiB (1M) | `qwen4-35b`, `qwen4-35b-1m` |
-| `qwen4-35b-a3b-q8` | Qwen4 35B-A3B, Q8, DFlash2 drafting, images | built in | 63.4 GB | 69 GiB (512k context), 80 GiB (1M) | `qwen4-35b-q8`, `qwen4-35b-q8-1m` |
+| `qwen4-35b-a3b-q4` | Qwen4 35B-A3B, Q4, DFlash2 drafting, images | built in | 37.8 GB | 56 GiB (512k context), 67 GiB (1M) | `qwen4-35b`, `qwen4-35b-1m` |
+| `qwen4-35b-a3b-q8` | Qwen4 35B-A3B, Q8, DFlash2 drafting, images | built in | 64.6 GB | 69 GiB (512k context), 80 GiB (1M) | `qwen4-35b-q8`, `qwen4-35b-q8-1m` |
 | `diffusiongemma-26b` | DiffusionGemma 26B-A4B, block-diffusion text model | `diffusion_gemma` | by hand |  |  |
 | `diffusiongemma-26b-a4b-it` | DiffusionGemma 26B-A4B, block-diffusion text model | `diffusion_gemma` | by hand |  |  |
 | `flash-next-iq` | Qwen3.8 Flash-Next, UD-IQ4_XS GGUF, images | `flash_next_iq` | by hand |  |  |
@@ -98,7 +98,7 @@ as text models (`serve: llm`), but they aren't for chat. 4 models.
 | `granite-docling-v2-2b` | IBM Granite Docling V2 2B: documents to text | `granite` | 5.4 GB |  |  |
 | `granite-vision-5.0-4b` | IBM Granite Vision 5.0 4B: images to text | `granite` | 8.0 GB |  |  |
 | `lfm3-vl-2b` | LFM3-VL 2B: pictures to text. The checkpoint reads video too, which Gufo's extension doesn't yet | `lfm3` | 2.6 GB | 7 GiB | `lfm3-vl-2b` |
-| `unlimited-svg` | Baidu Unlimited-SVG: an image in, editable SVG out | `unlimited_svg` | 6.7 GB | 19 GiB | `unlimited-svg` |
+| `unlimited-svg` | Baidu Unlimited-SVG: an image in, editable SVG out | `unlimited_svg` | 6.7 GB | 22 GiB | `unlimited-svg` |
 
 ## Embeddings
 
@@ -139,7 +139,7 @@ Speech to text. 9 models.
 | `nemotron-3.5-transcribe` | NVIDIA Nemotron 3.5 Transcribe 30B-A4B: speakers, word times, overlapping speech | `call_diarization` | 22.0 GB |  |  |
 | `cohere-transcribe-2` | Cohere Transcribe 2 (2B), 14 languages, on the NPU | `cohere_transcribe` | 4.3 GB |  |  |
 | `lfm3-audio-2b` | LFM3-Audio 2B: transcription and speech in one model | `lfm3` | 2.4 GB | 6 GiB speaking, 4 GiB transcribing | `lfm3-audio-2b`, `lfm3-audio-2b-asr` |
-| `nemotron-3.5-asr` | NVIDIA Nemotron 3.5 ASR Streaming 0.6B | `nemotron_asr` | 2.6 GB | 2 GiB | `nemotron-3.5-asr` |
+| `nemotron-3.5-asr` | NVIDIA Nemotron 3.5 ASR Streaming 0.6B | `nemotron_asr` | 2.6 GB | 5 GiB | `nemotron-3.5-asr` |
 | `nemotron-3.5-asr-streaming-0.6b` | NVIDIA Nemotron 3.5 ASR Streaming 0.6B, 40 languages, uploads and live audio | `nemotron_asr` | by hand |  |  |
 | `dots-scribe` | dots.scribe 30B: speakers and timestamps as JSON segments | `vibevoice_asr` | 63.5 GB |  |  |
 | `dots-scribe-mini` | dots.scribe-mini (Qwen3-ASR 1.7B architecture): speakers and timestamps as JSON segments | `vibevoice_asr` | 4.7 GB |  |  |
@@ -153,8 +153,8 @@ Text to speech. 5 models.
 | --- | --- | --- | --- | --- | --- |
 | `qwen3-tts` | Qwen3-TTS 1.7B Base: voices cloned per request | built in | 4.5 GB | 9 GiB | `qwen3-tts-base` |
 | `fish-drama-3` | Fish Audio Drama-3, 35B MoE (3B active), speech and voice cloning | `fish_drama3` | by hand, 41.5 GB | 41 GiB, 84 to load | `fish-drama-3` |
-| `omnivoice` | k2-fsa OmniVoice: multilingual, voice design and cloning | `omnivoice` | 3.3 GB | 3 GiB | `omnivoice` |
-| `voxcpm2` | OpenBMB VoxCPM2: multilingual 48 kHz speech, voice design and cloning | `voxcpm` | 5.0 GB | 8 GiB | `voxcpm2` |
+| `omnivoice` | k2-fsa OmniVoice: multilingual, voice design and cloning | `omnivoice` | 3.3 GB | 4 GiB | `omnivoice` |
+| `voxcpm2` | OpenBMB VoxCPM2: multilingual 48 kHz speech, voice design and cloning | `voxcpm` | 5.0 GB | 12 GiB | `voxcpm2` |
 | `voxcpm2-q8` | OpenBMB VoxCPM2, Q8_0 GGUF | `voxcpm` | 3.0 GB |  |  |
 
 Gufo also serves Qwen3-TTS's CustomVoice (nine named voices) and VoiceDesign (a voice
@@ -169,16 +169,16 @@ Generation and edits. 11 models.
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
 | `qwen-image-2.1` | Qwen-Image 2.1: generation and edits | built in | 33.1 GB | 42 GiB | `qwen-image-2.1` |
-| `qwen-image-2.1-turbo` | Qwen-Image 2.1 Turbo: generation and edits, fewer steps | built in | 32.5 GB | 42 GiB | `qwen-image-2.1-turbo` |
-| `flux-2-klein-4b` | FLUX.2 Klein 4B, text-to-image, img2img and multi-reference edits | `flux_klein` | by hand, 16.0 GB | 25 GiB | `flux-2-klein-4b` |
+| `qwen-image-2.1-turbo` | Qwen-Image 2.1 Turbo: generation and edits, fewer steps | built in | 32.5 GB | 43 GiB | `qwen-image-2.1-turbo` |
+| `flux-2-klein-4b` | FLUX.2 Klein 4B, text-to-image, img2img and multi-reference edits | `flux_klein` | by hand, 16.0 GB | 27 GiB | `flux-2-klein-4b` |
 | `flux-2-klein-9b` | FLUX.2 Klein 9B | `flux_klein` | by hand, 34.7 GB | 43 GiB | `flux-2-klein-9b` |
 | `flux-2-klein-9b-kv` | FLUX.2 Klein 9B-KV | `flux_klein` | by hand, 34.7 GB | 46 GiB | `flux-2-klein-9b-kv` |
 | `flux-2-klein-base-4b` | FLUX.2 Klein Base 4B | `flux_klein` | by hand, 16.0 GB | 25 GiB | `flux-2-klein-base-4b` |
 | `flux-2-klein-base-9b` | FLUX.2 Klein Base 9B | `flux_klein` | by hand, 34.7 GB | 44 GiB | `flux-2-klein-base-9b` |
-| `flux-3-image-klein` | FLUX.3 Image Klein 5.6B | `flux_klein` | by hand, 20.3 GB | 28 GiB | `flux-3-image-klein` |
+| `flux-3-image-klein` | FLUX.3 Image Klein 5.6B | `flux_klein` | by hand, 20.3 GB | 31 GiB | `flux-3-image-klein` |
 | `flux-3-image-klein-base` | FLUX.3 Image Klein Base 5.6B | `flux_klein` | by hand, 20.3 GB | 29 GiB | `flux-3-image-klein-base` |
 | `krea-2-raw` | Krea 2 Raw 16B, text-to-image and img2img | `krea2` | by hand, 35.7 GB | 39 GiB | `krea-2-raw` |
-| `krea-2-turbo` | Krea 2 Turbo 16B, text-to-image and img2img | `krea2` | by hand, 35.7 GB | 39 GiB | `krea-2-turbo` |
+| `krea-2-turbo` | Krea 2 Turbo 16B, text-to-image and img2img | `krea2` | by hand, 35.7 GB | 41 GiB | `krea-2-turbo` |
 
 ## Video
 
@@ -194,21 +194,23 @@ Songs, with lyrics. 2 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
-| `yue2-3b` | YuE2 3B with the listening decoder | built in | 7.8 GB | 12 GiB | `yue2-3b` |
+| `yue2-3b` | YuE2 3B with the listening decoder | built in | 7.8 GB | 13 GiB | `yue2-3b` |
 | `yue2-3b-legacy` | YuE2 3B with the decoder of the published WildSongBench scores | built in | 7.8 GB |  |  |
 
 ## Decisions and analysis
 
-Verdicts, classifications, and readouts of a model's internals. 19 models.
+Verdicts, classifications, and readouts of a model's internals. 21 models.
 
 | Gufo ID | Model | Extension | Download | Memory loaded | Example |
 | --- | --- | --- | --- | --- | --- |
+| `clef-2-q4` | Cloudflare Clef-2: yes/no, choice and score questions over text, JSON or pictures, Q4 | built in | 33.9 GB | 30 GiB | `clef-2` |
+| `clef-2-q8` | Cloudflare Clef-2, Q8: a little closer to the official model, faster from about 1,000 tokens | built in | 50.0 GB |  |  |
 | `gemma-scope-2-270m-it` | Gemma 3 270M IT with Gemma Scope 2 sparse autoencoders (test size) | `gemmascope` | 0.7 GB |  |  |
 | `gemma-scope-2-27b-it` | Gemma 3 27B IT with Gemma Scope 2 sparse autoencoders | `gemmascope` | 56.3 GB |  |  |
 | `muse-glimmer-30b-jlens` | Jacobian lens of Meta Muse-Glimmer-30B: the tokens each layer is poised to say | `muse_legacy` | 64.1 GB |  |  |
 | `pplx-decider-flash-v1.3` | Perplexity pplx-decider-flash v1.3: yes/no, choice and score questions | `pplx_decider` | 7.0 GB | 7 GiB | `pplx-decider-flash-v1.3` |
 | `pplx-decider-flash-v1.3-int4` | Perplexity pplx-decider-flash v1.3, 4-bit feed-forward weights | `pplx_decider` | 6.2 GB |  |  |
-| `pplx-decider-v1.3` | Perplexity pplx-decider v1.3 (27B): yes/no, choice and score questions | `pplx_decider` | 32.6 GB | 32 GiB | `pplx-decider-v1.3` |
+| `pplx-decider-v1.3` | Perplexity pplx-decider v1.3 (27B): yes/no, choice and score questions | `pplx_decider` | 32.6 GB | 33 GiB | `pplx-decider-v1.3` |
 | `pplx-decider-v1.3-int4` | Perplexity pplx-decider v1.3 (27B), 4-bit feed-forward weights | `pplx_decider` | 23.3 GB |  |  |
 | `privacy-filter` | OpenAI Privacy Filter: finds and redacts personal data and secrets | `privacy_filter` | 2.8 GB | 3 GiB | `privacy-filter` |
 | `qwen3.8-27b-jlens` | Jacobian-lens readout for Qwen3.8 27B: per-layer next-token predictions | `qwen38_jlens` | by hand |  |  |
@@ -216,7 +218,7 @@ Verdicts, classifications, and readouts of a model's internals. 19 models.
 | `qwen38-27b-jlens-q8` | Qwen3.8 27B, Q8, with the eyes-ml Jacobian lens | `qwen38_jlens` | 34.8 GB |  |  |
 | `qwen3-4b-saferl` | Qwen3-4B-SafeRL: safety-aligned completions, through the decision route | `qwen3_guard` | 8.1 GB |  |  |
 | `qwen3guard-gen-0.6b` | Qwen3Guard-Gen 0.6B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 1.5 GB |  |  |
-| `qwen3guard-gen-4b` | Qwen3Guard-Gen 4B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 8.8 GB | 10 GiB | `qwen3guard-gen-4b` |
+| `qwen3guard-gen-4b` | Qwen3Guard-Gen 4B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 8.8 GB | 11 GiB | `qwen3guard-gen-4b` |
 | `qwen3guard-gen-8b` | Qwen3Guard-Gen 8B: Safe, Unsafe or Controversial, with categories | `qwen3_guard` | 16.4 GB |  |  |
 | `qwen3guard-stream-0.6b` | Qwen3Guard-Stream 0.6B: moderates a reply as it's written, on the NPU | `qwen3_guard` | 1.2 GB |  |  |
 | `qwen3guard-stream-4b` | Qwen3Guard-Stream 4B: moderates a reply as it's written | `qwen3_guard` | 8.1 GB |  |  |
@@ -225,25 +227,29 @@ Verdicts, classifications, and readouts of a model's internals. 19 models.
 
 ## Not yet for this Gufo
 
-These extensions have no reviewed release for Gufo 0.45.0's extension API, so their models
-aren't listed above. One would add a kind no model above serves: upscaling. Nothing in the
-registry serves 3D.
+These extensions have no reviewed release for Gufo 0.46.0's extension API, so their models
+aren't listed above. Two would add a kind no model above serves: upscaling, and song audio to a
+score. Nothing in the registry serves 3D.
 
 | Extension | What it serves |
 | --- | --- |
 | `ace_step` | ACE-Step 1.5 XL music generation |
-| `clef2` | Cloudflare's Clef-2 decision model |
+| `clef2` | Cloudflare's Clef-2 decision model, which Gufo now has built in as `clef_2` |
 | `ideogram46` | Ideogram 4.6 dev text to image and edits |
 | `ming_image` | inclusionAI Ming-Image-0.2-Design text to image |
 | `nemochonk_exl3` | NemoChonk Nano 95B-A7B in EXL3 (2.18 to 3.16 bpw), MTP, vision and LoRAs |
+| `sheetsage2` | SheetSage2, song audio to an editable ABC score |
 | `upscale` | Real-ESRGAN x2 and x4 image and video upscaling |
+| `whisper_turbo` | OpenAI Whisper large-v3-turbo speech recognition |
 
 ## Extensions that don't build in Gufo's container
 
 `gufo extension install`, which `pull` runs in the `gufo-runtime` container, built 12 of the 16
 extensions tried on 2026-12-28 with Gufo 0.45.0: `fish_drama3`, `flux_klein`, `hy4flash`,
 `krea2`, `lfm3`, `muse_glimmer`, `nemotron_asr`, `omnivoice`, `pplx_decider`,
-`qwen3_vl_retrieval`, `unlimited_svg` and `voxcpm`. The other extensions weren't tried.
+`qwen3_vl_retrieval`, `unlimited_svg` and `voxcpm`. All twelve built again with 0.46.0 on
+2026-12-31, and so did `qwen3_guard` and, by the command below, `privacy_filter`. The other
+extensions weren't tried.
 
 These four stop at configure, because they need something the image doesn't ship:
 
@@ -264,7 +270,7 @@ them. Once, before `multi-gufo pull privacy-filter`:
 ```sh
 podman run --rm --userns=keep-id:uid=1000,gid=1000 \
   -v gufo-extensions:/home/gufo/.local/share/gufo/extensions \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 sh -ec '
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0 sh -ec '
     rust=$(ls -d /nix/store/*-rust-minimal-*/bin | head -1)
     git clone --quiet https://github.com/mecattaf/privacy-filter-gufo-extension /tmp/src
     git -C /tmp/src checkout --quiet 1ea2437492b12974413c81f253690cdaf6a86c92   # release 0.2.0

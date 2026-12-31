@@ -90,6 +90,16 @@ var ReservedArgs = map[string]string{
 	"--cache-disk-bytes":  "use cache.disk_gib",
 }
 
+// repeatable reports whether Gufo takes option more than once: the LoRAs of an
+// image model and the voices of a speech one, each with its settings.
+func repeatable(option string) bool {
+	switch option {
+	case "--lora", "--lora-default", "--lora-sigmas", "--voice", "--voice-lang", "--voice-text":
+		return true
+	}
+	return false
+}
+
 // Stack is the whole stack file.
 type Stack struct {
 	Version   int              `yaml:"version"`
@@ -613,10 +623,16 @@ func (st *Stack) Validate() ([]string, error) {
 				fail(field+".env", "%q is not a variable name", key)
 			}
 		}
+		given := map[string]int{}
 		for _, arg := range m.Args {
 			flag, _, _ := strings.Cut(arg, "=")
 			if why, reserved := ReservedArgs[flag]; reserved {
 				fail(field+".args", "%s is set by multi-gufo (%s)", flag, why)
+			}
+			if strings.HasPrefix(flag, "--") && !repeatable(flag) {
+				if given[flag]++; given[flag] == 2 {
+					warn(field+".args", "%s is given more than once: since 0.46.0 Gufo refuses to start then, where it used to take the last one", flag)
+				}
 			}
 			if strings.Contains(arg, PlaceholderWeights) && !IsPath(m.Model) {
 				fail(field+".args", "%s is the path of a model given as one; %s is in Gufo's store, which is %s", PlaceholderWeights, m.Model, "{models}")

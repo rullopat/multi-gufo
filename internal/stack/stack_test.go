@@ -393,6 +393,51 @@ models:
 	}
 }
 
+// Gufo 0.46.0 refuses an option given twice, but for the few that take
+// several values.
+func TestStack_WarnsOfRepeatedArgs(t *testing.T) {
+	for _, tc := range []struct {
+		args string
+		want string // the option warned about, once
+	}{
+		{args: `[--context, "4096", --sessions, "1"]`},
+		{args: `[--context, "4096", --context, "8192"]`, want: "--context"},
+		{args: `[--context, "4096", --context=8192, --context, "1024"]`, want: "--context"},
+		{args: `[--voice, "anna=anna.wav", --voice, "ben=ben.wav", --voice-text, "anna=Hi", --voice-text, "ben=Hi"]`},
+		{args: `[--lora, a=a.gguf, --lora, b=b.gguf]`},
+		{args: `["1", "1"]`},
+	} {
+		t.Run(tc.args, func(t *testing.T) {
+			st := parse(t, `
+gufo: {image: gufo-runtime:test}
+machine: {memory_gib: 100}
+models:
+  voice:
+    model: qwen3-tts
+    serve: tts
+    memory_gib: 9
+    args: `+tc.args+`
+`)
+			warnings, err := st.Validate()
+			if err != nil {
+				t.Fatalf("Validate: %v", err)
+			}
+			var got []string
+			for _, w := range warnings {
+				if strings.Contains(w, "models.voice.args") {
+					got = append(got, w)
+				}
+			}
+			switch {
+			case tc.want == "" && len(got) > 0:
+				t.Errorf("unexpected warnings: %q", got)
+			case tc.want != "" && (len(got) != 1 || !strings.Contains(got[0], tc.want+" is given more than once")):
+				t.Errorf("warnings %q, want one about %s", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestStack_ReasoningDefault(t *testing.T) {
 	// One text model, with the capabilities and args a case gives it.
 	stackWith := func(capabilities, args string) *Stack {

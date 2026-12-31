@@ -139,6 +139,11 @@
        {"role": "weights", "option": "--model", "repo": "LiquidAI/d1-Omni-2B-GGUF", "revision": "c53ae0b1f92b17065e9158d34019c9ca1ea5bcf8", "entry": "d1-Omni-2B-Q8_0.gguf", "files": []},
        {"role": "mmproj", "option": "--mmproj", "repo": "LiquidAI/d1-Omni-2B-GGUF", "revision": "c53ae0b1f92b17065e9158d34019c9ca1ea5bcf8", "entry": "mmproj-d1-Omni-2B-BF16.gguf", "files": []}
      ]},
+    {"id": "clef-2-q4", "extension": "clef_2", "extension_version": "0.1.0",
+     "components": [
+       {"role": "weights", "option": "--model", "repo": "ggml-org/Clef-2-GGUF", "revision": "0f829642292033e265c970c513f618e83ae95078", "entry": "Clef-2-Q4_K_M.gguf", "files": []},
+       {"role": "mmproj", "option": "--mmproj", "repo": "ggml-org/Clef-2-GGUF", "revision": "0f829642292033e265c970c513f618e83ae95078", "entry": "mmproj-Clef-2-BF16.gguf", "files": []}
+     ]},
     {"id": "pplx-decider-flash-v1.3", "extension": "pplx_decider", "extension_version": "0.2.0",
      "components": [
        {"role": "weights", "option": "--model", "repo": "ConjunctionCreature/pplx-decider-flash-v1.3-GGUF", "revision": "6b27a0201ffa54c9a79da67eaf170eecb38482b6", "entry": "pplx-decider-flash-v1.3-Q8_0-bf16out.gguf", "files": []},

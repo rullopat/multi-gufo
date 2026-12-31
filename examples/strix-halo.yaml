@@ -10,8 +10,8 @@
 #   multi-gufo pull     -f examples/strix-halo.yaml recommended   # and the others worth having
 #   multi-gufo gen      -f examples/strix-halo.yaml -o llama-swap.yaml
 #
-# The memory_gib figures were measured on a Strix Halo with 128 GiB and Gufo
-# 0.45.0 (multi-gufo measure, 2026-12-25). They are what llama-swap's
+# The memory_gib figures were measured on a Strix Halo with 128 GiB, the last
+# time with Gufo 0.46.0 (multi-gufo measure, 2026-12-31). They are what llama-swap's
 # capacity router plans with: run multi-gufo measure -write on your machine,
 # and again after changing a model's context, sessions or cache.
 version: 1
@@ -19,7 +19,7 @@ version: 1
 gufo:
   runtime: podman # podman, docker or native
   # Pin the release: a restart of llama-swap should not change Gufo.
-  image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0
+  image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0
   models_dir: ~/.local/share/gufo/models # GUFO_MODELS_DIR, shared with gufo model
   data_dir: ~/.local/share/multi-gufo # one directory per model: disk cache, video jobs
   npu: true # pass the XDNA NPU (/dev/accel/accel0); false on hosts without it
@@ -101,7 +101,7 @@ models:
     aliases: [inkling]
     # Measured: 33.3 GiB at load, and up to 12.5 GiB more as a conversation
     # fills its 524,288-token context, plus the RAM cache below.
-    memory_gib: 52
+    memory_gib: 53
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, dflash2, --context, 524288, --sessions, 1]
@@ -138,7 +138,8 @@ models:
     model: nemochonk-nano-95b-a7b-q4
     description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting
     components: [mtp, mmproj] # the MTP layer, and the projector for images
-    memory_gib: 74 # 66.1 GiB at load, up to 1.0 more as its 524,288 tokens fill
+    memory_gib: 75 # 66.1 GiB at load, up to 1.0 more as its 524,288 tokens fill
+    gpu_queues: 4 # one more than other text models, since Gufo 0.46.0
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, mtp, --context, 524288, --sessions, 1]
@@ -149,6 +150,7 @@ models:
     description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting, 1M context
     components: [mtp, mmproj] # the MTP layer, and the projector for images
     memory_gib: 84 # 66.3 GiB at load, up to 10.7 more as its 1,048,576 tokens fill
+    gpu_queues: 4 # one more than other text models, since Gufo 0.46.0
     ttl: 1800
     cache: {ram_gib: 2}
     args: [--speculative, mtp, --context, 1048576, --sessions, 1]
@@ -312,7 +314,7 @@ models:
     model: qwen-image-2.1-turbo
     aliases: [image]
     serve: image
-    memory_gib: 42
+    memory_gib: 43
     ttl: 600
 
   # The full checkpoint: 40 steps by default, slower than Turbo and finer.
@@ -346,7 +348,7 @@ models:
     aliases: [music]
     description: YuE2 3B, songs from a style and lyrics (CC BY-NC)
     serve: audio-generation
-    memory_gib: 12
+    memory_gib: 13
     evict_cost: 20
     ttl: 900
     args: [--root, "{data}/jobs", --ttl, 3600]
@@ -359,7 +361,7 @@ models:
     aliases: [guard, moderation]
     description: Qwen3Guard-Gen 4B, safety verdicts on prompts and replies
     serve: decision
-    memory_gib: 10
+    memory_gib: 11
     gpu_queues: 3 # measured with requests running; decision defaults to 5
     ttl: 900
 
@@ -402,7 +404,7 @@ models:
     aliases: [transcribe-live]
     description: NVIDIA Nemotron 3.5 ASR Streaming 0.6B, 40 languages, uploads and live audio
     serve: asr
-    memory_gib: 2
+    memory_gib: 5
     ttl: 300
 
   # Three more voices. VoxCPM2 speaks at 48 kHz, in a voice described in the
@@ -411,7 +413,7 @@ models:
     model: voxcpm2
     description: OpenBMB VoxCPM2, 48 kHz, a voice described in instructions or cloned
     serve: tts
-    memory_gib: 8
+    memory_gib: 12
     gpu_queues: 3
     ttl: 300
     capabilities: {voices: [auto, voice-design]}
@@ -423,7 +425,7 @@ models:
     model: omnivoice
     description: k2-fsa OmniVoice, a voice from attributes or cloned (CC BY-NC)
     serve: tts
-    memory_gib: 3
+    memory_gib: 4
     ttl: 300
     capabilities: {voices: [auto, voice-design]}
 
@@ -519,9 +521,25 @@ models:
     description: Perplexity pplx-decider v1.3 (27B), yes/no, choice, score and locate questions
     components: [mmproj, locate]
     serve: decision
-    memory_gib: 32
+    memory_gib: 33
     ttl: 600
     args: [--decider-mode, isolated]
+
+  # Cloudflare's Clef-2: yes/no (noul), choice and score questions over text,
+  # JSON or pictures, each option with its probability, all the questions of a
+  # request in one pass (POST /v1/systemone). Built into Gufo since 0.46.0,
+  # on the Qwen4 35B-A3B backbone, so it knows more than the decider above and
+  # takes more memory: 23 GiB once loaded and 27 with a prompt that fills its
+  # context (measure only loads it). A state longer than --context is cut at
+  # its end without an error. 33.9 GB.
+  clef-2:
+    model: clef-2-q4
+    description: Cloudflare Clef-2, yes/no, choice and score questions with a probability for each option
+    components: [mmproj] # pictures
+    serve: decision
+    memory_gib: 30
+    ttl: 600
+    args: [--context, 16384]
 
   # Finds personal data in text (POST /v1/systemone): names, addresses,
   # numbers, secrets, each with its span. It runs on the NPU, not the GPU, so
@@ -543,7 +561,7 @@ models:
     model: unlimited-svg
     aliases: [svg]
     description: Baidu Unlimited-SVG, a picture to SVG markup
-    memory_gib: 19
+    memory_gib: 22
     ttl: 600
     cache: {ram_gib: 1}
     args: [--context, 32768, --sessions, 1]
@@ -564,7 +582,7 @@ models:
     aliases: [image-fast]
     description: FLUX.2 Klein 4B, 4 steps, images and edits
     serve: image
-    memory_gib: 25
+    memory_gib: 27
     ttl: 600
     args: [--flux-quant, bf16]
 
@@ -611,7 +629,7 @@ models:
         files: ["*.md", modular_model_index.json, text_encoder, transformer, vae]
     description: FLUX.3 Image Klein, 16 steps, images and edits (FLUX Kommunity License)
     serve: image
-    memory_gib: 28
+    memory_gib: 31
     ttl: 600
     args: [--flux-quant, bf16]
 
@@ -679,7 +697,7 @@ models:
         files: ["*.md", LICENSE.pdf, model_index.json, scheduler, text_encoder, tokenizer, transformer, vae]
     description: Krea 2 Turbo, 8 steps, images
     serve: image
-    memory_gib: 39
+    memory_gib: 41
     ttl: 600
     args: [--krea2-quant, bf16]
 
@@ -791,15 +809,16 @@ groups:
   # (embedding, reranking, speech to text, text to speech, decision) and a
   # studio model for each (image, music, video; nothing serves 3D yet).
   # Qwen3-TTS comes as its three checkpoints, since each does one thing: named
-  # voices, a voice described, a voice cloned. Listed in the order to download
-  # them, chat first and then by size: about 638 GB, 306 of them
+  # voices, a voice described, a voice cloned. Decisions come as a small model
+  # that stays beside larger ones, and clef-2, the one Gufo has built in. Listed in the order to download
+  # them, chat first and then by size: about 673 GB, 306 of them
   # deepseek-v4.1-flash.
   default: [qwen4-35b, embeddinggemma-2, qwen3-reranker-0.6b, qwen3-asr, qwen3-tts-customvoice,
     qwen3-tts-voicedesign, qwen3-tts-base, pplx-decider-flash-v1.3, lfm3-1.7b, qwen-image-2.1-turbo,
-    yue2-3b, qwen3.8-27b, mistral5-nano, minimax-h3, deepseek-v4.1-flash]
+    yue2-3b, clef-2, qwen3.8-27b, mistral5-nano, minimax-h3, deepseek-v4.1-flash]
   # default and the most significant model of everything else Gufo serves on
   # this machine: every model made for serving that no other one here covers.
-  # About 1,240 GB; flash-next and hy4.1-flash each take the whole machine,
+  # About 1,274 GB; flash-next and hy4.1-flash each take the whole machine,
   # like deepseek-v4.1-flash. Three are gated on Hugging Face
   # (flux-2-klein-9b-kv, flux-3-image-klein, krea-2-turbo).
   recommended: [default,
@@ -812,7 +831,7 @@ groups:
   # Checkpoints made to be trained further, which serve slowly: 107 GB. All
   # but flux-2-klein-base-4b are gated on Hugging Face.
   fine-tuning: [flux-2-klein-base-4b, flux-2-klein-base-9b, flux-3-image-klein-base, krea-2-raw]
-  # Every model here, about 1,481 GB: recommended, fine-tuning, the Q8
+  # Every model here, about 1,517 GB: recommended, fine-tuning, the Q8
   # variants, flux-2-klein-9b, which flux-2-klein-9b-kv covers (an image as
   # fast, an edit faster), and privacy-filter, whose extension pull can't
   # build before a step by hand.

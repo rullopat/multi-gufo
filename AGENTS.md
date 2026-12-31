@@ -83,10 +83,11 @@ checksums. Move that version with the stack's llama-swap.
 - The example's groups are named for their purpose. `default`: one model of each of Gufo's types,
   after the figure in its `docs/models/README.md`: a text model per class (frontier, large MoE,
   medium dense, medium MoE, small), a companion per task (embedding, reranking, speech to text,
-  text to speech as Qwen3-TTS's three checkpoints, decision) and a studio model per task (image,
-  video, music; nothing serves 3D). `recommended`: also every other model made for serving that no
-  other one covers. `fine-tuning`: checkpoints made to be trained further, not served (the FLUX
-  Klein Base ones, Krea 2 Raw). `all`: every model, so also the Q8 variants, a model another
+  text to speech as Qwen3-TTS's three checkpoints, decision as `clef-2`, which that figure names,
+  and `pplx-decider-flash-v1.3`, small enough to stay beside most models) and a studio model per
+  task (image, video, music; nothing serves 3D). `recommended`: also every other model made for
+  serving that no other one covers. `fine-tuning`: checkpoints made to be trained further, not
+  served (the FLUX Klein Base ones, Krea 2 Raw). `all`: every model, so also the Q8 variants, a model another
   covers once a measurement shows it (FLUX.2 Klein 9B-KV over 9B), and `privacy-filter`, which
   `pull` can't install unattended. A superseded model that stays would get a `legacy` group; the
   stack refuses an empty one.
@@ -94,8 +95,8 @@ checksums. Move that version with the stack's llama-swap.
 ## What we know about Gufo
 
 Read in Gufo's source at main `481dc4a`, just after v0.43.0, on 2026-12-18, and checked again
-against v0.44.0 on 2026-12-20 (MG-012) and v0.45.0 on 2026-12-24 (MG-016). Check again when the
-stack's image changes.
+against v0.44.0 on 2026-12-20 (MG-012), v0.45.0 on 2026-12-24 (MG-016) and v0.46.0 on 2026-12-31
+(MG-026). Check again when the stack's image changes.
 
 - `gufo serve [server options] <modality> [model options]` serves one model per process.
   multi-gufo puts `--host` and `--port` before the modality and everything else after, as
@@ -118,6 +119,9 @@ stack's image changes.
   ownership unavailable". It creates `LOCK` and the folder `v2` when they are missing
   (`runtime/cache/disk.cpp`, 0.45.0), so `clear` takes the same lock, deletes everything but
   `LOCK`, and leaves the folder as a first start finds it.
+- Since 0.46.0 an option given twice stops Gufo at start (the last one used to win), but for those
+  that take several values: `--served-model-name`, `--lora…` and `--voice…`. `Validate` warns of it
+  in `args`; `ReservedArgs` keeps `args` from repeating what `gen` writes.
 - `--served-model-name` repeats for aliases on every modality. On `video` (checked on 0.45.0) a
   served name means plain `minimax-h3`, so `gen` leaves out names that start with it: some of
   Gufo's own select a speed preset.
@@ -128,6 +132,9 @@ stack's image changes.
   takes half the memory free at load, up to 32 GiB, unless `--cache-ram-bytes` sets it; it gives
   memory back when other processes need it. `--cache-disk DIR` survives restarts, one server
   per directory: restoring 24,866 tokens took 1.8 s against about 50 s from scratch.
+- Since 0.46.0 a server logs `cannot pin host memory: the system refuses it` when it can't use
+  `io_uring`, which podman's default seccomp profile blocks (0.45.0 failed in silence). It works
+  without; allowing it takes a profile of one's own (Gufo's `docs/install/container.md`).
 - At most 4 HIP processes fit on the GPU: past 8 hardware compute queues it stays busy at idle,
   about 26 W more. Four can already be too many: on 2026-12-19 chat, embed, rerank and asr
   took 3, 3, 3 and 2 queues (KFD's count, MG-002), and the GPU sat at 100% busy at idle. The stack's
@@ -168,7 +175,7 @@ stack's image changes.
   `muse_glimmer`, 334 s for `hy4flash`), so `pull` runs it only for a missing one. After an
   image change `gufo extension update` rebuilds it, since a module matches one Gufo build
   (MG-009).
-- 34 of the registry's 112 entries (0.45.0, 2026-12-28) are no model Gufo can install
+- 34 of the registry's 114 entries (0.46.0, 2026-12-31) are no model Gufo can install
   (`downloadable: false`): they name what an extension serves, and leave the listing once it is
   installed. The stack gives such a model as a path with `sources`, an `entry` when `--model`
   isn't the path itself, and its `extension`; `gufo extension list --json` says whether that one
@@ -176,22 +183,23 @@ stack's image changes.
 - Gufo leaves a folder in its store that `installed.json` doesn't list alone: `gufo model clean`
   says "not in installed.json; delete it yourself", with `--delete` too (0.45.0, tried
   2026-12-31). So the example keeps the models given as a path there, in one folder with the rest.
-- Four extensions don't build in the gufo-runtime image (0.45.0): `granite` and `vibevoice_asr`
+- Four extensions don't build in the gufo-runtime image (0.45.0, `privacy_filter` again on 0.46.0): `granite` and `vibevoice_asr`
   want AOTriton and `call_diarization` the NeMo-Speech.cpp SDK, both built with Nix and loaded
   when serving; `privacy_filter` wants its Rust crates fetched first, which the image's own
   Cargo can do ([docs/models.md](docs/models.md) has the command).
 - An extension's model can take more queues than its kind's built-in server: beside a loaded
   model (2026-12-28) the Qwen3-VL embedding and reranking models took 5 compute queues and
   VoxCPM2 3, so the example sets their `gpu_queues`; `privacy-filter` runs on the NPU and takes
-  none. `unlimited-svg` is a text model that refuses text: one picture per request.
+  none. A built-in one can too: Mistral 5 Nano takes 4 since 0.46.0. `unlimited-svg` is a text
+  model that refuses text: one picture per request.
 - Vision models (`lfm3-vl-2b`, `unlimited-svg`, the Granite ones) are served as `llm` but made
   to understand pictures, so the docs list them as vision, not text. LFM3-VL's extension reads
   text and still pictures; the checkpoint also takes video, which the extension doesn't read.
 - A model can need far more memory while it loads than after: `fish-drama-3` keeps its whole file
   mapped beside the GPU's copy, 77 GiB for a model of 41, and never finished loading beside
   `qwen4-35b` (2026-12-31). `MemAvailable` counts mapped pages as free, so `measure` adds the
-  mapped files to the GPU's memory (`WITH FILE`, MG-025); Muse Glimmer is the only other one that
-  needs it. The example has 84 GiB for `fish-drama-3`, by hand: the 79 `measure` proposes let
+  mapped files to the GPU's memory (`WITH FILE`, MG-025); Muse Glimmer needs it too, and by a few GiB
+  VoxCPM2, Unlimited-SVG and Nemotron 3.5 ASR. The example has 84 GiB for `fish-drama-3`, by hand: the 79 `measure` proposes let
   `pplx-decider-v1.3` stay, and on a desktop that left 100 to 103 GiB free the two stalled.
 - An image edit takes more memory than a new image (2026-12-28, FLUX.2 Klein 9B-KV: 41 GiB
   against 36; Qwen-Image 2.1: 37 against 33), so `measure` makes an image and then edits it. A

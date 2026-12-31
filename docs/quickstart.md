@@ -77,15 +77,16 @@ Its default models are one of each of
 [Gufo's types](https://github.com/gufo-org/gufo/blob/main/docs/models/README.md#choose-a-model):
 a text model of each class, a companion for each task and a studio model for each kind of
 media but 3D, which no model serves yet. Qwen3-TTS comes as its three checkpoints, since each
-does one thing: named voices, a voice described, a voice cloned. Each is named after itself, and the alias in brackets
-says what it is for; requests and commands take either:
+does one thing: named voices, a voice described, a voice cloned. Decisions come as a small model
+that stays beside larger ones, and Clef-2, a larger one. Each is named after itself, and the alias in
+brackets says what it is for; requests and commands take either:
 
 | Type | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- | --- |
-| Medium MoE | `qwen4-35b` (`chat`) | Qwen4 35B-A3B, text and images, 524,288-token context | 37.4 GB | 56 GiB |
+| Medium MoE | `qwen4-35b` (`chat`) | Qwen4 35B-A3B, text and images, 524,288-token context | 37.8 GB | 56 GiB |
 | Small | `lfm3-1.7b` | LFM3 1.7B, a small text model | 2.2 GB | 7 GiB |
 | Medium dense | `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 53 GiB |
-| Large MoE | `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 524,288-token context | 60.3 GB | 74 GiB |
+| Large MoE | `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 524,288-token context | 60.3 GB | 75 GiB |
 | Frontier | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 524,288-token context | 306.4 GB | 108 GiB |
 | Embedding | `embeddinggemma-2` (`embed`) | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | Reranking | `qwen3-reranker-0.6b` (`rerank`) | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 2 GiB |
@@ -94,11 +95,12 @@ says what it is for; requests and commands take either:
 | Text to speech | `qwen3-tts-voicedesign` (`speech-design`) | Qwen3-TTS VoiceDesign, a voice described in the request's `instructions` | 4.5 GB | 9 GiB |
 | Text to speech | `qwen3-tts-base` (`speech-clone`) | Qwen3-TTS Base, a voice cloned from a recording sent with each request | 4.5 GB | 9 GiB |
 | Decision | `pplx-decider-flash-v1.3` (`decide`) | pplx-decider-flash v1.3, yes/no, choice, score and locate questions | 7.0 GB | 7 GiB |
-| Image | `qwen-image-2.1-turbo` (`image`) | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 42 GiB |
+| Decision | `clef-2` | Cloudflare Clef-2, yes/no, choice and score questions over text, JSON or pictures, with a probability for each option | 33.9 GB | 30 GiB |
+| Image | `qwen-image-2.1-turbo` (`image`) | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 43 GiB |
 | Video | `minimax-h3` (`video`) | MiniMax H3, video | 144.1 GB | 52 GiB |
-| Music | `yue2-3b` (`music`) | YuE2 3B, songs from a style and lyrics | 7.8 GB | 12 GiB |
+| Music | `yue2-3b` (`music`) | YuE2 3B, songs from a style and lyrics | 7.8 GB | 13 GiB |
 
-They take about 638 GB of disk, 306 of them `deepseek-v4.1-flash`, and the example lists more
+They take about 673 GB of disk, 306 of them `deepseek-v4.1-flash`, and the example lists more
 (step 4). Only 112 GiB can be loaded at once, so the larger ones run nearly alone: llama-swap
 unloads the other models to load them, and loads those again on their next request. You
 don't need all of them: the stack can list models you never install. Only installed models are served (step 5), so leave the file as it is and
@@ -113,13 +115,13 @@ explains every field.
 
 The example's models come in four groups (`groups` in the stack):
 
-- `default`: the fifteen models above, one of each of Gufo's types, about 638 GB.
+- `default`: the sixteen models above, one of each of Gufo's types, about 673 GB.
 - `recommended`: `default` plus the most significant model of everything else Gufo serves on
-  this machine, about 1,240 GB: every model made for serving that no other one here covers.
+  this machine, about 1,274 GB: every model made for serving that no other one here covers.
   The next two tables list them.
 - `fine-tuning`: four checkpoints made to be trained further, which serve slowly, about
   107 GB (the third table below).
-- `all`: every model in the example, about 1,481 GB: `recommended`, `fine-tuning`, the Q8
+- `all`: every model in the example, about 1,517 GB: `recommended`, `fine-tuning`, the Q8
   variants, `flux-2-klein-9b` and `privacy-filter`.
 
 `recommended` adds four models that Gufo installs itself: a second medium MoE, the largest
@@ -127,10 +129,10 @@ Qwen, full-quality images and safety verdicts.
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 524,288-token context | 18.6 GB | 52 GiB |
+| `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 524,288-token context | 18.6 GB | 53 GiB |
 | `flash-next` | Qwen3.8 Flash-Next, the largest Qwen, text and images, 262,144-token context | 112.6 GB | 109 GiB |
 | `qwen-image-2.1` (`image-full`) | Qwen-Image 2.1, 40 steps: slower than `qwen-image-2.1-turbo` and finer | 33.1 GB | 42 GiB |
-| `qwen3guard-gen-4b` (`guard`) | Qwen3Guard-Gen 4B, safety verdicts on prompts and replies | 8.8 GB | 10 GiB |
+| `qwen3guard-gen-4b` (`guard`) | Qwen3Guard-Gen 4B, safety verdicts on prompts and replies | 8.8 GB | 11 GiB |
 
 It also adds what those can't do. Each of these comes from a Gufo extension, which `pull`
 builds first (a minute or two each, once), as it does for `lfm3-1.7b` and
@@ -140,20 +142,20 @@ builds first (a minute or two each, once), as it does for `lfm3-1.7b` and
 | --- | --- | --- | --- |
 | `qwen3-vl-embedding-8b` (`embed-image`) | Qwen3-VL-Embedding 8B, embeddings of text and pictures | 16.3 GB | 18 GiB |
 | `qwen3-vl-reranker-8b` (`rerank-image`) | Qwen3-VL-Reranker 8B, reranking of text and pictures | 17.6 GB | 12 GiB |
-| `nemotron-3.5-asr` (`transcribe-live`) | Nemotron 3.5 ASR Streaming, transcription as the audio arrives, 40 languages | 2.6 GB | 2 GiB |
-| `voxcpm2` | VoxCPM2, 48 kHz speech in a voice described or cloned | 5.0 GB | 8 GiB |
-| `omnivoice` | OmniVoice, speech in a voice from attributes or cloned (CC BY-NC) | 3.3 GB | 3 GiB |
+| `nemotron-3.5-asr` (`transcribe-live`) | Nemotron 3.5 ASR Streaming, transcription as the audio arrives, 40 languages | 2.6 GB | 5 GiB |
+| `voxcpm2` | VoxCPM2, 48 kHz speech in a voice described or cloned | 5.0 GB | 12 GiB |
+| `omnivoice` | OmniVoice, speech in a voice from attributes or cloned (CC BY-NC) | 3.3 GB | 4 GiB |
 | `fish-drama-3` | Fish Audio Drama-3, expressive speech with tags such as `[laughs]`; not beside a large model | 41.5 GB | 41 GiB, 84 to load |
 | `lfm3-vl-2b` | LFM3-VL 2B, a small vision model: it describes pictures and answers questions about them | 2.6 GB | 7 GiB |
 | `lfm3-audio-2b`, `lfm3-audio-2b-asr` | LFM3-Audio 2B, speech out and speech in from one download | 2.4 GB | 6 and 4 GiB |
 | `d1-omni-2b` | d1-Omni 2B, decisions over text, pictures and audio | 2.5 GB | 4 GiB |
-| `pplx-decider-v1.3` | pplx-decider v1.3 (27B), the same questions, answered better and slower | 32.6 GB | 32 GiB |
-| `unlimited-svg` (`svg`) | Unlimited-SVG, a vision model: a picture to SVG markup | 6.7 GB | 19 GiB |
-| `flux-2-klein-4b` (`image-fast`) | FLUX.2 Klein 4B, an image in about 7 s, an edit in about 14 s | 16.0 GB | 25 GiB |
+| `pplx-decider-v1.3` | pplx-decider v1.3 (27B), the same questions, answered better and slower | 32.6 GB | 33 GiB |
+| `unlimited-svg` (`svg`) | Unlimited-SVG, a vision model: a picture to SVG markup | 6.7 GB | 22 GiB |
+| `flux-2-klein-4b` (`image-fast`) | FLUX.2 Klein 4B, an image in about 7 s, an edit in about 14 s | 16.0 GB | 27 GiB |
 | `flux-2-klein-9b` | FLUX.2 Klein 9B, an image in about 12 s, more faithful than 4B (non-commercial, gated). In `all` only | 34.7 GB | 43 GiB |
 | `flux-2-klein-9b-kv` | FLUX.2 Klein 9B-KV, the 9B with faster edits from reference pictures (non-commercial, gated) | 34.7 GB | 46 GiB |
-| `flux-3-image-klein` | FLUX.3 Image Klein, images and edits (FLUX Kommunity License, gated) | 20.3 GB | 28 GiB |
-| `krea-2-turbo` | Krea 2 Turbo, another image model, an image in about 27 s, takes LoRAs (gated) | 35.7 GB | 39 GiB |
+| `flux-3-image-klein` | FLUX.3 Image Klein, images and edits (FLUX Kommunity License, gated) | 20.3 GB | 31 GiB |
+| `krea-2-turbo` | Krea 2 Turbo, another image model, an image in about 27 s, takes LoRAs (gated) | 35.7 GB | 41 GiB |
 | `muse-glimmer-1.5-30b` | Muse Glimmer 1.5 30B, dense, text and images, 524,288-token context | 17.8 GB | 21 GiB, 34 to load |
 | `hy4.1-flash` | Tencent Hy4.1 Flash, a large MoE with its drafter, 262,144-token context; nothing else fits beside it | 171 GB | 110 GiB |
 
@@ -186,13 +188,13 @@ can build it. And the Q8 variants of two text models:
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `qwen4-35b-q8` | Qwen4 35B-A3B, Q8: a little better than `qwen4-35b`, about half as fast, 524,288-token context | 63.4 GB | 69 GiB |
+| `qwen4-35b-q8` | Qwen4 35B-A3B, Q8: a little better than `qwen4-35b`, about half as fast, 524,288-token context | 64.6 GB | 69 GiB |
 | `qwen3.8-27b-q8` | Qwen3.8 27B, Q8 | 33.5 GB | 65 GiB |
 
 Six models with a 1,048,576-token context are in the example twice: under the names
 above with half of it, which leaves room for other models (`qwen4-35b` fits beside a video), and
 with all of it as `qwen4-35b-1m` (67 GiB), `inkling-2-mini-1m` (69), `mistral5-nano-1m` (84),
-`deepseek-v4.1-flash-1m` (112, so it runs alone), `muse-glimmer-1.5-30b-1m` (28) and `qwen4-35b-q8-1m` (80).
+`deepseek-v4.1-flash-1m` (112, so it runs alone), `muse-glimmer-1.5-30b-1m` (35) and `qwen4-35b-q8-1m` (80).
 Both use the same download. `hy4.1-flash` could hold as many tokens, but its weights leave the
 machine about 5 GiB, and its 262,144-token context takes all but 1.4 GiB of that once a
 conversation fills it, so that is the most it gets. The
