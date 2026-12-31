@@ -77,9 +77,8 @@ Its default models are one of each of
 [Gufo's types](https://github.com/gufo-org/gufo/blob/main/docs/models/README.md#choose-a-model):
 a text model of each class, a companion for each task and a studio model for each kind of
 media but 3D, which no model serves yet. Qwen3-TTS comes as its three checkpoints, since each
-does one thing: named voices, a voice described, a voice cloned. Decisions come as a small model
-that stays beside larger ones, and Clef-2, a larger one. Each is named after itself, and the alias in
-brackets says what it is for; requests and commands take either:
+does one thing: named voices, a voice described, a voice cloned. Each is named after itself, and the
+alias in brackets says what it is for; requests and commands take either:
 
 | Type | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- | --- |
@@ -94,13 +93,12 @@ brackets says what it is for; requests and commands take either:
 | Text to speech | `qwen3-tts-customvoice` (`speech`) | Qwen3-TTS CustomVoice, text to speech, nine named voices | 4.5 GB | 8 GiB |
 | Text to speech | `qwen3-tts-voicedesign` (`speech-design`) | Qwen3-TTS VoiceDesign, a voice described in the request's `instructions` | 4.5 GB | 9 GiB |
 | Text to speech | `qwen3-tts-base` (`speech-clone`) | Qwen3-TTS Base, a voice cloned from a recording sent with each request | 4.5 GB | 9 GiB |
-| Decision | `pplx-decider-flash-v1.3` (`decide`) | pplx-decider-flash v1.3, yes/no, choice, score and locate questions | 7.0 GB | 7 GiB |
-| Decision | `clef-2` | Cloudflare Clef-2, yes/no, choice and score questions over text, JSON or pictures, with a probability for each option | 33.9 GB | 30 GiB |
+| Decision | `clef-2` (`decide`) | Cloudflare Clef-2, yes/no, choice and score questions over text, JSON or pictures, with a probability for each option | 33.9 GB | 30 GiB |
 | Image | `qwen-image-2.1-turbo` (`image`) | Qwen-Image 2.1 Turbo, images and edits | 32.5 GB | 43 GiB |
 | Video | `minimax-h3` (`video`) | MiniMax H3, video | 144.1 GB | 52 GiB |
 | Music | `yue2-3b` (`music`) | YuE2 3B, songs from a style and lyrics | 7.8 GB | 13 GiB |
 
-They take about 673 GB of disk, 306 of them `deepseek-v4.1-flash`, and the example lists more
+They take about 666 GB of disk, 306 of them `deepseek-v4.1-flash`, and the example lists more
 (step 4). Only 112 GiB can be loaded at once, so the larger ones run nearly alone: llama-swap
 unloads the other models to load them, and loads those again on their next request. You
 don't need all of them: the stack can list models you never install. Only installed models are served (step 5), so leave the file as it is and
@@ -115,7 +113,7 @@ explains every field.
 
 The example's models come in four groups (`groups` in the stack):
 
-- `default`: the sixteen models above, one of each of Gufo's types, about 673 GB.
+- `default`: the fifteen models above, one of each of Gufo's types, about 666 GB.
 - `recommended`: `default` plus the most significant model of everything else Gufo serves on
   this machine, about 1,274 GB: every model made for serving that no other one here covers.
   The next two tables list them.
@@ -135,8 +133,8 @@ Qwen, full-quality images and safety verdicts.
 | `qwen3guard-gen-4b` (`guard`) | Qwen3Guard-Gen 4B, safety verdicts on prompts and replies | 8.8 GB | 11 GiB |
 
 It also adds what those can't do. Each of these comes from a Gufo extension, which `pull`
-builds first (a minute or two each, once), as it does for `lfm3-1.7b` and
-`pplx-decider-flash-v1.3` in `default`. One row is only in `all`, as it says:
+builds first (a minute or two each, once), as it does for `lfm3-1.7b` in
+`default`. One row is only in `all`, as it says:
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
@@ -149,6 +147,7 @@ builds first (a minute or two each, once), as it does for `lfm3-1.7b` and
 | `lfm3-vl-2b` | LFM3-VL 2B, a small vision model: it describes pictures and answers questions about them | 2.6 GB | 7 GiB |
 | `lfm3-audio-2b`, `lfm3-audio-2b-asr` | LFM3-Audio 2B, speech out and speech in from one download | 2.4 GB | 6 and 4 GiB |
 | `d1-omni-2b` | d1-Omni 2B, decisions over text, pictures and audio | 2.5 GB | 4 GiB |
+| `pplx-decider-flash-v1.3` | pplx-decider-flash v1.3, small and quick to load: yes/no, choice and score questions, and locate, which finds an answer's place in the text | 7.0 GB | 7 GiB |
 | `pplx-decider-v1.3` | pplx-decider v1.3 (27B), the same questions, answered better and slower | 32.6 GB | 33 GiB |
 | `unlimited-svg` (`svg`) | Unlimited-SVG, a vision model: a picture to SVG markup | 6.7 GB | 22 GiB |
 | `flux-2-klein-4b` (`image-fast`) | FLUX.2 Klein 4B, an image in about 7 s, an edit in about 14 s | 16.0 GB | 27 GiB |

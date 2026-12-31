@@ -83,8 +83,7 @@ checksums. Move that version with the stack's llama-swap.
 - The example's groups are named for their purpose. `default`: one model of each of Gufo's types,
   after the figure in its `docs/models/README.md`: a text model per class (frontier, large MoE,
   medium dense, medium MoE, small), a companion per task (embedding, reranking, speech to text,
-  text to speech as Qwen3-TTS's three checkpoints, decision as `clef-2`, which that figure names,
-  and `pplx-decider-flash-v1.3`, small enough to stay beside most models) and a studio model per
+  text to speech as Qwen3-TTS's three checkpoints, decision as `clef-2`) and a studio model per
   task (image, video, music; nothing serves 3D). `recommended`: also every other model made for
   serving that no other one covers. `fine-tuning`: checkpoints made to be trained further, not
   served (the FLUX Klein Base ones, Krea 2 Raw). `all`: every model, so also the Q8 variants, a model another

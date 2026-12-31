@@ -366,11 +366,10 @@ models:
     ttl: 900
 
   # More kinds of models, from Gufo extensions that multi-gufo pull builds
-  # first. lfm3-1.7b and pplx-decider-flash-v1.3 are in the default group and
-  # the rest in recommended, but for flux-3-image-klein-base (fine-tuning),
-  # and flux-2-klein-9b and privacy-filter (only in all). Measured like the
-  # others on 2026-12-28 and 29;
-  # the decision models were only loaded, since measure has no request for
+  # first. lfm3-1.7b is in the default group and the rest in recommended, but
+  # for flux-3-image-klein-base (fine-tuning), and flux-2-klein-9b and
+  # privacy-filter (only in all). Measured like the others on 2026-12-28 and
+  # 29; the decision models were only loaded, since measure has no request for
   # them. gpu_queues is set where a model took more than its kind usually
   # does.
 
@@ -508,7 +507,6 @@ models:
   # text once for all the questions of a request. 7.0 and 32.6 GB to pull.
   pplx-decider-flash-v1.3:
     model: pplx-decider-flash-v1.3
-    aliases: [decide]
     description: Perplexity pplx-decider-flash v1.3, yes/no, choice, score and locate questions
     components: [mmproj, locate] # pictures, and locate questions
     serve: decision
@@ -528,12 +526,14 @@ models:
   # Cloudflare's Clef-2: yes/no (noul), choice and score questions over text,
   # JSON or pictures, each option with its probability, all the questions of a
   # request in one pass (POST /v1/systemone). Built into Gufo since 0.46.0,
-  # on the Qwen4 35B-A3B backbone, so it knows more than the decider above and
-  # takes more memory: 23 GiB once loaded and 27 with a prompt that fills its
-  # context (measure only loads it). A state longer than --context is cut at
-  # its end without an error. 33.9 GB.
+  # on the Qwen4 35B-A3B backbone, and the decision model Gufo names for this
+  # machine. It has no locate questions: the two above do. It takes 23 GiB
+  # once loaded and 27 with a prompt that fills its context (measure only
+  # loads it). A state longer than --context is cut at its end without an
+  # error. 33.9 GB.
   clef-2:
     model: clef-2-q4
+    aliases: [decide]
     description: Cloudflare Clef-2, yes/no, choice and score questions with a probability for each option
     components: [mmproj] # pictures
     serve: decision
@@ -809,12 +809,11 @@ groups:
   # (embedding, reranking, speech to text, text to speech, decision) and a
   # studio model for each (image, music, video; nothing serves 3D yet).
   # Qwen3-TTS comes as its three checkpoints, since each does one thing: named
-  # voices, a voice described, a voice cloned. Decisions come as a small model
-  # that stays beside larger ones, and clef-2, the one Gufo has built in. Listed in the order to download
-  # them, chat first and then by size: about 673 GB, 306 of them
+  # voices, a voice described, a voice cloned. Listed in the order to download
+  # them, chat first and then by size: about 666 GB, 306 of them
   # deepseek-v4.1-flash.
   default: [qwen4-35b, embeddinggemma-2, qwen3-reranker-0.6b, qwen3-asr, qwen3-tts-customvoice,
-    qwen3-tts-voicedesign, qwen3-tts-base, pplx-decider-flash-v1.3, lfm3-1.7b, qwen-image-2.1-turbo,
+    qwen3-tts-voicedesign, qwen3-tts-base, lfm3-1.7b, qwen-image-2.1-turbo,
     yue2-3b, clef-2, qwen3.8-27b, mistral5-nano, minimax-h3, deepseek-v4.1-flash]
   # default and the most significant model of everything else Gufo serves on
   # this machine: every model made for serving that no other one here covers.
@@ -826,7 +825,7 @@ groups:
     muse-glimmer-1.5-30b, muse-glimmer-1.5-30b-1m, lfm3-vl-2b, flash-next, hy4.1-flash,
     qwen3-vl-embedding-8b, qwen3-vl-reranker-8b, nemotron-3.5-asr, lfm3-audio-2b-asr,
     voxcpm2, omnivoice, fish-drama-3, lfm3-audio-2b,
-    qwen3guard-gen-4b, pplx-decider-v1.3, d1-omni-2b,
+    qwen3guard-gen-4b, pplx-decider-flash-v1.3, pplx-decider-v1.3, d1-omni-2b,
     qwen-image-2.1, flux-2-klein-4b, flux-2-klein-9b-kv, flux-3-image-klein, krea-2-turbo, unlimited-svg]
   # Checkpoints made to be trained further, which serve slowly: 107 GB. All
   # but flux-2-klein-base-4b are gated on Hugging Face.

@@ -13,8 +13,7 @@ so that its models run faster and typed questions get a stronger model than the 
 - Move `gufo.image` to `gufo-runtime:0.46.0`, rebuild the extensions, move Qwen4 35B to the
   weights 0.46.0 pins, and measure the models again.
 - `clef-2` (Gufo's `clef-2-q4`) in the example and in `default`, beside
-  `pplx-decider-flash-v1.3`, which stays: it takes 7 GiB, so it fits beside models Clef-2 doesn't,
-  and it answers `locate` questions.
+  `pplx-decider-flash-v1.3`, which stays: it is small, and it answers `locate` questions.
 - Gufo's one breaking change: it reads command lines with clap, which refuses an option given
   twice. `validate` warns when a model's `args` do.
 - Refresh `docs/models.md`.
@@ -24,6 +23,11 @@ component (66 GB more, for videos that follow pictures, clips or sounds), which
 `components: [references]` would install.
 
 ## Results (2026-12-31)
+
+In 0.8.1 `clef-2` became the only decision model in `default` and took the alias `decide`: it is
+the one Gufo's home page names. `pplx-decider-flash-v1.3` moved to `recommended`. It fits beside
+almost nothing more than Clef-2 does, since each plans 5 of the GPU's 8 compute queues; what it
+has over Clef-2 is its size, a quicker load and `locate` questions.
 
 - **Clef-2** answered yes/no, choice, score and picture questions, and took 23.0 GiB once loaded.
   A state that fills its 16,384 tokens took it to 27.0 GiB, which `measure` doesn't see (it only

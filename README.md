@@ -33,10 +33,10 @@ machine:
 The [example stack](examples/strix-halo.yaml) has 45 models, six of them in two context sizes.
 Install the ones you want, by name or by group:
 
-- the sixteen marked **default** are one of each of
+- the fifteen marked **default** are one of each of
   [Gufo's types](https://github.com/gufo-org/gufo/blob/main/docs/models/README.md#choose-a-model):
   a text model of each class, and a model for each companion and studio task, Qwen3-TTS as
-  its three checkpoints and decisions as a small model and a large one. About 673 GB of disk, 306 of them `deepseek-v4.1-flash`;
+  its three checkpoints. About 666 GB of disk, 306 of them `deepseek-v4.1-flash`;
 - the `recommended` group adds every other model made for serving that no other one covers:
   the rows below with no mark, about 1,274 GB in all;
 - `fine-tuning` holds the four checkpoints made to be trained further, about 107 GB;
@@ -95,9 +95,9 @@ Install the ones you want, by name or by group:
 | `qwen3-vl-embedding-8b` | `embed-image` | Qwen3-VL-Embedding 8B, embeddings of text and pictures |  | 16.3 GB | 18 GiB |
 | `qwen3-reranker-0.6b` (**default**) | `rerank` | Qwen3-Reranker 0.6B, sorts search results by relevance |  | 1.2 GB | 2 GiB |
 | `qwen3-vl-reranker-8b` | `rerank-image` | Qwen3-VL-Reranker 8B, sorts text and pictures by relevance |  | 17.6 GB | 12 GiB |
-| `pplx-decider-flash-v1.3` (**default**) | `decide` | pplx-decider-flash v1.3, answers yes/no, choice, score and locate questions |  | 7.0 GB | 7 GiB |
+| `clef-2` (**default**) | `decide` | Cloudflare Clef-2, yes/no, choice and score questions over text, JSON or pictures, with a probability for each option |  | 33.9 GB | 30 GiB |
+| `pplx-decider-flash-v1.3` |  | pplx-decider-flash v1.3, small and quick to load, answers yes/no, choice, score and locate questions |  | 7.0 GB | 7 GiB |
 | `pplx-decider-v1.3` |  | pplx-decider v1.3 (27B), the same questions, answered better and slower |  | 32.6 GB | 33 GiB |
-| `clef-2` (**default**) |  | Cloudflare Clef-2, yes/no, choice and score questions over text, JSON or pictures, with a probability for each option |  | 33.9 GB | 30 GiB |
 | `d1-omni-2b` |  | d1-Omni 2B, decisions over text, pictures and audio |  | 2.5 GB | 4 GiB |
 | `qwen3guard-gen-4b` | `guard`, `moderation` | Qwen3Guard-Gen 4B, flags unsafe prompts and replies |  | 8.8 GB | 11 GiB |
 | `privacy-filter` (`all` only) | `redact` | OpenAI Privacy Filter, finds personal data in text, on the NPU |  | 2.8 GB | 3 GiB |

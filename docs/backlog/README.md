@@ -56,7 +56,7 @@ The Strix Halo runs llama-swap v287 since 2026-12-31, after a video rendered thr
 [MG-025](done/MG-025-measure-what-loading-takes.md): `measure` counts the weights' file a model
 keeps in memory while it loads.
 [MG-026](done/MG-026-gufo-0.46-and-clef-2.md) moved the stack to Gufo 0.46.0 and added Cloudflare's
-Clef-2, a decision model, to `default`.
+Clef-2, now the default decision model (`decide`).
 
 ## Next actions, in order
 
