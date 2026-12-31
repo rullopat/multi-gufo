@@ -264,6 +264,13 @@ video job has run through it yet: run one before a service moves to it.
   model, so a text model's default effort goes in `meta.llamaswap.multi_gufo.reasoning_default`.
   `capabilities.voices` answers `GET /v1/audio/voices` as `{"voices": [...], "model": ...}`
   without loading the model, Gufo's `data` objects left out (MG-013).
+- Selectors are names resolved to one of their `targets` on every request, never under
+  `/upstream/`. `gen` writes one per class of the stack's `classes` (`at-least-small`, `-medium`,
+  `-large`; MG-024) with the strategy `fit` (since v273): the target that unloads the lowest
+  `evict_cost`, then the fewest models, then a loaded one, then the first listed. So a loaded
+  target always wins, and the order of `classes` decides only among equals. `/v1/models` lists a
+  selector with its `name`, `description`, `targets` and `type: selector`, and no capabilities.
+  Its targets needn't share a reasoning level: the example's share none.
 - `-validate` checks a config without starting; `-watch-config` reloads it on change, which is
   why `gen` writes the file in one rename and leaves an identical one alone: a reload unloads
   every model, then loads `preload` again. On SIGTERM it stops every model it started.

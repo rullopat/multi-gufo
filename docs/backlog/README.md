@@ -3,7 +3,7 @@
 One story per file, `MG-NNN-short-slug.md`, in `todo/` (ready), `draft/` (an idea that needs
 research or a decision) or `done/`. Move the file when its state changes; IDs are never reused.
 
-## Where things stand (2026-12-29)
+## Where things stand (2026-12-31)
 
 [MG-001](done/MG-001-first-run-on-strix-halo.md) is done: the example stack, plus Qwen3-TTS's
 CustomVoice and VoiceDesign served by path, ran end to end on the Strix Halo through one
@@ -49,6 +49,9 @@ Gufo's types), `recommended`, `fine-tuning`, `all`.
 models outside the models or groups named, after listing them and asking.
 [MG-023](done/MG-023-clear-prompt-caches.md): `multi-gufo clear` deletes prompt caches on disk,
 those of the models named or those no installed model owns.
+[MG-024](done/MG-024-ask-for-a-size-of-model.md): `classes` in the stack; a client can ask for
+`at-least-small`, `at-least-medium` or `at-least-large`, and a loaded model that is large enough
+answers.
 
 ## Next actions, in order
 

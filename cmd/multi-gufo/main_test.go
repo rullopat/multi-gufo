@@ -266,6 +266,45 @@ func TestRun_GenServesOnlyInstalledModels(t *testing.T) {
 	}
 }
 
+func TestRun_GenAndClientsOfferTheClassesInstalled(t *testing.T) {
+	dir := t.TempDir()
+	store, _ := filepath.Abs(filepath.Join("..", "..", "internal", "gufo", "testdata", "store"))
+	path := filepath.Join(dir, "stack.yaml")
+	stack := "gufo:\n  models_dir: " + store + "\n  data_dir: data\nmachine:\n  memory_gib: 112\n" + `models:
+  chat:
+    model: flash-next-q4
+    memory_gib: 80
+  absent:
+    model: deepseek41-q2
+    memory_gib: 100
+  absent-too:
+    model: deepseek41-q4
+    memory_gib: 100
+classes:
+  medium: [absent, chat]
+  large: [absent-too]
+`
+	if err := os.WriteFile(path, []byte(stack), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for command, want := range map[string]string{
+		"gen":     "  at-least-medium:\n    strategy: fit\n    targets:\n      - chat\n",
+		"clients": "`at-least-small` (`chat`); `at-least-medium` (`chat`).",
+	} {
+		args := []string{command, "-f", path}
+		if command == "gen" {
+			args = append(args, "-o", "-")
+		}
+		var stdout, stderr bytes.Buffer
+		if code := run(args, &stdout, &stderr); code != exitOK {
+			t.Fatalf("%s: exit %d: %s", command, code, stderr.String())
+		}
+		if out := stdout.String(); !strings.Contains(out, want) || strings.Contains(out, "absent") || strings.Contains(out, "at-least-large") {
+			t.Errorf("%s lacks %q, or offers what isn't installed:\n%s", command, want, out)
+		}
+	}
+}
+
 func writeStack(t *testing.T) (path, dataDir string) {
 	t.Helper()
 	dir := t.TempDir()

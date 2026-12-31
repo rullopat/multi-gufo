@@ -301,6 +301,10 @@ multi-gufo clients -o clients.md
 `clients.md` tells whoever configures a client the base URL, each model's name, and the route
 for each kind of model. Point OpenAI-compatible apps at `http://127.0.0.1:9931/v1`.
 
+An app that needs a text model of some size, not one in particular, can ask for
+`at-least-small`, `at-least-medium` or `at-least-large`: a loaded model that is large enough
+answers, instead of being unloaded for another. The stack's `classes` say which models are which.
+
 Gufo has no authentication, so the stack listens on localhost only. To reach it from another
 machine, forward the port over a private network such as Tailscale
 (`tailscale serve --bg --tcp 9931 tcp://127.0.0.1:9931`), or set llama-swap's `apiKeys`

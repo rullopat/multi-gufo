@@ -101,6 +101,15 @@ func Guide(st *stack.Stack, baseURL string) string {
 	if len(st.LlamaSwap.Preload) > 0 {
 		fmt.Fprintf(&b, "- **Loaded at start:** %s.\n", codeList(st.LlamaSwap.Preload))
 	}
+	var classes []string
+	for _, class := range stack.Classes {
+		if models := st.AtLeastModels(class); len(models) > 0 {
+			classes = append(classes, fmt.Sprintf("`%s` (%s)", stack.AtLeast(class), codeList(models)))
+		}
+	}
+	if len(classes) > 0 {
+		fmt.Fprintf(&b, "- **A size instead of a model:** %s. Each is answered by one of its models that is loaded, or else by the one that unloads the least. llama-swap chooses on every request, so a conversation can move to another model, which reads all of it again; these names don't work under `/upstream/`.\n", strings.Join(classes, "; "))
+	}
 
 	names := st.ModelNames()
 	b.WriteString("\n| Name | Aliases | Kind | Route | About |\n|---|---|---|---|---|\n")

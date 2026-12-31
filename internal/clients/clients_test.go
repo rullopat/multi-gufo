@@ -56,6 +56,9 @@ models:
 			t.Errorf("guide lacks %q:\n%s", want, guide)
 		}
 	}
+	if strings.Contains(guide, "at-least-") {
+		t.Errorf("the guide offers classes the stack doesn't have:\n%s", guide)
+	}
 	if strings.Contains(guide, "{model}") || strings.Contains(guide, "{name}") {
 		t.Errorf("a placeholder is left:\n%s", guide)
 	}

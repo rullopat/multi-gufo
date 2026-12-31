@@ -68,6 +68,13 @@ var (
 // none, low, high and xhigh; Mistral 5 Nano low, high and max.
 var ReasoningEfforts = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 
+// Classes are the sizes a stack may sort its text models into, smallest first.
+// Clients can ask for a class by its AtLeast name instead of a model.
+var Classes = []string{"small", "medium", "large"}
+
+// AtLeast is the name that asks for any text model of class or a larger one.
+func AtLeast(class string) string { return "at-least-" + class }
+
 // ReservedArgs are Gufo options multi-gufo sets from stack fields, so a
 // model's args must not repeat them.
 var ReservedArgs = map[string]string{
@@ -94,6 +101,10 @@ type Stack struct {
 	// model or another group. pull without names takes the group named
 	// DefaultGroup when there is one.
 	Groups map[string][]string `yaml:"groups"`
+	// Classes sort text models by size, for clients that ask for a model of
+	// at least one (see AtLeast): by class, from Classes, the models in the
+	// order to load them.
+	Classes map[string][]string `yaml:"classes"`
 
 	// Path is the file the stack was read from; relative directories in it
 	// are resolved against the file's directory.
@@ -693,10 +704,55 @@ func (st *Stack) Validate() ([]string, error) {
 		}
 	}
 
+	classOf := map[string]string{}
+	for _, class := range sortedKeys(st.Classes) {
+		field := "classes." + class
+		if !contains(Classes, class) {
+			fail(field, "%q is not one of %s", class, strings.Join(Classes, ", "))
+		}
+		if len(st.Classes[class]) == 0 {
+			fail(field, "a class needs at least one model")
+		}
+		for _, name := range st.Classes[class] {
+			m, isModel := st.Models[name]
+			other, taken := classOf[name]
+			switch {
+			case !isModel:
+				fail(field, "%s is not a model of this stack", name)
+			case m.Serve != "llm":
+				fail(field, "%s is served as %s; only text models (serve: llm) have a class", name, m.Serve)
+			case taken && other == class:
+				fail(field, "%s is listed twice", name)
+			case taken:
+				fail(field, "%s is already in %s", name, other)
+			}
+			classOf[name] = class
+		}
+	}
+	for _, class := range Classes {
+		if other, taken := owner[AtLeast(class)]; taken && len(st.AtLeastModels(class)) > 0 {
+			fail("classes", "%s asks for a class, and is also the name or an alias of %s", AtLeast(class), other)
+		}
+	}
+
 	if len(problems) > 0 {
 		return warnings, errors.New("  " + strings.Join(problems, "\n  "))
 	}
 	return warnings, nil
+}
+
+// AtLeastModels are the models that answer a client asking for AtLeast(class):
+// those of the class, then those of each larger one, in the stack's order.
+func (st *Stack) AtLeastModels(class string) []string {
+	var models []string
+	for i, c := range Classes {
+		if c == class {
+			for _, larger := range Classes[i:] {
+				models = append(models, st.Classes[larger]...)
+			}
+		}
+	}
+	return models
 }
 
 // DefaultGroup is the group pull takes when it is given no names.
@@ -779,7 +835,8 @@ func (st *Stack) ModelNames() []string {
 }
 
 // Only returns a copy of the stack with only the named models, and only the
-// preloads among them: what gen serves when some models aren't installed.
+// preloads and members of classes among them: what gen serves when some
+// models aren't installed.
 func (st *Stack) Only(names []string) *Stack {
 	only := *st
 	only.Models = make(map[string]Model, len(names))
@@ -792,6 +849,17 @@ func (st *Stack) Only(names []string) *Stack {
 	for _, name := range st.LlamaSwap.Preload {
 		if _, ok := only.Models[name]; ok {
 			only.LlamaSwap.Preload = append(only.LlamaSwap.Preload, name)
+		}
+	}
+	only.Classes = nil
+	for class, members := range st.Classes {
+		for _, name := range members {
+			if _, ok := only.Models[name]; ok {
+				if only.Classes == nil {
+					only.Classes = map[string][]string{}
+				}
+				only.Classes[class] = append(only.Classes[class], name)
+			}
 		}
 	}
 	return &only

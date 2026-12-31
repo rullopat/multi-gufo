@@ -93,6 +93,44 @@ func TestGenerate_Example(t *testing.T) {
 	}
 }
 
+func TestGenerate_Classes(t *testing.T) {
+	st, store := example(t)
+	cfg, err := Generate(st, store)
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	if len(cfg.Selectors) != 3 {
+		t.Fatalf("selectors = %v", cfg.Selectors)
+	}
+	for id, want := range map[string]struct{ name, first, last string }{
+		"at-least-small":  {"Small or larger", "qwen4-35b", "deepseek-v4.1-flash-1m"},
+		"at-least-medium": {"Medium or larger", "mistral5-nano", "deepseek-v4.1-flash-1m"},
+		"at-least-large":  {"Large", "deepseek-v4.1-flash", "deepseek-v4.1-flash-1m"},
+	} {
+		s := cfg.Selectors[id]
+		if s.Strategy != "fit" || s.Name != want.name || !strings.Contains(s.Description, want.first) {
+			t.Errorf("%s = %+v", id, s)
+		}
+		if n := len(s.Targets); n == 0 || s.Targets[0] != want.first || s.Targets[n-1] != want.last {
+			t.Errorf("%s targets = %v", id, s.Targets)
+		}
+		for _, target := range s.Targets {
+			if _, ok := cfg.Models[target]; !ok {
+				t.Errorf("%s: %s is not in the configuration", id, target)
+			}
+		}
+	}
+
+	// A stack without classes writes none.
+	st.Classes = nil
+	if cfg, err = Generate(st, store); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	if data, err := Marshal(cfg, "strix-halo.yaml"); err != nil || strings.Contains(string(data), "selectors") {
+		t.Errorf("without classes: %v, selectors written", err)
+	}
+}
+
 func TestGenerate_ReportsEveryMissingModel(t *testing.T) {
 	st, _ := example(t)
 	_, err := Generate(st, &gufo.Store{Dir: "/nowhere"})

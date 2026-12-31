@@ -28,12 +28,22 @@ const (
 
 // Config is the part of llama-swap's configuration multi-gufo writes.
 type Config struct {
-	HealthCheckTimeout int              `yaml:"healthCheckTimeout"`
-	LogLevel           string           `yaml:"logLevel,omitempty"`
-	StartPort          int              `yaml:"startPort"`
-	Models             map[string]Model `yaml:"models"`
-	Hooks              *Hooks           `yaml:"hooks,omitempty"`
-	Routing            Routing          `yaml:"routing"`
+	HealthCheckTimeout int                 `yaml:"healthCheckTimeout"`
+	LogLevel           string              `yaml:"logLevel,omitempty"`
+	StartPort          int                 `yaml:"startPort"`
+	Models             map[string]Model    `yaml:"models"`
+	Selectors          map[string]Selector `yaml:"selectors,omitempty"`
+	Hooks              *Hooks              `yaml:"hooks,omitempty"`
+	Routing            Routing             `yaml:"routing"`
+}
+
+// Selector is a name llama-swap resolves to one of its targets, on every
+// request.
+type Selector struct {
+	Strategy    string   `yaml:"strategy"`
+	Targets     []string `yaml:"targets"`
+	Name        string   `yaml:"name"`
+	Description string   `yaml:"description"`
 }
 
 // Model is one llama-swap model.
@@ -168,7 +178,35 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 	if len(problems) > 0 {
 		return nil, fmt.Errorf("  %s", strings.Join(problems, "\n  "))
 	}
+	cfg.Selectors = selectors(st)
 	return cfg, nil
+}
+
+// selectors are the names that ask for a text model of at least a class. The
+// strategy fit takes the target that makes the capacity router unload the
+// least, so a loaded one before any other, and the first listed among equals.
+func selectors(st *stack.Stack) map[string]Selector {
+	var all map[string]Selector
+	for i, class := range stack.Classes {
+		targets := st.AtLeastModels(class)
+		if len(targets) == 0 {
+			continue
+		}
+		name := strings.ToUpper(class[:1]) + class[1:]
+		if i < len(stack.Classes)-1 {
+			name += " or larger"
+		}
+		if all == nil {
+			all = map[string]Selector{}
+		}
+		all[stack.AtLeast(class)] = Selector{
+			Strategy:    "fit",
+			Targets:     targets,
+			Name:        name,
+			Description: "A text model of at least this size: a loaded one, or else the one that unloads the least, " + targets[0] + " first",
+		}
+	}
+	return all
 }
 
 // Pools are what the stack's machine lets models use together: memory in

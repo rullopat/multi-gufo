@@ -251,6 +251,19 @@ llama-swap's listing has no field for. Music declares no input, so
 llama-swap doesn't call it speech; what llama-swap discovers from a loaded
 model fills only what the configuration leaves unset.
 
+With `classes` in the stack, a client that needs a text model of some size, not
+one in particular, asks for `at-least-small`, `at-least-medium` or
+`at-least-large`. A loaded model of that size or larger answers, so nothing is
+swapped for it; when none is loaded, llama-swap loads the one that unloads the
+least, the first listed among equals. `gen` writes these names as llama-swap
+[selectors](https://github.com/mostlygeek/llama-swap/blob/main/docs/kb/guides/routing/profiles-and-selectors.md)
+with the strategy `fit` (llama-swap v273 or later) over the installed models.
+The choice is made on every request: a conversation can move to another model
+when what is loaded changes, and that model reads all of it again.
+`GET /v1/models` lists them with `meta.llamaswap.type` `selector` and their
+`targets`, and none of what it says about a model. They don't work under
+`/upstream/`.
+
 With the service running, `gen` is enough to change the stack: llama-swap
 reloads the file by itself, which unloads every model, so `gen` leaves an
 identical file alone. To move to a new Gufo release, change `gufo.image`, then:
@@ -334,6 +347,7 @@ errors, so a misspelt one doesn't go unnoticed.
 | `llama_swap.start_port` | `10001` | First port given to a model. |
 | `llama_swap.preload` | | Models loaded when llama-swap starts. |
 | `groups` | | Named sets of models for `pull` and `measure`: each member is a model or another group. `pull` with no names takes the group `default`, or every model without one. |
+| `classes` | | Text models by size: `small`, `medium` and `large`, each a list of models in the order to load them, a model in one class at most. Clients can then ask for `at-least-small`, `at-least-medium` or `at-least-large` instead of a model. |
 
 Each entry under `models` is a name clients send:
 

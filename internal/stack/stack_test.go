@@ -598,3 +598,82 @@ func TestStack_ValidateGroups(t *testing.T) {
 		}
 	}
 }
+
+const classed = `
+machine:
+  memory_gib: 100
+models:
+  chat:
+    model: qwen4-35b-a3b-q4
+    memory_gib: 66
+  fast:
+    model: inkling-2-mini
+    memory_gib: 52
+  big:
+    model: flash-next-q4
+    memory_gib: 95
+  speech:
+    model: qwen3-tts
+    serve: tts
+    aliases: [voice]
+    memory_gib: 7
+`
+
+func TestStack_Classes(t *testing.T) {
+	st := parse(t, classed+"classes:\n  small: [fast, chat]\n  large: [big]\n")
+	if _, err := st.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		st    *Stack
+		class string
+		want  string
+	}{
+		{st, "small", "fast,chat,big"},
+		{st, "medium", "big"}, // no model of its own: a larger one answers
+		{st, "large", "big"},
+		{st, "huge", ""},
+		{st.Only([]string{"chat", "speech"}), "small", "chat"},
+		{st.Only([]string{"chat", "speech"}), "medium", ""},
+		{st.Only([]string{"big"}), "small", "big"},
+	} {
+		if got := strings.Join(c.st.AtLeastModels(c.class), ","); got != c.want {
+			t.Errorf("AtLeastModels(%s) = %s, want %s", c.class, got, c.want)
+		}
+	}
+	if len(st.Classes["small"]) != 2 {
+		t.Error("Only changed the stack it was called on")
+	}
+}
+
+func TestStack_ValidateClasses(t *testing.T) {
+	st := parse(t, strings.Replace(classed, "aliases: [voice]", "aliases: [voice, at-least-medium]", 1)+`classes:
+  micro: [chat]
+  small: []
+  medium: [fast, fast, speech, missing]
+  large: [fast, big]
+`)
+	_, err := st.Validate()
+	if err == nil {
+		t.Fatal("no problems")
+	}
+	for _, want := range []string{
+		`classes.micro: "micro" is not one of small, medium, large`,
+		"classes.small: a class needs at least one model",
+		"classes.medium: fast is listed twice",
+		"classes.medium: speech is served as tts; only text models (serve: llm) have a class",
+		"classes.medium: missing is not a model of this stack",
+		"classes.medium: fast is already in large",
+		"classes: at-least-medium asks for a class, and is also the name or an alias of speech",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("problems lack %q:\n%v", want, err)
+		}
+	}
+
+	// Without classes the name is free.
+	st = parse(t, strings.Replace(classed, "aliases: [voice]", "aliases: [at-least-medium]", 1))
+	if _, err := st.Validate(); err != nil {
+		t.Errorf("without classes: %v", err)
+	}
+}
