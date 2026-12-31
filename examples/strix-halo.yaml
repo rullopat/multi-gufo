@@ -761,7 +761,8 @@ models:
   # machine 5 GiB, and the context's state takes 1.9 GiB per 131,072 tokens
   # as a conversation fills it: a full 262,144 tokens leave about 1.4 GiB, so
   # lower --context if the machine runs much else, and 524,288 would plan 113
-  # GiB, more than the machine's 112. Gufo doesn't download it: pull builds
+  # GiB, more than the machine's 112. That is little context for a model that
+  # takes the whole machine, so it is only in the all group. Gufo doesn't download it: pull builds
   # the hy4flash extension, takes the Q4_K_M build and the vision file out of
   # a 748 GB repository, and the DFly2.1 drafter, one shard of Tencent's own
   # checkpoint.
@@ -817,12 +818,12 @@ groups:
     yue2-3b, clef-2, qwen3.8-27b, mistral5-nano, minimax-h3, deepseek-v4.1-flash]
   # default and the most significant model of everything else Gufo serves on
   # this machine: every model made for serving that no other one here covers.
-  # About 1,274 GB; flash-next and hy4.1-flash each take the whole machine,
-  # like deepseek-v4.1-flash. Three are gated on Hugging Face
+  # About 1,103 GB; flash-next takes the whole machine, like
+  # deepseek-v4.1-flash. Three are gated on Hugging Face
   # (flux-2-klein-9b-kv, flux-3-image-klein, krea-2-turbo).
   recommended: [default,
     qwen4-35b-1m, mistral5-nano-1m, deepseek-v4.1-flash-1m, inkling-2-mini, inkling-2-mini-1m,
-    muse-glimmer-1.5-30b, muse-glimmer-1.5-30b-1m, lfm3-vl-2b, flash-next, hy4.1-flash,
+    muse-glimmer-1.5-30b, muse-glimmer-1.5-30b-1m, lfm3-vl-2b, flash-next,
     qwen3-vl-embedding-8b, qwen3-vl-reranker-8b, nemotron-3.5-asr, lfm3-audio-2b-asr,
     voxcpm2, omnivoice, fish-drama-3, lfm3-audio-2b,
     qwen3guard-gen-4b, pplx-decider-flash-v1.3, pplx-decider-v1.3, d1-omni-2b,
@@ -832,6 +833,8 @@ groups:
   fine-tuning: [flux-2-klein-base-4b, flux-2-klein-base-9b, flux-3-image-klein-base, krea-2-raw]
   # Every model here, about 1,517 GB: recommended, fine-tuning, the Q8
   # variants, flux-2-klein-9b, which flux-2-klein-9b-kv covers (an image as
-  # fast, an edit faster), and privacy-filter, whose extension pull can't
-  # build before a step by hand.
-  all: [recommended, fine-tuning, qwen4-35b-q8, qwen4-35b-q8-1m, qwen3.8-27b-q8, flux-2-klein-9b, privacy-filter]
+  # fast, an edit faster), hy4.1-flash, which this machine leaves too little
+  # context, and privacy-filter, whose extension pull can't build before a step
+  # by hand.
+  all: [recommended, fine-tuning, qwen4-35b-q8, qwen4-35b-q8-1m, qwen3.8-27b-q8, flux-2-klein-9b,
+    hy4.1-flash, privacy-filter]

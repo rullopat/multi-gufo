@@ -87,8 +87,9 @@ checksums. Move that version with the stack's llama-swap.
   task (image, video, music; nothing serves 3D). `recommended`: also every other model made for
   serving that no other one covers. `fine-tuning`: checkpoints made to be trained further, not
   served (the FLUX Klein Base ones, Krea 2 Raw). `all`: every model, so also the Q8 variants, a model another
-  covers once a measurement shows it (FLUX.2 Klein 9B-KV over 9B), and `privacy-filter`, which
-  `pull` can't install unattended. A superseded model that stays would get a `legacy` group; the
+  covers once a measurement shows it (FLUX.2 Klein 9B-KV over 9B), `hy4.1-flash`, which takes the
+  whole machine for a quarter of its context, and `privacy-filter`, which `pull` can't install
+  unattended. A superseded model that stays would get a `legacy` group; the
   stack refuses an empty one.
 
 ## What we know about Gufo

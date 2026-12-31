@@ -115,12 +115,12 @@ The example's models come in four groups (`groups` in the stack):
 
 - `default`: the fifteen models above, one of each of Gufo's types, about 666 GB.
 - `recommended`: `default` plus the most significant model of everything else Gufo serves on
-  this machine, about 1,274 GB: every model made for serving that no other one here covers.
+  this machine, about 1,103 GB: every model made for serving that no other one here covers.
   The next two tables list them.
 - `fine-tuning`: four checkpoints made to be trained further, which serve slowly, about
   107 GB (the third table below).
 - `all`: every model in the example, about 1,517 GB: `recommended`, `fine-tuning`, the Q8
-  variants, `flux-2-klein-9b` and `privacy-filter`.
+  variants, `flux-2-klein-9b`, `hy4.1-flash` and `privacy-filter`.
 
 `recommended` adds four models that Gufo installs itself: a second medium MoE, the largest
 Qwen, full-quality images and safety verdicts.
@@ -134,7 +134,7 @@ Qwen, full-quality images and safety verdicts.
 
 It also adds what those can't do. Each of these comes from a Gufo extension, which `pull`
 builds first (a minute or two each, once), as it does for `lfm3-1.7b` in
-`default`. One row is only in `all`, as it says:
+`default`. Two rows are only in `all`, as they say:
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ builds first (a minute or two each, once), as it does for `lfm3-1.7b` in
 | `flux-3-image-klein` | FLUX.3 Image Klein, images and edits (FLUX Kommunity License, gated) | 20.3 GB | 31 GiB |
 | `krea-2-turbo` | Krea 2 Turbo, another image model, an image in about 27 s, takes LoRAs (gated) | 35.7 GB | 41 GiB |
 | `muse-glimmer-1.5-30b` | Muse Glimmer 1.5 30B, dense, text and images, 524,288-token context | 17.8 GB | 21 GiB, 34 to load |
-| `hy4.1-flash` | Tencent Hy4.1 Flash, a large MoE with its drafter, 262,144-token context; nothing else fits beside it | 171 GB | 110 GiB |
+| `hy4.1-flash` | Tencent Hy4.1 Flash, a large MoE with its drafter, 262,144-token context; nothing else fits beside it. In `all` only | 171 GB | 110 GiB |
 
 They were measured like the others (the decision models only loaded). Gufo doesn't download
 `fish-drama-3` or the last seven itself: `pull` fetches them from Hugging Face, from the
@@ -180,7 +180,8 @@ good picture. `pull` fetches all four from Hugging Face like their siblings, and
 | `krea-2-raw` | Krea 2 Raw, about 3 minutes an image (gated) | 35.7 GB | 39 GiB |
 
 `all` adds what `recommended` leaves out for a reason. `flux-2-klein-9b`, above:
-`flux-2-klein-9b-kv` makes an image as fast and an edit faster. `privacy-filter` (`redact`:
+`flux-2-klein-9b-kv` makes an image as fast and an edit faster. `hy4.1-flash`, above too: it
+takes the whole machine, which leaves it only a quarter of its context. `privacy-filter` (`redact`:
 finds personal data in text, on the NPU; 2.8 GB), whose extension needs
 [one command by hand](models.md#extensions-that-dont-build-in-gufos-container) before `pull`
 can build it. And the Q8 variants of two text models:

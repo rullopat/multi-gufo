@@ -38,7 +38,7 @@ Install the ones you want, by name or by group:
   a text model of each class, and a model for each companion and studio task, Qwen3-TTS as
   its three checkpoints. About 666 GB of disk, 306 of them `deepseek-v4.1-flash`;
 - the `recommended` group adds every other model made for serving that no other one covers:
-  the rows below with no mark, about 1,274 GB in all;
+  the rows below with no mark, about 1,103 GB in all;
 - `fine-tuning` holds the four checkpoints made to be trained further, about 107 GB;
 - `all` is every model, about 1,517 GB.
 
@@ -56,7 +56,7 @@ Install the ones you want, by name or by group:
 | `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 75 GiB |
 | `mistral5-nano-1m` |  | `mistral5-nano` with its full context | 1M | same | 84 GiB |
 | `flash-next` |  | Qwen3.8 Flash-Next, the largest Qwen | 256k | 112.6 GB | 109 GiB |
-| `hy4.1-flash` |  | Tencent Hy4.1 Flash, a large MoE; nothing else fits beside it | 256k | 171 GB | 110 GiB |
+| `hy4.1-flash` (`all` only) |  | Tencent Hy4.1 Flash, a large MoE; nothing else fits beside it, and 128 GiB leave it a quarter of its context | 256k | 171 GB | 110 GiB |
 | `deepseek-v4.1-flash` (**default**) | `deepseek` | DeepSeek V4.1 Flash, the frontier model, read from the SSD as it runs | 512k | 306.4 GB | 108 GiB |
 | `deepseek-v4.1-flash-1m` |  | `deepseek-v4.1-flash` with its full context and all the memory: it runs alone | 1M | same | 112 GiB |
 | `qwen4-35b-q8` (`all` only) |  | `qwen4-35b` at higher precision: a little better, about half as fast | 512k | 64.6 GB | 69 GiB |
