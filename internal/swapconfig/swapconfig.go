@@ -94,6 +94,13 @@ type Listing struct {
 	// that names none: one of its capabilities' reasoning_efforts. llama-swap's
 	// own listing has no place for it.
 	ReasoningDefault string `yaml:"reasoning_default,omitempty"`
+	// ReferenceAudio is set for a speech model that clones the voice of a
+	// request's reference_audio: required, or optional when it speaks without.
+	ReferenceAudio string `yaml:"reference_audio,omitempty"`
+	// Task is what the model is for when its modality doesn't say.
+	Task string `yaml:"task,omitempty"`
+	// Questions are the types of question a decision model answers.
+	Questions []string `yaml:"questions,omitempty"`
 }
 
 // Hooks are llama-swap's startup actions.
@@ -169,6 +176,10 @@ func Generate(st *stack.Stack, store *gufo.Store) (*Config, error) {
 			if effort := m.ReasoningDefault(); slices.Contains(c.ReasoningEfforts, effort) {
 				model.Metadata.MultiGufo.ReasoningDefault = effort
 			}
+		}
+		if c := m.Capabilities; c != nil {
+			listing := &model.Metadata.MultiGufo
+			listing.ReferenceAudio, listing.Task, listing.Questions = c.ReferenceAudio, c.Task, c.Questions
 		}
 		if cmd.Stop != nil {
 			model.CmdStop = gufo.Render([][]string{cmd.Stop})

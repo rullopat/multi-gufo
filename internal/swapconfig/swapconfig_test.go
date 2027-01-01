@@ -252,6 +252,9 @@ func TestGenerate_Capabilities(t *testing.T) {
 		"yue2-3b": {Modality: "audio-generation", Kind: "Music and sound", Route: "/upstream/yue2-3b/v1/audio/music",
 			Also: []string{"/upstream/yue2-3b/v1/audio/sound-effects"}},
 		"minimax-h3": {Modality: "video", Kind: "Video", Route: "/v1/videos"},
+		"qwen3-tts-base": {Modality: "tts", Kind: "Text to speech", Route: "/v1/audio/speech",
+			Also: []string{"/v1/audio/voices?model=qwen3-tts-base"}, Voices: []string{"voice-clone"}, ReferenceAudio: "required"},
+		"qwen3guard-gen-4b": {Modality: "decision", Kind: "Decisions", Route: "/v1/systemone", Task: "moderation"},
 	} {
 		got := cfg.Models[name].Metadata
 		if got == nil || !reflect.DeepEqual(got.MultiGufo, want) {
@@ -262,6 +265,43 @@ func TestGenerate_Capabilities(t *testing.T) {
 
 // Each of the example's text models says which of its levels a request gets
 // when it names none, and lists no level Gufo maps onto another.
+// The example says which speech models clone a voice, and what each decision
+// model and the one that draws is for: clients sort the models by it.
+func TestExample_WhatEachModelIsFor(t *testing.T) {
+	st, _ := example(t)
+	questions := []string{"noul", "choice", "score"}
+	want := map[string]stack.Capabilities{
+		"qwen3-tts-base":          {ReferenceAudio: "required"},
+		"voxcpm2":                 {ReferenceAudio: "optional"},
+		"omnivoice":               {ReferenceAudio: "optional"},
+		"fish-drama-3":            {ReferenceAudio: "optional"},
+		"unlimited-svg":           {Task: "picture-to-svg"},
+		"qwen3guard-gen-4b":       {Task: "moderation"},
+		"privacy-filter":          {Task: "personal-data"},
+		"clef-2":                  {Task: "questions", Questions: questions},
+		"pplx-decider-v1.3":       {Task: "questions", Questions: append(slices.Clone(questions), "locate")},
+		"pplx-decider-flash-v1.3": {Task: "questions", Questions: append(slices.Clone(questions), "locate")},
+		"d1-omni-2b":              {Task: "questions", Questions: append(slices.Clone(questions), "box", "boxes")},
+	}
+	for _, name := range st.ModelNames() {
+		m := st.Models[name]
+		var got stack.Capabilities
+		if c := m.Capabilities; c != nil {
+			got = stack.Capabilities{ReferenceAudio: c.ReferenceAudio, Task: c.Task, Questions: c.Questions}
+		}
+		if !reflect.DeepEqual(got, want[name]) {
+			t.Errorf("%s = %+v, want %+v", name, got, want[name])
+		}
+		// Without them llama-swap loads the model to list its voices.
+		if m.Serve == "tts" && (m.Capabilities == nil || len(m.Capabilities.Voices) == 0) {
+			t.Errorf("%s: a speech model without its voices", name)
+		}
+		if m.Serve == "decision" && got.Task == "" {
+			t.Errorf("%s: a decision model without a task", name)
+		}
+	}
+}
+
 func TestGenerate_ReasoningDefault(t *testing.T) {
 	st, store := example(t)
 	cfg, err := Generate(st, store)

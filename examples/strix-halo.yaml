@@ -314,7 +314,7 @@ models:
     serve: tts
     memory_gib: 9
     ttl: 300
-    capabilities: {voices: [voice-clone]}
+    capabilities: {voices: [voice-clone], reference_audio: required}
 
   # Non-commercial weights (Qwen Research License). Measured again on
   # 2026-12-29 with an edit, which takes about 5 GiB more than a new image.
@@ -372,6 +372,7 @@ models:
     memory_gib: 11
     gpu_queues: 3 # measured with requests running; decision defaults to 5
     ttl: 900
+    capabilities: {task: moderation}
 
   # More kinds of models, from Gufo extensions that multi-gufo pull builds
   # first. lfm3-1.7b is in the default group and the rest in recommended, but
@@ -423,7 +424,7 @@ models:
     memory_gib: 12
     gpu_queues: 3
     ttl: 300
-    capabilities: {voices: [auto, voice-design]}
+    capabilities: {voices: [auto, voice-design], reference_audio: optional}
 
   # A voice from attributes (gender, age, pitch, accent) or cloned from
   # reference_audio with its reference_text. Non-commercial weights
@@ -434,7 +435,7 @@ models:
     serve: tts
     memory_gib: 4
     ttl: 300
-    capabilities: {voices: [auto, voice-design]}
+    capabilities: {voices: [auto, voice-design], reference_audio: optional}
 
   # Expressive speech: tags such as [sighs] and [laughs] inside the input,
   # and the voice of reference_audio with its reference_text. Gufo doesn't
@@ -453,6 +454,7 @@ models:
     memory_gib: 84
     gpu_queues: 3
     ttl: 300
+    capabilities: {voices: [default, voice-clone], reference_audio: optional}
 
   # LiquidAI's small LFM3 models, 2.2 to 2.6 GB each (LFM Open License): text,
   # vision (LFM3-VL is made to understand pictures, not to chat; Gufo serves
@@ -508,6 +510,7 @@ models:
     memory_gib: 4
     ttl: 600
     args: [--context, 8192]
+    capabilities: {task: questions, questions: [noul, choice, score, box, boxes]}
 
   # Decisions from a bigger model: yes/no, choice and score questions over
   # text and pictures, and locate questions that return the span of text an
@@ -521,6 +524,7 @@ models:
     memory_gib: 7
     ttl: 600
     args: [--decider-mode, isolated]
+    capabilities: {task: questions, questions: [noul, choice, score, locate]}
 
   pplx-decider-v1.3:
     model: pplx-decider-v1.3
@@ -530,6 +534,7 @@ models:
     memory_gib: 33
     ttl: 600
     args: [--decider-mode, isolated]
+    capabilities: {task: questions, questions: [noul, choice, score, locate]}
 
   # Cloudflare's Clef-2: yes/no (noul), choice and score questions over text,
   # JSON or pictures, each option with its probability, all the questions of a
@@ -548,6 +553,7 @@ models:
     memory_gib: 30
     ttl: 600
     args: [--context, 16384]
+    capabilities: {task: questions, questions: [noul, choice, score]}
 
   # Finds personal data in text (POST /v1/systemone): names, addresses,
   # numbers, secrets, each with its span. It runs on the NPU, not the GPU, so
@@ -562,6 +568,7 @@ models:
     memory_gib: 3
     gpu_queues: 1 # it computes on the NPU and takes none
     ttl: 900
+    capabilities: {task: personal-data}
 
   # A picture to an editable SVG: send the image in a chat message, with
   # max_tokens (a drawing can take 30,000). 6.7 GB.
@@ -573,7 +580,8 @@ models:
     ttl: 600
     cache: {ram_gib: 1}
     args: [--context, 32768, --sessions, 1]
-    capabilities: {in: [image], reasoning_efforts: [none], reasoning_default: none} # it never reasons
+    # It never reasons, and its answer is the SVG.
+    capabilities: {in: [image], reasoning_efforts: [none], reasoning_default: none, task: picture-to-svg}
 
   # Seven FLUX Klein models, four of them faster than Qwen-Image and three
   # of them base checkpoints, to train and not to serve; all also

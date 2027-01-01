@@ -3,7 +3,7 @@
 One story per file, `MG-NNN-short-slug.md`, in `todo/` (ready), `draft/` (an idea that needs
 research or a decision) or `done/`. Move the file when its state changes; IDs are never reused.
 
-## Where things stand (2026-12-31)
+## Where things stand (2027-01-01)
 
 [MG-001](done/MG-001-first-run-on-strix-halo.md) is done: the example stack, plus Qwen3-TTS's
 CustomVoice and VoiceDesign served by path, ran end to end on the Strix Halo through one
@@ -59,6 +59,8 @@ keeps in memory while it loads.
 Clef-2, now the default decision model (`decide`).
 [MG-027](done/MG-027-keep-long-conversations.md): Mistral 5 Nano, Inkling, Qwen3.8 27B and
 Muse Glimmer keep a long conversation when another one cuts in and when they are unloaded.
+[MG-028](done/MG-028-what-a-model-is-for.md): `/v1/models` says which speech models clone a
+voice, and what the decision models and the one that draws are for.
 
 ## Next actions, in order
 

@@ -50,7 +50,7 @@ var Routes = map[string]Route{
 		Kind: "Text to speech", Path: "/v1/audio/speech",
 		Also:    []string{"/v1/audio/voices?model={model}"},
 		Example: `-H 'Content-Type: application/json' -d '{"model":"{model}","voice":"<a voice>","input":"Hello"}' -o speech.wav`,
-		Notes:   "`GET /v1/audio/voices?model=<name>` lists the voices. A VoiceDesign checkpoint has one voice, `voice-design`, and speaks as `instructions` describes; a Base checkpoint's voice is `voice-clone`, which clones `reference_audio` (a `data:` URL) with its `reference_text`.",
+		Notes:   "`GET /v1/audio/voices?model=<name>` lists the voices. A VoiceDesign checkpoint has one voice, `voice-design`, and speaks as `instructions` describes; a Base checkpoint's voice is `voice-clone`. A model that lists `meta.llamaswap.multi_gufo.reference_audio` in `/v1/models` speaks in the voice of the recording a request sends: `reference_audio`, a WAV (PCM16 or float32) of at most 30 seconds as `data:audio/wav;base64,…`, with its words in `reference_text`. Leave `voice` out: each model takes only the names it lists, and not all list `voice-clone`.",
 	},
 	"image": {
 		Kind: "Images", Path: "/v1/images/generations",
@@ -72,7 +72,7 @@ var Routes = map[string]Route{
 	"decision": {
 		Kind: "Decisions", Path: "/v1/systemone",
 		Example: `-H 'Content-Type: application/json' -d '{"model":"{model}"}'`,
-		Notes:   "The model defines the request and the answer: `GET /v1/models` describes them.",
+		Notes:   "The model defines the request and the answer. `/v1/models` says what it is for in `meta.llamaswap.multi_gufo.task`: `questions` takes a `state` and named `questions` of the types it lists in `questions`, `moderation` rates prompts and replies, and `personal-data` finds names, addresses and secrets in a text.",
 	},
 	"frame-postprocess": {
 		Kind: "Upscaling and interpolation", Path: "/upstream/{name}/v1/images/upscale",

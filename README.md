@@ -266,7 +266,10 @@ reasoning levels. `meta.llamaswap.multi_gufo` adds the Gufo modality, the kind,
 the route to send it (`/upstream/<name>/…` for video and music) with the
 model's other routes, a speech model's voices, and a text model's
 `reasoning_default`: the level a request gets when it names none, which
-llama-swap's listing has no field for. Music declares no input, so
+llama-swap's listing has no field for. Three more fields say what the modality
+doesn't: `reference_audio` marks a speech model that clones the voice of a
+recording, `task` tells apart models of one kind, and `questions` lists what a
+decision model answers. Music declares no input, so
 llama-swap doesn't call it speech; what llama-swap discovers from a loaded
 model fills only what the configuration leaves unset.
 
@@ -395,7 +398,7 @@ Each entry under `models` is a name clients send:
 | `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. A conversation that `ram_gib` can't hold is read again from the start once another one has used the model (Gufo's log says how much fits: `ram_budget_below_context`, `covered_tokens`), and any is once the model was unloaded. `disk_gib` keeps it on the SSD through both, without taking memory, if the model is free for a few seconds after the answer to write it. |
 | `env` | | Environment for the server. |
 | `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them, and `{weights}` the path of a model given as one, for a file beside it such as a drafter. Give each option once: since 0.46.0 Gufo refuses to start with one given twice, but for `--lora` and `--voice` and their settings. |
-| `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `reasoning_default` is the one of them a request gets when it names none, listed only when set here or by `--reasoning-effort` or `--think off` in `args`, which must agree with it; `voices` are a speech model's, listed without loading it. |
+| `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `reasoning_default` is the one of them a request gets when it names none, listed only when set here or by `--reasoning-effort` or `--think off` in `args`, which must agree with it; `voices` are a speech model's, listed without loading it; a model that leaves them out is loaded, and others unloaded for it, when a client asks for them. `reference_audio` is for a speech model that clones the voice of the recording a request sends: `required`, or `optional` when it also speaks without one. `task` says what a model is for when `serve` doesn't: `picture-to-svg` for a text model; `questions`, `moderation` or `personal-data` for a decision model. `questions` are the types a `task: questions` model answers: `noul` (yes or no), `choice`, `score`, `locate` (a span of the text), `box` and `boxes` (places in a picture). |
 
 ## Known gaps
 

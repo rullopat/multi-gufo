@@ -68,6 +68,23 @@ var (
 // none, low, high and xhigh; Mistral 5 Nano low, high and max.
 var ReasoningEfforts = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
 
+// Tasks are what a model of a modality may be for when the modality doesn't
+// say it: a text model that turns a picture into SVG markup, and the decision
+// models that answer questions, rate safety or find personal data.
+var Tasks = map[string][]string{
+	"llm":      {"picture-to-svg"},
+	"decision": {"questions", "moderation", "personal-data"},
+}
+
+// Questions are the types of question a decision model may answer: yes or no,
+// one of several options, a level, the span of text that holds an answer, and
+// where in a picture one thing or several are.
+var Questions = []string{"noul", "choice", "score", "locate", "box", "boxes"}
+
+// ReferenceAudio says whether a speech model that clones a voice speaks
+// without a recording too.
+var ReferenceAudio = []string{"required", "optional"}
+
 // Classes are the sizes a stack may sort its text models into, smallest first.
 // Clients can ask for a class by its AtLeast name instead of a model.
 var Classes = []string{"small", "medium", "large"}
@@ -262,6 +279,14 @@ type Capabilities struct {
 	// Voices are a speech model's voices: llama-swap lists them without
 	// loading the model.
 	Voices []string `yaml:"voices"`
+	// ReferenceAudio is set for a speech model that clones the voice of the
+	// recording a request sends, from ReferenceAudio. Voices can't say it:
+	// some of these models refuse the name voice-clone.
+	ReferenceAudio string `yaml:"reference_audio"`
+	// Task is what the model is for when its modality doesn't say, from Tasks.
+	Task string `yaml:"task"`
+	// Questions are the types a model whose Task is questions answers.
+	Questions []string `yaml:"questions"`
 }
 
 // Arg returns the value Args give option, as `--option value` or
@@ -666,6 +691,24 @@ func (st *Stack) Validate() ([]string, error) {
 			}
 			if len(c.Voices) > 0 && m.Serve != "tts" {
 				fail(field+".voices", "only speech models (serve: tts) have voices")
+			}
+			checkList("questions", c.Questions, Questions)
+			switch {
+			case c.ReferenceAudio == "":
+			case m.Serve != "tts":
+				fail(field+".reference_audio", "only speech models (serve: tts) clone a voice")
+			case !contains(ReferenceAudio, c.ReferenceAudio):
+				fail(field+".reference_audio", "%q is not one of %s", c.ReferenceAudio, strings.Join(ReferenceAudio, ", "))
+			}
+			switch tasks := Tasks[m.Serve]; {
+			case c.Task == "" || contains(tasks, c.Task):
+			case len(tasks) == 0:
+				fail(field+".task", "serve: %s says what the model is for", m.Serve)
+			default:
+				fail(field+".task", "%q is not one of %s", c.Task, strings.Join(tasks, ", "))
+			}
+			if len(c.Questions) > 0 && c.Task != "questions" {
+				fail(field+".questions", "only a model with task: questions answers them")
 			}
 		}
 		if m.Serve == "llm" {

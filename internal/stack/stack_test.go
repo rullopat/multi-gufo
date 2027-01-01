@@ -511,6 +511,39 @@ models:
 	}
 }
 
+func TestValidate_WhatAModelIsFor(t *testing.T) {
+	cases := []struct {
+		serve, capabilities string
+		problem             string // empty when the stack is valid
+	}{
+		{"tts", "{voices: [auto], reference_audio: optional}", ""},
+		{"tts", "{reference_audio: required}", ""},
+		{"tts", "{reference_audio: always}", `reference_audio: "always" is not one of required, optional`},
+		{"asr", "{reference_audio: optional}", "reference_audio: only speech models (serve: tts) clone a voice"},
+		{"llm", "{task: picture-to-svg}", ""},
+		{"llm", "{task: moderation}", `task: "moderation" is not one of picture-to-svg`},
+		{"decision", "{task: moderation}", ""},
+		{"decision", "{task: personal-data}", ""},
+		{"decision", "{task: questions}", ""},
+		{"decision", "{task: questions, questions: [noul, choice, score, locate, box, boxes]}", ""},
+		{"decision", "{task: questions, questions: [yesno]}", `questions: "yesno" is not one of noul, choice`},
+		{"decision", "{task: questions, questions: [noul, noul]}", "questions: noul is listed twice"},
+		{"decision", "{task: moderation, questions: [noul]}", "questions: only a model with task: questions answers them"},
+		{"decision", "{questions: [noul]}", "questions: only a model with task: questions answers them"},
+		{"rerank", "{task: questions}", "task: serve: rerank says what the model is for"},
+	}
+	for _, c := range cases {
+		st := parse(t, strings.Replace(minimal, "cache: {ram_gib: 8}", "serve: "+c.serve+"\n    capabilities: "+c.capabilities, 1))
+		_, err := st.Validate()
+		switch {
+		case c.problem == "" && err != nil:
+			t.Errorf("%s %s: Validate: %v", c.serve, c.capabilities, err)
+		case c.problem != "" && (err == nil || !strings.Contains(err.Error(), "models.chat.capabilities."+c.problem)):
+			t.Errorf("%s %s: problems lack %q:\n%v", c.serve, c.capabilities, c.problem, err)
+		}
+	}
+}
+
 func TestStack_ImageTag(t *testing.T) {
 	cases := map[string]string{
 		"ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0":    "0.43.0",

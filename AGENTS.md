@@ -239,7 +239,12 @@ against v0.44.0 on 2026-12-20 (MG-012), v0.45.0 on 2026-12-24 (MG-016) and v0.46
 - Qwen3-TTS: Gufo serves the CustomVoice (nine built-in voices), VoiceDesign (`instructions`)
   and Base (cloning) checkpoints, but `gufo model install` offers only Base (`qwen3-tts`); the
   others are downloaded and given to the stack as a path. Base clones per request too:
-  `reference_audio` as a `data:` URL plus `reference_text`.
+  `reference_audio` as a `data:` URL plus `reference_text`. So do VoxCPM2, OmniVoice and Drama-3,
+  but the first two refuse `"voice": "voice-clone"`: a request may name only a voice its model
+  lists, and without `voice` all four clone. The recording is a PCM16 or float32 WAV of at most 30
+  seconds, and the URL starts with exactly `data:audio/wav;base64,` (`audio/x-wav` is a 400). The
+  example's `reference_audio`, `task` and `questions` (MG-028) are copied by hand from Gufo and its
+  extensions: check them when the image changes.
 - Memory in Gufo's docs: Qwen3.8 Flash-Next peaks at 85–89 GiB GTT with a 262,144-token context;
   Qwen3.8 27B about 39 GiB; Qwen-Image 2.1 weights 28.5–29.8 GiB; MiniMax H3 about 40 GiB peak;
   speech, embedding and reranking models a few GiB.
