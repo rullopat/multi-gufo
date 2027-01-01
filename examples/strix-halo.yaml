@@ -138,10 +138,12 @@ models:
     model: nemochonk-nano-95b-a7b-q4
     description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting
     components: [mtp, mmproj] # the MTP layer, and the projector for images
-    memory_gib: 75 # 66.1 GiB at load, up to 1.0 more as its 524,288 tokens fill
+    # 66.1 GiB at load, up to 1.0 more as its 524,288 tokens fill, and 4 more
+    # for its cache than when measured.
+    memory_gib: 79
     gpu_queues: 4 # one more than other text models, since Gufo 0.46.0
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 6, disk_gib: 32} # in memory a full conversation, 11,520 bytes a token
     args: [--speculative, mtp, --context, 524288, --sessions, 1]
     capabilities: {reasoning_efforts: [low, high, max], reasoning_default: high}
 
@@ -149,10 +151,12 @@ models:
     model: nemochonk-nano-95b-a7b-q4
     description: Mistral 5 Nano 95B-A7B Preview, Q4, MoE, with MTP drafting, 1M context
     components: [mtp, mmproj] # the MTP layer, and the projector for images
-    memory_gib: 84 # 66.3 GiB at load, up to 10.7 more as its 1,048,576 tokens fill
+    # 66.3 GiB at load, up to 10.7 more as its 1,048,576 tokens fill, and 10
+    # more for its cache than when measured.
+    memory_gib: 94
     gpu_queues: 4 # one more than other text models, since Gufo 0.46.0
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 12, disk_gib: 32} # in memory a full conversation, 11,520 bytes a token
     args: [--speculative, mtp, --context, 1048576, --sessions, 1]
     capabilities: {reasoning_efforts: [low, high, max], reasoning_default: high}
 
@@ -733,7 +737,7 @@ models:
     description: Meta Muse Glimmer 1.5 30B, INT4, dense, with the DFlash2 drafter
     memory_gib: 34 # 30.4 GiB while it loads, its file beside the GPU's copy; 21 after
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 2, disk_gib: 16} # on disk, a conversation survives unloads
     args: [--speculative, dflash2, --dflash-model, "{weights}/assistant", --context, 524288, --sessions, 1]
     capabilities: {in: [text, image], reasoning_efforts: [none, low, medium, high, xhigh], reasoning_default: xhigh}
 
@@ -750,7 +754,7 @@ models:
     description: Meta Muse Glimmer 1.5 30B, INT4, dense, with the DFlash2 drafter, 1M context
     memory_gib: 35 # 31.8 GiB while it loads, 23 after
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 2, disk_gib: 16} # on disk, a conversation survives unloads
     args: [--speculative, dflash2, --dflash-model, "{weights}/assistant", --context, 1048576, --sessions, 1]
     capabilities: {in: [text, image], reasoning_efforts: [none, low, medium, high, xhigh], reasoning_default: xhigh}
 

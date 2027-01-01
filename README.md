@@ -53,8 +53,8 @@ Install the ones you want, by name or by group:
 | `qwen3.8-27b` (**default**) |  | Qwen3.8 27B, medium and dense, so slower per token | 256k | 19.7 GB | 53 GiB |
 | `muse-glimmer-1.5-30b` |  | Muse Glimmer 1.5 30B, dense, in the least memory of the medium ones | 512k | 17.8 GB | 21 GiB, 34 to load |
 | `muse-glimmer-1.5-30b-1m` |  | `muse-glimmer-1.5-30b` with its full context | 1M | same | 23 GiB, 35 to load |
-| `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 75 GiB |
-| `mistral5-nano-1m` |  | `mistral5-nano` with its full context | 1M | same | 84 GiB |
+| `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 79 GiB |
+| `mistral5-nano-1m` |  | `mistral5-nano` with its full context | 1M | same | 94 GiB |
 | `flash-next` |  | Qwen3.8 Flash-Next, the largest Qwen | 256k | 112.6 GB | 109 GiB |
 | `hy4.1-flash` (`all` only) |  | Tencent Hy4.1 Flash, a large MoE; nothing else fits beside it, and 128 GiB leave it a quarter of its context | 256k | 171 GB | 110 GiB |
 | `deepseek-v4.1-flash` (**default**) | `deepseek` | DeepSeek V4.1 Flash, the frontier model, read from the SSD as it runs | 512k | 306.4 GB | 108 GiB |
@@ -392,7 +392,7 @@ Each entry under `models` is a name clients send:
 | `gpu_queues` | by `serve` | Hardware compute queues the loaded server takes: `llm` 3, `embedding` 3, `rerank` 3, `asr` 2, `tts` 2, `video` 5, `image` and the rest 5. Gufo logs its share as `queue_budget`. |
 | `evict_cost` | `0` | Higher keeps it loaded over others. |
 | `ttl` | never | Idle seconds before it is unloaded. |
-| `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. |
+| `cache.ram_gib`, `cache.disk_gib` | Gufo's | Text models' prompt cache. Set `ram_gib`, or Gufo takes up to 32 GiB. A conversation that `ram_gib` can't hold is read again from the start once another one has used the model (Gufo's log says how much fits: `ram_budget_below_context`, `covered_tokens`), and any is once the model was unloaded. `disk_gib` keeps it on the SSD through both, without taking memory, if the model is free for a few seconds after the answer to write it. |
 | `env` | | Environment for the server. |
 | `args` | | More `gufo serve` options; `{data}` and `{models}` are the model's data directory and the model store, as Gufo sees them, and `{weights}` the path of a model given as one, for a file beside it such as a drafter. Give each option once: since 0.46.0 Gufo refuses to start with one given twice, but for `--lora` and `--voice` and their settings. |
 | `capabilities` | by `serve` | What `/v1/models` says the model reads and makes. `in` and `out` (`text`, `audio`, `image`, `video`; `out` also `decisions`) replace the modality's; `reasoning_efforts` are a text model's own levels, from `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` (all by default); `reasoning_default` is the one of them a request gets when it names none, listed only when set here or by `--reasoning-effort` or `--think off` in `args`, which must agree with it; `voices` are a speech model's, listed without loading it. |

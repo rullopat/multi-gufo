@@ -132,6 +132,13 @@ against v0.44.0 on 2026-12-20 (MG-012), v0.45.0 on 2026-12-24 (MG-016) and v0.46
   takes half the memory free at load, up to 32 GiB, unless `--cache-ram-bytes` sets it; it gives
   memory back when other processes need it. `--cache-disk DIR` survives restarts, one server
   per directory: restoring 24,866 tokens took 1.8 s against about 50 s from scratch.
+- With one session, any other conversation pushes the last one out of the GPU, and unloading
+  empties the RAM cache too. In five days Mistral 5 Nano, with 2 GiB and no disk, read long
+  conversations (200,000 to 686,000 tokens) again 32 times, up to 5 minutes each: 10 after another
+  one cut in, 22 after a load. What fits in `ram_gib` is kept at once (the log warns at load:
+  `ram_budget_below_context`, `covered_tokens`); what doesn't is written to `disk_gib` straight
+  from the session, 2 to 5 s for 2 GB, and a request that comes sooner drops it
+  (`persistence_incomplete`). So a model with long conversations needs both (MG-027).
 - Since 0.46.0 a server logs `cannot pin host memory: the system refuses it` when it can't use
   `io_uring`, which podman's default seccomp profile blocks (0.45.0 failed in silence). It works
   without; allowing it takes a profile of one's own (Gufo's `docs/install/container.md`).

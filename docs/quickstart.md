@@ -85,7 +85,7 @@ alias in brackets says what it is for; requests and commands take either:
 | Medium MoE | `qwen4-35b` (`chat`) | Qwen4 35B-A3B, text and images, 524,288-token context | 37.8 GB | 56 GiB |
 | Small | `lfm3-1.7b` | LFM3 1.7B, a small text model | 2.2 GB | 7 GiB |
 | Medium dense | `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 53 GiB |
-| Large MoE | `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 524,288-token context | 60.3 GB | 75 GiB |
+| Large MoE | `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 524,288-token context | 60.3 GB | 79 GiB |
 | Frontier | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 524,288-token context | 306.4 GB | 108 GiB |
 | Embedding | `embeddinggemma-2` (`embed`) | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
 | Reranking | `qwen3-reranker-0.6b` (`rerank`) | Qwen3-Reranker 0.6B, reranking | 1.2 GB | 2 GiB |
@@ -193,7 +193,7 @@ can build it. And the Q8 variants of two text models:
 
 Six models with a 1,048,576-token context are in the example twice: under the names
 above with half of it, which leaves room for other models (`qwen4-35b` fits beside a video), and
-with all of it as `qwen4-35b-1m` (67 GiB), `inkling-2-mini-1m` (69), `mistral5-nano-1m` (84),
+with all of it as `qwen4-35b-1m` (67 GiB), `inkling-2-mini-1m` (69), `mistral5-nano-1m` (94),
 `deepseek-v4.1-flash-1m` (112, so it runs alone), `muse-glimmer-1.5-30b-1m` (35) and `qwen4-35b-q8-1m` (80).
 Both use the same download. `hy4.1-flash` could hold as many tokens, but its weights leave the
 machine about 5 GiB, and its 262,144-token context takes all but 1.4 GiB of that once a
@@ -232,8 +232,8 @@ multi-gufo keep default         # deletes it once you answer y; then step 5 agai
 It deletes only what `pull` installed and can install again: a model you gave as a path with
 no `source` stays, and so do models in Gufo's store that the stack doesn't list.
 
-A text model's prompt cache on disk (`cache.disk_gib`, 32 GB for `qwen4-35b` here) stays when
-its model is deleted. `clear` deletes those, or the caches of the models you name:
+Most text models with a long context keep their conversations on disk, in a prompt cache that
+grows up to `cache.disk_gib` (32 GiB for `qwen4-35b`) and stays when its model is deleted. `clear` deletes those, or the caches of the models you name:
 
 ```sh
 multi-gufo clear -n -unused     # caches no installed model owns: lists them, deletes nothing
