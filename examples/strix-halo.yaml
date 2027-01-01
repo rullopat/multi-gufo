@@ -100,10 +100,11 @@ models:
     components: [dflash2, mmproj] # the drafter, and the projector for images
     aliases: [inkling]
     # Measured: 33.3 GiB at load, and up to 12.5 GiB more as a conversation
-    # fills its 524,288-token context, plus the RAM cache below.
-    memory_gib: 53
+    # fills its 524,288-token context, plus 6 more for the RAM cache below than
+    # when measured.
+    memory_gib: 59
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 8, disk_gib: 32} # about 250,000 tokens in memory; longer ones on disk
     args: [--speculative, dflash2, --context, 524288, --sessions, 1]
     # max is the same level as xhigh, and none still thinks a little.
     capabilities: {reasoning_efforts: [none, minimal, low, medium, high, xhigh], reasoning_default: high}
@@ -113,10 +114,11 @@ models:
     description: Inkling 2 Mini, 26B MoE, with the DFlash2 drafter, 1M context
     components: [dflash2, mmproj] # the drafter, and the projector for images
     # Measured: 33.3 GiB at load, and up to 28.4 GiB more as a conversation
-    # fills its 1,048,576-token context, plus the RAM cache below.
-    memory_gib: 69
+    # fills its 1,048,576-token context, plus 6 more for the RAM cache below
+    # than when measured.
+    memory_gib: 75
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 8, disk_gib: 64} # about 250,000 tokens in memory; longer ones on disk
     args: [--speculative, dflash2, --context, 1048576, --sessions, 1]
     capabilities: {reasoning_efforts: [none, minimal, low, medium, high, xhigh], reasoning_default: high}
 
@@ -125,9 +127,11 @@ models:
     model: qwen27-q4
     description: Qwen3.8 27B, Q4, dense, with the DFlash drafter
     components: [dflash, mmproj] # the drafter, and the projector for images
-    memory_gib: 53 # 32.2 GiB at load, up to 13.1 more as its 262,144 tokens fill
+    # 32.2 GiB at load, up to 13.1 more as its 262,144 tokens fill, and 6 more
+    # for its cache than when measured.
+    memory_gib: 59
     ttl: 1800
-    cache: {ram_gib: 2}
+    cache: {ram_gib: 8, disk_gib: 32} # about 127,000 tokens in memory; longer ones on disk
     args: [--speculative, dflash2, --context, 262144, --sessions, 1]
     # Qwen3.8's own levels: Gufo takes high and max as xhigh.
     capabilities: {reasoning_efforts: [none, low, medium, xhigh], reasoning_default: xhigh}

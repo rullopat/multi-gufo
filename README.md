@@ -47,10 +47,10 @@ Install the ones you want, by name or by group:
 | **Text** (all but `lfm3-1.7b` read images too) | | | | | |
 | `qwen4-35b` (**default**) | `chat`, `qwen4` | Qwen4 35B-A3B, a medium MoE, the everyday model | 512k | 37.8 GB | 56 GiB |
 | `qwen4-35b-1m` | `chat-1m` | `qwen4-35b` with its full context | 1M | same | 67 GiB |
-| `inkling-2-mini` | `inkling` | Inkling 2 Mini 26B, another medium MoE | 512k | 18.6 GB | 53 GiB |
-| `inkling-2-mini-1m` |  | `inkling-2-mini` with its full context | 1M | same | 69 GiB |
+| `inkling-2-mini` | `inkling` | Inkling 2 Mini 26B, another medium MoE | 512k | 18.6 GB | 59 GiB |
+| `inkling-2-mini-1m` |  | `inkling-2-mini` with its full context | 1M | same | 75 GiB |
 | `lfm3-1.7b` (**default**) |  | LFM3 1.7B, a small model that fits beside any other | 32k | 2.2 GB | 7 GiB |
-| `qwen3.8-27b` (**default**) |  | Qwen3.8 27B, medium and dense, so slower per token | 256k | 19.7 GB | 53 GiB |
+| `qwen3.8-27b` (**default**) |  | Qwen3.8 27B, medium and dense, so slower per token | 256k | 19.7 GB | 59 GiB |
 | `muse-glimmer-1.5-30b` |  | Muse Glimmer 1.5 30B, dense, in the least memory of the medium ones | 512k | 17.8 GB | 21 GiB, 34 to load |
 | `muse-glimmer-1.5-30b-1m` |  | `muse-glimmer-1.5-30b` with its full context | 1M | same | 23 GiB, 35 to load |
 | `mistral5-nano` (**default**) |  | Mistral 5 Nano 95B-A7B Preview, a large MoE; always thinks before it answers | 512k | 60.3 GB | 79 GiB |

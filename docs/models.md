@@ -45,9 +45,9 @@ Chat and completions; many read images too. 46 models.
 | `deepseek41-1017` | DeepSeek V4.1 Flash 1017 (the earlier release), UD-IQ2_XXS | built in | 306.4 GB |  |  |
 | `deepseek41-q2` | DeepSeek V4.1 Flash 1214, UD-Q2_K_XL | built in | 340.7 GB |  |  |
 | `deepseek41-q4` | DeepSeek V4.1 Flash 1214, UD-Q4_K_XL | built in | 512.7 GB |  |  |
-| `inkling-2-mini` | Inkling 2 Mini, Q4, images | built in | 18.6 GB | 53 GiB (512k context), 69 GiB (1M) | `inkling-2-mini`, `inkling-2-mini-1m` |
+| `inkling-2-mini` | Inkling 2 Mini, Q4, images | built in | 18.6 GB | 59 GiB (512k context), 75 GiB (1M) | `inkling-2-mini`, `inkling-2-mini-1m` |
 | `nemochonk-nano-95b-a7b-q4` | NemoChonk Nano 95B-A7B Preview (a Mistral 5 Nano preview), Q4, MTP drafting, images | built in | 60.3 GB | 79 GiB (512k context), 94 GiB (1M) | `mistral5-nano`, `mistral5-nano-1m` |
-| `qwen27-q4` | Qwen3.8 27B, Q4 | built in | 19.7 GB | 53 GiB (256K context) | `qwen3.8-27b` |
+| `qwen27-q4` | Qwen3.8 27B, Q4 | built in | 19.7 GB | 59 GiB (256K context) | `qwen3.8-27b` |
 | `qwen27-q8` | Qwen3.8 27B, Q8 | built in | 33.5 GB | 65 GiB (256K context) | `qwen3.8-27b-q8` |
 | `flash-next-q4` | Qwen3.8 Flash-Next, Q4, images | built in | 112.6 GB | 109 GiB (256K context) | `flash-next` |
 | `qwen4-35b-a3b-q4` | Qwen4 35B-A3B, Q4, DFlash2 drafting, images | built in | 37.8 GB | 56 GiB (512k context), 67 GiB (1M) | `qwen4-35b`, `qwen4-35b-1m` |

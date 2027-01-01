@@ -84,7 +84,7 @@ alias in brackets says what it is for; requests and commands take either:
 | --- | --- | --- | --- | --- |
 | Medium MoE | `qwen4-35b` (`chat`) | Qwen4 35B-A3B, text and images, 524,288-token context | 37.8 GB | 56 GiB |
 | Small | `lfm3-1.7b` | LFM3 1.7B, a small text model | 2.2 GB | 7 GiB |
-| Medium dense | `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 53 GiB |
+| Medium dense | `qwen3.8-27b` | Qwen3.8 27B, dense, text and images, 262,144-token context | 19.7 GB | 59 GiB |
 | Large MoE | `mistral5-nano` | Mistral 5 Nano 95B-A7B Preview, text and images, 524,288-token context | 60.3 GB | 79 GiB |
 | Frontier | `deepseek-v4.1-flash` | DeepSeek V4.1 Flash, experts streamed from the SSD, 524,288-token context | 306.4 GB | 108 GiB |
 | Embedding | `embeddinggemma-2` (`embed`) | EmbeddingGemma 2, embeddings | 1.5 GB | 2 GiB |
@@ -127,7 +127,7 @@ Qwen, full-quality images and safety verdicts.
 
 | Name | What it is | Download | Memory loaded |
 | --- | --- | --- | --- |
-| `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 524,288-token context | 18.6 GB | 53 GiB |
+| `inkling-2-mini` | Inkling 2 Mini 26B MoE, text and images, 524,288-token context | 18.6 GB | 59 GiB |
 | `flash-next` | Qwen3.8 Flash-Next, the largest Qwen, text and images, 262,144-token context | 112.6 GB | 109 GiB |
 | `qwen-image-2.1` (`image-full`) | Qwen-Image 2.1, 40 steps: slower than `qwen-image-2.1-turbo` and finer | 33.1 GB | 42 GiB |
 | `qwen3guard-gen-4b` (`guard`) | Qwen3Guard-Gen 4B, safety verdicts on prompts and replies | 8.8 GB | 11 GiB |
@@ -193,7 +193,7 @@ can build it. And the Q8 variants of two text models:
 
 Six models with a 1,048,576-token context are in the example twice: under the names
 above with half of it, which leaves room for other models (`qwen4-35b` fits beside a video), and
-with all of it as `qwen4-35b-1m` (67 GiB), `inkling-2-mini-1m` (69), `mistral5-nano-1m` (94),
+with all of it as `qwen4-35b-1m` (67 GiB), `inkling-2-mini-1m` (75), `mistral5-nano-1m` (94),
 `deepseek-v4.1-flash-1m` (112, so it runs alone), `muse-glimmer-1.5-30b-1m` (35) and `qwen4-35b-q8-1m` (80).
 Both use the same download. `hy4.1-flash` could hold as many tokens, but its weights leave the
 machine about 5 GiB, and its 262,144-token context takes all but 1.4 GiB of that once a

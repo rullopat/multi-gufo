@@ -22,6 +22,10 @@ chat cut in, 22 times as the first long one after a load (some of those may have
   takes 11,520 bytes, so each holds a full conversation in memory. `memory_gib` goes up by as much
   as the cache: 75 to 79, and 84 to 94. Muse Glimmer no longer fits beside `mistral5-nano`.
 - Both Muse Glimmer entries: 16 GiB on disk. Their 2 GiB in memory hold 485,369 tokens.
+- `inkling-2-mini`, `inkling-2-mini-1m` and `qwen3.8-27b`: 8 GiB in memory instead of 2, which held
+  57,559, 57,559 and 29,021 tokens, and 32, 64 and 32 on disk. Each plans 6 GiB more.
+- Left as they were: the Q8 variants and `hy4.1-flash`, not installed here to test, and the models
+  whose context is 32,768 tokens or less.
 
 ## Results (2027-01-01)
 
@@ -35,11 +39,15 @@ model still knew a code from the beginning.
 | `mistral5-nano` | 204,033 | 75 s | 0.6 s | 19 s |
 | `muse-glimmer-1.5-30b` | 26,173 | 36 s | 0.3 s | 11 s |
 | `muse-glimmer-1.5-30b-1m` | 26,173 | 37 s | 0.3 s | 14 s |
+| `inkling-2-mini` | 70,535 | 31 s | 2.0 s | 8 s |
+| `inkling-2-mini-1m` | 70,535 | 32 s | 2.0 s | 9 s |
+| `qwen3.8-27b` | 46,559 | 82 s | 0.8 s | 6 s |
 
 - Unloaded right after an answer, `mistral5-nano-1m` read 46 tokens: only what an answer adds is
   still to be written.
-- Not tried: a conversation that fills either context.
+- Not tried: a conversation that fills a whole context.
 - A conversation larger than the memory cache is written to disk straight from the session, 2 to 5
   seconds for 2 GB. Another request before that drops the copy, and Gufo waits 1.5 s at most.
   `inkling-2-mini` and `qwen3.8-27b`, with 2 GiB in memory and 32 on disk, lost a conversation that
-  way and kept it with 20 seconds in between.
+  way and kept it with 20 seconds in between, hence their 8 GiB. Theirs can still be lost that way
+  past about 250,000 and 127,000 tokens.
